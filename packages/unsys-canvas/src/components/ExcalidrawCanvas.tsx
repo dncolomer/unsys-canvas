@@ -92,6 +92,14 @@ import {
   unsysCanvasWithLiveTransparentFill,
 } from "@/lib/work-canvas/work-canvas-latex";
 import { UnsysLaserToolbarSlot } from "@/components/excalidraw-canvas/laser-toolbar-slot";
+import { useWorkCanvasCollaboration } from "@/components/collaboration/use-work-canvas-collaboration";
+import {
+  CanvasCollabNamePrompt,
+  CanvasCollabToast,
+  CanvasInviteButton,
+} from "@/components/collaboration/canvas-collab-chrome";
+import { unsysCanvasEditingElementIds } from "@/lib/collaboration/collab-reconcile";
+import type { UnsysCanvasCollaborationAdapter } from "@/lib/collaboration/collab-types";
 import {
   parseUnsysCanvasStyle,
   unsysCanvasBoardExcalidrawChrome,
@@ -177,6 +185,15 @@ export interface ExcalidrawCanvasProps {
   /** Always apply fill, ink, zen, and grid (preview / authoring). */
   liveCanvasChrome?: boolean;
   extraCommands?: readonly UnsysCanvasHostCommand[];
+  /**
+   * Byte-pipe adapter for live collaboration. The package encrypts scene and
+   * pointer payloads with the room key from the URL fragment.
+   */
+  collaboration?: UnsysCanvasCollaborationAdapter | null;
+  /** Show the Invite control. Hosts that render their own share UI can hide it. */
+  invite?: boolean;
+  /** Shown on a disabled Invite control when no adapter is configured. */
+  inviteHint?: string | null;
 }
 
 /**
@@ -217,6 +234,9 @@ export function ExcalidrawCanvas({
   style: styleProp,
   liveCanvasChrome = false,
   extraCommands = [],
+  collaboration = null,
+  invite = false,
+  inviteHint = null,
 }: ExcalidrawCanvasProps) {
   assertCanvasModel({ onAsk, runModel });
   const { t } = useI18n();
@@ -693,6 +713,50 @@ export function ExcalidrawCanvas({
     writeDictatedText,
     submitCommand,
   } = commands;
+  const applyRemoteCollabScene = useCallback(
+    (remote: { elements: UnsysCanvasElement[]; files: UnsysCanvasFiles }) => {
+      const api = excalidrawAPIRef.current;
+      if (!api) return;
+      commitScene(
+        api,
+        { elements: remote.elements, files: remote.files },
+        { applyingRemote: applyingRemoteRef },
+      );
+    },
+    [],
+  );
+  const {
+    collaborators,
+    isCollaborating,
+    toast,
+    namePromptOpen,
+    nameDraft,
+    setNameDraft,
+    invite: inviteToRoom,
+    confirmName,
+    cancelName,
+    broadcastScene,
+    broadcastPointer,
+    canInvite,
+  } = useWorkCanvasCollaboration({
+    enabled: Boolean(collaboration),
+    adapter: collaboration,
+    getScene: () => sceneDataRef.current,
+    getEditingIds: () =>
+      unsysCanvasEditingElementIds(
+        (excalidrawAPIRef.current?.getAppState() ?? {}) as Record<string, unknown>,
+      ),
+    applyRemoteScene: applyRemoteCollabScene,
+  });
+  useEffect(() => {
+    const api = excalidrawAPIRef.current;
+    if (!api) return;
+    commitScene(
+      api,
+      { collaborators: isCollaborating ? collaborators : new Map() },
+      { applyingRemote: applyingRemoteRef },
+    );
+  }, [canvasApiReady, collaborators, isCollaborating]);
   const { onLaserPointerUpdate } = useWorkCanvasLaser({
     apiRef: excalidrawAPIRef,
     handleQuickActionRef,
@@ -931,6 +995,7 @@ export function ExcalidrawCanvas({
           gestureBusy: unsysCanvasGestureBusy(appState),
         });
         emitCanvasEventsRef.current(powEvents);
+        broadcastScene(sceneData);
       }
       if (scenePersistTimeoutRef.current) clearTimeout(scenePersistTimeoutRef.current);
       scenePersistTimeoutRef.current = setTimeout(() => {
@@ -954,7 +1019,7 @@ export function ExcalidrawCanvas({
       const laserOn = unsysCanvasPointerToolActive(appState.activeTool);
       setLaserToolActive((prev) => (prev === laserOn ? prev : laserOn));
     },
-    [debouncedExportPNG, syncCanvasSelection, syncLatexOverlay, syncThinkingOverlay],
+    [broadcastScene, debouncedExportPNG, syncCanvasSelection, syncLatexOverlay, syncThinkingOverlay],
   );
 
   const handlePointerUpdate = useCallback(
@@ -963,6 +1028,11 @@ export function ExcalidrawCanvas({
       button: "up" | "down";
     }) => {
       onLaserPointerUpdate(payload);
+      broadcastPointer({
+        pointer: payload.pointer,
+        button: payload.button,
+        selectedElementIds: excalidrawAPIRef.current?.getAppState?.()?.selectedElementIds,
+      });
       const api = excalidrawAPIRef.current;
       if (payload.button === "down" && api) {
         syncCanvasSelection(api.getAppState?.() ?? {});
@@ -982,7 +1052,7 @@ export function ExcalidrawCanvas({
         emitCanvasEventsRef.current(powEvents);
       }
     },
-    [onLaserPointerUpdate, syncCanvasSelection],
+    [broadcastPointer, onLaserPointerUpdate, syncCanvasSelection],
   );
 
   const handleSubmitBoard = useCallback(async () => {
@@ -1131,9 +1201,26 @@ export function ExcalidrawCanvas({
               onPointerUpdate={handlePointerUpdate}
               initialData={initialSceneDataRef.current}
               viewModeEnabled={viewModeEnabled}
+              isCollaborating={isCollaborating}
             />
           </UnsysExcalidrawErrorBoundary>
         )}
+        {invite ? (
+          <CanvasInviteButton
+            disabled={!canInvite}
+            hint={inviteHint}
+            onClick={inviteToRoom}
+          />
+        ) : null}
+        <CanvasCollabToast message={toast} />
+        {namePromptOpen ? (
+          <CanvasCollabNamePrompt
+            value={nameDraft}
+            onChange={setNameDraft}
+            onSubmit={confirmName}
+            onCancel={cancelName}
+          />
+        ) : null}
         <UnsysLaserToolbarSlot
           hostRef={canvasHostRef}
           apiRef={excalidrawAPIRef}

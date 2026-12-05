@@ -17,3 +17,4 @@ export { CanvasTopicCard } from "@/components/session-view/session-topic-card";
 export { WorkCanvas, ExcalidrawCanvas } from "@/components/ExcalidrawCanvas";
 
 export * from "@/core";
+export type { UnsysCanvasCollaborationAdapter, UnsysCanvasCollaborationTransport } from "@/lib/collaboration";

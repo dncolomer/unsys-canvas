@@ -72,3 +72,26 @@ export {
 } from "@/lib/canvas-style";
 
 export { assertOnAsk, assertCanvasModel } from "@/lib/require-onask";
+
+export {
+  UNSYS_CANVAS_COLLAB_HASH_PREFIX,
+  buildUnsysCanvasCollabHash,
+  buildUnsysCanvasCollabShareUrl,
+  createUnsysCanvasMemoryTransportHub,
+  createUnsysCanvasWebsocketTransport,
+  decryptUnsysCanvasCollabJson,
+  encryptUnsysCanvasCollabJson,
+  generateUnsysCanvasCollabRoom,
+  isUnsysCanvasCollabHash,
+  isUnsysCanvasRelayUrl,
+  parseUnsysCanvasCollabHash,
+  readUnsysCanvasCollabHashFromLocation,
+  reconcileUnsysCanvasElements,
+  reconcileUnsysCanvasFiles,
+  reconcileUnsysCanvasScene,
+  replaceUnsysCanvasCollabLocationHash,
+  UnsysCanvasCollabSession,
+  type UnsysCanvasCollaborationAdapter,
+  type UnsysCanvasCollaborationTransport,
+  type UnsysCanvasCollabRoom,
+} from "@/lib/collaboration";

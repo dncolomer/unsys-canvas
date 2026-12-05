@@ -48,6 +48,7 @@ export type LiveExcalidrawAPI = {
     elements?: readonly UnsysCanvasElement[];
     appState?: Partial<LiveExcalidrawAppState>;
     files?: UnsysCanvasFiles;
+    collaborators?: Map<string, unknown>;
   }) => void;
   getSceneElements: () => readonly UnsysCanvasElement[];
   getSceneElementsIncludingDeleted?: () => readonly UnsysCanvasElement[];
@@ -74,6 +75,7 @@ export type CommitSceneInput = {
   elements?: readonly UnsysCanvasElement[];
   appState?: Partial<LiveExcalidrawAppState>;
   files?: UnsysCanvasFiles;
+  collaborators?: Map<string, unknown>;
 };
 
 export type CommitSceneOptions = {

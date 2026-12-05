@@ -21,7 +21,8 @@
     "build:package": "npm run build -w unsys-canvas",
     "build:demo": "npm run build -w unsys-canvas-demo",
     "typecheck": "npm run typecheck -w unsys-canvas && npm run typecheck -w unsys-canvas-demo",
-    "test": "npm run test -w unsys-canvas && npm run test -w unsys-canvas-demo",
+    "test": "npm run test -w unsys-canvas && npm run test -w unsys-canvas-demo && npm run test -w unsys-canvas-collab-relay",
+    "relay": "npm start -w unsys-canvas-collab-relay",
     "lint": "npm run lint -w unsys-canvas && npm run lint -w unsys-canvas-demo"
   }
 }

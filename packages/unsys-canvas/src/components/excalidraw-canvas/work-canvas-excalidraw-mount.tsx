@@ -43,12 +43,14 @@ function UnsysExcalidrawMount({
   onPointerUpdate,
   initialData,
   viewModeEnabled = false,
+  isCollaborating = false,
 }: {
   onApi: (api: LiveExcalidrawAPI | null) => void;
   onChange: UnsysExcalidrawChange;
   onPointerUpdate?: (payload: UnsysExcalidrawPointerUpdate) => void;
   initialData: UnsysCanvasScene & { scrollToContent?: boolean };
   viewModeEnabled?: boolean;
+  isCollaborating?: boolean;
 }) {
   const onApiRef = useRef(onApi);
   const onChangeRef = useRef(onChange);
@@ -65,6 +67,7 @@ function UnsysExcalidrawMount({
       initialData={initialDataRef.current}
       viewModeEnabled={viewModeEnabled}
       pointerEnabled={Boolean(onPointerUpdate)}
+      isCollaborating={isCollaborating}
     />
   );
 }
@@ -76,6 +79,7 @@ const UnsysExcalidrawStable = memo(function UnsysExcalidrawStable({
   initialData,
   viewModeEnabled,
   pointerEnabled,
+  isCollaborating,
 }: {
   onApiRef: { current: (api: LiveExcalidrawAPI | null) => void };
   onChangeRef: { current: UnsysExcalidrawChange };
@@ -83,6 +87,7 @@ const UnsysExcalidrawStable = memo(function UnsysExcalidrawStable({
   initialData: UnsysCanvasScene & { scrollToContent?: boolean };
   viewModeEnabled: boolean;
   pointerEnabled: boolean;
+  isCollaborating: boolean;
 }) {
   useLayoutEffect(() => {
     return () => {
@@ -119,6 +124,7 @@ const UnsysExcalidrawStable = memo(function UnsysExcalidrawStable({
         initialData={initialData as never}
         theme="dark"
         viewModeEnabled={viewModeEnabled}
+        isCollaborating={isCollaborating}
         UIOptions={UNSYS_EXCALIDRAW_UI_OPTIONS}
       />
     </Suspense>

@@ -5,6 +5,13 @@ export const CANVAS_CHAT_PATH = withPublicBase("/api/canvas-chat");
 export const UNSYS_CANVAS_API_KEY_STORAGE = "unsys-canvas.apiKey";
 export const UNSYS_CANVAS_BASE_URL_STORAGE = "unsys-canvas.baseUrl";
 export const UNSYS_CANVAS_RAIL_COLLAPSED_STORAGE = "unsys-canvas.railCollapsed";
+export const UNSYS_CANVAS_COLLAB_RELAY_STORAGE = "unsys-canvas.collabRelay";
+
+/** Build-time default for the public demo relay. Override with NEXT_PUBLIC_COLLAB_RELAY_URL. */
+export const DEFAULT_UNSYS_CANVAS_COLLAB_RELAY_URL = (
+  process.env.NEXT_PUBLIC_COLLAB_RELAY_URL ||
+  "wss://unsys-canvas-collab-relay-production.up.railway.app"
+).trim();
 
 export type UnsysCanvasLocalSettings = {
   apiKey: string;
@@ -48,6 +55,27 @@ export function writeUnsysCanvasRailCollapsed(collapsed: boolean): void {
   if (typeof window === "undefined") return;
   try {
     window.localStorage.setItem(UNSYS_CANVAS_RAIL_COLLAPSED_STORAGE, collapsed ? "1" : "0");
+  } catch {
+    /* storage blocked */
+  }
+}
+
+export function readUnsysCanvasCollabRelay(): string {
+  if (typeof window === "undefined") return DEFAULT_UNSYS_CANVAS_COLLAB_RELAY_URL;
+  try {
+    const stored = String(window.localStorage.getItem(UNSYS_CANVAS_COLLAB_RELAY_STORAGE) || "").trim();
+    return stored || DEFAULT_UNSYS_CANVAS_COLLAB_RELAY_URL;
+  } catch {
+    return DEFAULT_UNSYS_CANVAS_COLLAB_RELAY_URL;
+  }
+}
+
+export function writeUnsysCanvasCollabRelay(url: string): void {
+  if (typeof window === "undefined") return;
+  try {
+    const next = String(url || "").trim();
+    if (next) window.localStorage.setItem(UNSYS_CANVAS_COLLAB_RELAY_STORAGE, next);
+    else window.localStorage.removeItem(UNSYS_CANVAS_COLLAB_RELAY_STORAGE);
   } catch {
     /* storage blocked */
   }

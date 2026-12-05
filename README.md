@@ -37,6 +37,9 @@ Server-safe scene helpers, prompt builders, and the event collector live at `uns
 | `style` | | Sidebar tokens, optional `backgroundImage`, board settings. Missing fields use defaults. The package does not fetch styles. |
 | `slots` | | Replace the rail (`slots.rail`, or `null` to hide it) or fill `topic`, `commands`, `footer`, `actions`. Collapsing is the host’s choice (`railCollapsed` / `onRailCollapsedChange`). |
 | `commands` | | Extra command catalog entries merged with the built-in set. |
+| `collaboration` | | Byte-pipe adapter (`open` / `send` / `close`). The package encrypts scene and pointer updates with the room key in the URL fragment (`#uc1.<room>.<key>`) and reconciles remote elements by `version` / `versionNonce`. |
+| `invite` | | Show the Invite control (copies a live-board URL). Hide it when the host renders its own share UI. |
+| `inviteHint` | | Tooltip on a disabled Invite control when no adapter is configured. |
 
 Built-in commands: **Simplify**, **Subdivide**, **Concepts**, **Do/run**, **Refactor**, **Pretty**. `/` (with a selection), right-click, or the `/` control next to the selection opens the command picker. Pointer gestures: `?` Simplify, line Concepts, two lines Subdivide, loop Do/run, zigzag Refactor, check Pretty.
 
@@ -78,6 +81,24 @@ onAsk: (input: {
   kind?: UnsysCanvasAskKind;
 }) => Promise<{ text: string; elements?: unknown; origin?: { x?: number; y?: number }; raw?: string | null }>
 ```
+
+### Live collaboration
+
+Excalidraw's npm component can **draw** other people's cursors (`collaborators`, `isCollaborating`, `onPointerUpdate`) but does not ship a sync server. This package therefore takes a transport-agnostic adapter and a tiny self-hostable relay:
+
+1. Host passes `collaboration={createUnsysCanvasWebsocketTransport({ url: "wss://relay.example" })}` (or any object with `open(roomId, handlers)` that sends and receives `Uint8Array` frames).
+2. A user clicks **Invite**. The library writes `#uc1.<roomId>.<key>` (AES-256-GCM key in the fragment only), copies the URL, and shows a short "Link copied" toast.
+3. Anyone who opens that URL joins the same room. Command results (Simplify, Subdivide, Concepts, Do, Refactor, and host extras) are normal scene elements, so they sync with the board.
+
+The GitHub Pages demo defaults to the hosted Railway relay (`wss://unsys-canvas-collab-relay-production.up.railway.app`), so **Invite** works without local setup. Override the URL in **Settings**, or at build time with `NEXT_PUBLIC_COLLAB_RELAY_URL`. To run your own relay:
+
+```bash
+npm start -w unsys-canvas-collab-relay
+```
+
+then save `ws://127.0.0.1:3399` in Settings. Details: [`apps/collab-relay`](apps/collab-relay).
+
+To plug in Liveblocks, PartyKit, Yjs, or WebRTC, implement `UnsysCanvasCollaborationTransport` and pass that instead of the WebSocket helper. Keep using the fragment key so a relay you do not trust cannot read the board.
 
 ## Develop this repo
 
