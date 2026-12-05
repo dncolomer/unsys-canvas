@@ -5,9 +5,11 @@
  * not replace this catalog. To ship a board with the app, paste a `#tc1…`
  * hash into a new entry here. Newest catalog boards go at the top.
  * Keep API keys out of hashes and out of this file.
+ *
+ * Delete in the directory removes a local snapshot, or hides a catalog board
+ * on this device so it does not come back after reload.
  */
 import { publicBasePath } from "@/lib/public-path";
-import { UNSYS_CANVAS_BOARD_HASH_2026_11_30 } from "@/lib/unsys-canvas-board-hash-2026-11-30";
 
 export type UnsysCanvasBoardOrigin = "catalog" | "local";
 
@@ -43,12 +45,4 @@ export function unsysCanvasDirectoryHref(): string {
   return base ? `${base}/` : "/";
 }
 
-export const UNSYS_CANVAS_BOARDS: readonly UnsysCanvasBoard[] = [
-  {
-    id: "2026-11-30",
-    title: "Session 2026-11-30",
-    added: "2026-11-30",
-    note: "First saved board.",
-    hash: UNSYS_CANVAS_BOARD_HASH_2026_11_30,
-  },
-];
+export const UNSYS_CANVAS_BOARDS: readonly UnsysCanvasBoard[] = [];

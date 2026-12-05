@@ -30,9 +30,8 @@ export function UnsysCanvasDirectory() {
   }, []);
 
   const deleteBoard = (board: UnsysCanvasBoard) => {
-    if (board.origin !== "local") return;
     if (!confirmDeleteUnsysCanvasBoard(board.title)) return;
-    const result = deleteSavedUnsysCanvasBoard(board.id);
+    const result = deleteSavedUnsysCanvasBoard(board.id, undefined, UNSYS_CANVAS_BOARDS);
     if (!result.ok) return;
     setBoards(listUnsysCanvasDirectoryBoards(UNSYS_CANVAS_BOARDS));
     const href = hrefAfterDeletingOpenBoard({
@@ -92,24 +91,23 @@ export function UnsysCanvasDirectory() {
                   {board.origin === "local" ? "Open saved board" : "Open board"}
                 </span>
               </a>
-              {board.origin === "local" ? (
-                <button
-                  type="button"
-                  data-unsys-canvas-delete-board={board.id}
-                  aria-label={`Delete ${board.title}`}
-                  onClick={() => deleteBoard(board)}
-                  className="shrink-0 border-l border-white/25 px-3 font-mono text-[11px] uppercase tracking-[0.14em] text-white/70 hover:bg-neutral-900 hover:text-white"
-                >
-                  Delete
-                </button>
-              ) : null}
+              <button
+                type="button"
+                data-unsys-canvas-delete-board={board.id}
+                aria-label={`Delete ${board.title}`}
+                onClick={() => deleteBoard(board)}
+                className="shrink-0 border-l border-white/25 px-3 font-mono text-[11px] uppercase tracking-[0.14em] text-white/70 hover:bg-neutral-900 hover:text-white"
+              >
+                Delete
+              </button>
             </li>
           ))}
         </ul>
         <p className="font-mono text-[11px] leading-relaxed text-white/45">
           Save board on the canvas adds a snapshot to this list on this device. Sharing is
           still the board URL. Catalog boards ship with the app in{" "}
-          <code className="text-white/70">lib/unsys-canvas-boards.ts</code>.
+          <code className="text-white/70">lib/unsys-canvas-boards.ts</code>. Delete removes a
+          saved snapshot, or hides a catalog board on this device.
         </p>
       </div>
     </main>

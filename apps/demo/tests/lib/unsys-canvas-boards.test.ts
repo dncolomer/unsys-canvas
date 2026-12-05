@@ -18,13 +18,13 @@ describe("unsys-canvas board directory", () => {
     expect(unsysCanvasDirectoryHref()).toBe("/");
   });
 
-  it("stores a decodable first session board", async () => {
-    expect(UNSYS_CANVAS_BOARDS.length).toBeGreaterThan(0);
-    const first = UNSYS_CANVAS_BOARDS[0]!;
-    expect(first.hash.startsWith(UNSYS_CANVAS_HASH_PREFIX)).toBe(true);
-    const scene = await decodeUnsysCanvasHash(first.hash);
-    expect(scene).not.toBeNull();
-    expect(scene!.elements.filter((el) => !el.isDeleted).length).toBeGreaterThan(0);
+  it("ships only decodable catalog boards", async () => {
+    for (const board of UNSYS_CANVAS_BOARDS) {
+      expect(board.hash.startsWith(UNSYS_CANVAS_HASH_PREFIX)).toBe(true);
+      const scene = await decodeUnsysCanvasHash(board.hash);
+      expect(scene).not.toBeNull();
+      expect(scene!.elements.filter((el) => !el.isDeleted).length).toBeGreaterThan(0);
+    }
   });
 
   it("wires the directory home page and a boards link on the canvas", () => {
