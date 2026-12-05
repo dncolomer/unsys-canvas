@@ -48,13 +48,94 @@ describe("laser stroke shapes", () => {
     expect(classifyLaserStroke(stroke([[10, 10], [12, 11], [14, 10]]))).toBe("unknown");
   });
 
-  it("ignores a round scribble", () => {
+  it("reads a loop trail", () => {
     const circle: Array<[number, number]> = [];
     for (let i = 0; i <= 16; i += 1) {
       const a = (Math.PI * 2 * i) / 16;
       circle.push([40 + Math.cos(a) * 28, 40 + Math.sin(a) * 28]);
     }
-    expect(classifyLaserStroke(stroke(circle))).toBe("unknown");
+    expect(classifyLaserStroke(stroke(circle))).toBe("loop");
+  });
+
+  it("reads a check-mark trail", () => {
+    expect(
+      classifyLaserStroke(
+        stroke([
+          [18, 42],
+          [28, 58],
+          [38, 78],
+          [62, 42],
+          [88, 12],
+          [108, 4],
+        ]),
+      ),
+    ).toBe("check");
+  });
+
+  it("reads a zigzag trail", () => {
+    expect(
+      classifyLaserStroke(
+        stroke([
+          [8, 40],
+          [36, 8],
+          [64, 72],
+          [92, 10],
+          [120, 70],
+          [148, 14],
+        ]),
+      ),
+    ).toBe("zigzag");
+  });
+
+  it("does not confuse the new shapes with the original three", () => {
+    expect(
+      classifyLaserStroke(stroke([[0, 40], [40, 41], [80, 39], [130, 42]])),
+    ).toBe("line");
+    expect(
+      classifyLaserStroke(
+        stroke([
+          [18, 10],
+          [30, 4],
+          [50, 6],
+          [62, 18],
+          [52, 32],
+          [36, 42],
+          [32, 58],
+          [32, 78],
+        ]),
+      ),
+    ).toBe("question-mark");
+    const circle: Array<[number, number]> = [];
+    for (let i = 0; i <= 16; i += 1) {
+      const a = (Math.PI * 2 * i) / 16;
+      circle.push([40 + Math.cos(a) * 28, 40 + Math.sin(a) * 28]);
+    }
+    expect(classifyLaserStroke(stroke(circle))).not.toBe("question-mark");
+    expect(classifyLaserStroke(stroke(circle))).not.toBe("line");
+    expect(
+      classifyLaserStroke(
+        stroke([
+          [18, 42],
+          [28, 58],
+          [38, 78],
+          [62, 42],
+          [88, 12],
+          [108, 4],
+        ]),
+      ),
+    ).not.toBe("question-mark");
+    expect(
+      classifyLaserStroke(
+        stroke([
+          [8, 40],
+          [36, 8],
+          [64, 72],
+          [92, 10],
+          [120, 70],
+          [148, 14],
+        ]),
+      ),
+    ).not.toBe("line");
   });
 });
 
@@ -127,6 +208,55 @@ describe("laser gesture commands", () => {
       ]),
     });
     expect(second.fire).toEqual({ command: "breakdown", targetId: "host" });
+  });
+
+  it("maps a loop over a mark to Do/run", () => {
+    const circle: Array<[number, number]> = [];
+    for (let i = 0; i <= 16; i += 1) {
+      const a = (Math.PI * 2 * i) / 16;
+      circle.push([40 + Math.cos(a) * 28, 24 + Math.sin(a) * 22]);
+    }
+    const result = finishLaserStroke({
+      session: emptyLaserGestureSession(),
+      elements,
+      now: 0,
+      stroke: stroke(circle),
+    });
+    expect(result.fire).toEqual({ command: "draw", targetId: "host" });
+  });
+
+  it("maps a zigzag over a mark to Refactor", () => {
+    const result = finishLaserStroke({
+      session: emptyLaserGestureSession(),
+      elements,
+      now: 0,
+      stroke: stroke([
+        [8, 24],
+        [28, 4],
+        [48, 44],
+        [68, 6],
+        [88, 42],
+        [108, 8],
+      ]),
+    });
+    expect(result.fire).toEqual({ command: "refactor", targetId: "host" });
+  });
+
+  it("maps a check mark over a mark to Pretty", () => {
+    const result = finishLaserStroke({
+      session: emptyLaserGestureSession(),
+      elements,
+      now: 0,
+      stroke: stroke([
+        [12, 22],
+        [22, 36],
+        [32, 48],
+        [52, 20],
+        [72, 6],
+        [88, 2],
+      ]),
+    });
+    expect(result.fire).toEqual({ command: "pretty", targetId: "host" });
   });
 
   it("does not fire when a line lands on another mark", () => {

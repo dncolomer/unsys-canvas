@@ -952,6 +952,8 @@ export function unsysCanvasNoteLabel(kind?: string | null): string {
       return "Do/run";
     case "simplify":
       return "Simplify";
+    case "pretty":
+      return "Pretty";
     case "concepts":
       return "Concepts";
     case "define":

@@ -17,6 +17,7 @@ export const CANVAS_COMMAND_MODEL = "grok-4.7";
 const CANVAS_FAST_KINDS = new Set<string>([
   "concepts",
   "simplify",
+  "pretty",
   "refactor",
   "check",
   "selective-compress",

@@ -789,14 +789,15 @@ export function unsysCanvasSlashBarOpen(input: {
   return Boolean(input.selectionActive && input.slashIntent);
 }
 
-/** "/" opens the slash bar only when a canvas element is selected. */
+/** "/" or Space opens the command picker only when a canvas element is selected. */
 export function unsysCanvasSlashKeyOpensBar(input: {
   key: string;
   selectionActive: boolean;
   typingInField?: boolean;
 }): boolean {
   if (input.typingInField) return false;
-  return input.key === "/" && Boolean(input.selectionActive);
+  if (!input.selectionActive) return false;
+  return input.key === "/" || input.key === " " || input.key === "Spacebar";
 }
 
 /**

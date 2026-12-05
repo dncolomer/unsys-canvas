@@ -143,7 +143,7 @@ export function UnsysCanvasApp() {
           <CanvasTopicCard
             id="unsys-canvas"
             title="Unsys Canvas"
-            subtitle="Select marks, then Simplify, Subdivide, Concepts, Do/run, or Refactor."
+            subtitle="Select marks, then Simplify, Subdivide, Concepts, Do/run, Refactor, or Pretty."
             images={SYSTEM_AESTHETIC_IMAGES}
             resolveUrl={withPublicBase}
           />

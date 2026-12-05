@@ -92,6 +92,16 @@ export const UNSYS_CANVAS_COMMANDS = [
     boardOnly: false,
     replacesSelection: true,
   },
+  {
+    id: "pretty",
+    label: "Pretty",
+    tooltip:
+      "Keep the original marks and place a tidied, well-formatted Excalidraw note next to them.",
+    shortcut: "p",
+    needsSelection: true,
+    boardOnly: false,
+    replacesSelection: false,
+  },
 ] as const;
 
 export type UnsysCanvasCommandId = (typeof UNSYS_CANVAS_COMMANDS)[number]["id"] | (string & {});
@@ -124,6 +134,7 @@ export type UnsysCanvasAskKind =
   | "check"
   | "selective-compress"
   | "refactor"
+  | "pretty"
   | "suggest-insight"
   | "clear-overlaps"
   | "declutter";
@@ -133,6 +144,10 @@ export const UNSYS_CANVAS_AUTO_LAYOUT_LABEL = "Auto layout";
 export const UNSYS_CANVAS_AUTO_LAYOUT_TOOLTIP =
   "Toggle: after each command or reply, space loose notes so they do not overlap. Drawings, groups, and linked diagrams stay together.";
 export const UNSYS_CANVAS_CHEATSHEET_LABEL = "Command cheat sheet";
+export const UNSYS_CANVAS_COMMAND_PICKER_LABEL = "Command picker";
+export const UNSYS_CANVAS_COMMAND_PICKER_SHORTCUT = "/";
+export const UNSYS_CANVAS_COMMAND_PICKER_TOOLTIP =
+  "Type to filter commands, then Enter to run one on the current selection. Escape closes. Shortcut / or Space while something is selected. Also right-click or the / control near the selection.";
 
 export type UnsysCanvasCommandDef = {
   id: string;
@@ -269,6 +284,52 @@ export function filterUnsysCanvasCommands(
   return catalog.filter((command) =>
     unsysCanvasCommandMatchNames(command).some((name) => name.startsWith(q)),
   );
+}
+
+function unsysCanvasFuzzySubsequence(name: string, query: string): boolean {
+  let i = 0;
+  for (const ch of name) {
+    if (ch === query[i]) i += 1;
+    if (i >= query.length) return true;
+  }
+  return false;
+}
+
+export function unsysCanvasCommandFuzzyScore(
+  command: UnsysCanvasCommandDef,
+  query: string | null | undefined,
+): number {
+  const q = String(query || "")
+    .trim()
+    .toLowerCase();
+  if (!q) return 1;
+  if (command.shortcut && command.shortcut.toLowerCase() === q) return 100;
+  let best = 0;
+  for (const name of unsysCanvasCommandMatchNames(command)) {
+    if (name === q) best = Math.max(best, 90);
+    else if (name.startsWith(q)) best = Math.max(best, 80);
+    else if (name.includes(q)) best = Math.max(best, 50);
+    else if (unsysCanvasFuzzySubsequence(name, q)) best = Math.max(best, 20);
+  }
+  return best;
+}
+
+/** Picker search: prefix, substring, shortcut, then subsequence. */
+export function fuzzyFilterUnsysCanvasCommands(
+  query: string | null | undefined,
+  guide?: string | null,
+  extras: readonly UnsysCanvasHostCommand[] = [],
+): UnsysCanvasCommandDef[] {
+  const catalog = unsysCanvasCommandsFor(guide, extras);
+  const q = String(query || "")
+    .trim()
+    .toLowerCase();
+  if (!q) return catalog;
+  return catalog
+    .map((command) => ({ command, score: unsysCanvasCommandFuzzyScore(command, q) }))
+    .filter((row) => row.score > 0)
+    .sort((a, b) => b.score - a.score || a.command.label.localeCompare(b.command.label))
+    .map((row) => row.command);
 }
 
 /** Slash draft. `/ask what is force` is Ask plus the typed question. */
@@ -431,11 +492,12 @@ function unsysCanvasBindFanArrow(
   ];
 }
 
-type UnsysCanvasFanMark = "ileBreakdown" | "ileConcepts" | "ileSimplify";
+type UnsysCanvasFanMark = "ileBreakdown" | "ileConcepts" | "ileSimplify" | "ilePretty";
 
 function unsysCanvasFanNoteKind(mark: UnsysCanvasFanMark): string {
   if (mark === "ileConcepts") return "concepts";
   if (mark === "ileSimplify") return "simplify";
+  if (mark === "ilePretty") return "pretty";
   return "breakdown";
 }
 
@@ -626,6 +688,93 @@ export function fanUnsysCanvasLabeledNodes(
   };
 }
 
+/**
+ * Place a Pretty composition to the right of the selection and link it with
+ * one arrow, the same way Simplify does. Extra JSON elements win; otherwise
+ * the reply text becomes a Pretty note.
+ */
+export function placeUnsysCanvasPrettyReply(
+  scene: UnsysCanvasScene | null | undefined,
+  selectedElements: readonly UnsysCanvasElement[] | null | undefined,
+  payload: { text?: string | null; elements?: UnsysCanvasSkeleton[] | null },
+): { scene: UnsysCanvasScene; placed: boolean; parts: UnsysCanvasElement[] } {
+  const current = serializeUnsysCanvasScene(scene);
+  const extra = normalizeExtraSkeletons(payload.elements);
+  const text = String(payload.text || "").trim();
+  if (extra.length) {
+    const found = unsysCanvasFanHost(current, selectedElements);
+    if (!found) return { scene: current, placed: false, parts: [] };
+    const { host, expanded } = found;
+    const hostRect = unsysCanvasNormalizedRect(host) ?? {
+      minX: Number(host.x) || 0,
+      minY: Number(host.y) || 0,
+      maxX: (Number(host.x) || 0) + Math.max(1, Number(host.width) || 0),
+      maxY: (Number(host.y) || 0) + Math.max(1, Number(host.height) || 0),
+    };
+    const created: UnsysCanvasElement[] = [];
+    for (const item of extra) {
+      const converted = convertToExcalidrawElements([
+        {
+          ...item,
+          customData: { ...(item.customData ?? {}), ilePretty: true },
+        },
+      ]);
+      created.push(...converted);
+    }
+    if (!created.length) return { scene: current, placed: false, parts: [] };
+    const box = unsysCanvasContentBounds(created);
+    const gapX = UNSYS_CANVAS_OVERLAP_GAP + 48;
+    const dx = hostRect.maxX + gapX - (box?.minX ?? 0);
+    const dy = hostRect.minY - (box?.minY ?? 0);
+    for (const el of created) {
+      el.x = Number(el.x) + dx;
+      el.y = Number(el.y) + dy;
+    }
+    const settledNodes = settleUnsysCanvasIncoming(
+      created,
+      current.elements.filter((el) => !el.isDeleted),
+    );
+    const bind =
+      settledNodes.find((el) => el.type === "frame" || el.type === "rectangle") ??
+      settledNodes.find((el) => el.type !== "arrow" && el.type !== "line") ??
+      settledNodes[0];
+    const nodeHosts = bind ? [bind] : [];
+    const { connectors, hostBounds } = unsysCanvasFanConnectors(
+      host,
+      hostRect,
+      settledNodes,
+      nodeHosts,
+      "ilePretty",
+    );
+    const hostNext = {
+      ...host,
+      boundElements: hostBounds,
+      version: (Number(host.version) || 1) + 1,
+    };
+    const parts = [...settledNodes, ...connectors];
+    return {
+      scene: {
+        ...current,
+        elements: [
+          ...current.elements.map((el) => (el.id === host.id ? hostNext : el)),
+          ...parts,
+        ],
+        appState: {
+          ...current.appState,
+          selectedElementIds: Object.fromEntries(
+            expanded.filter((el) => el.id && !el.isDeleted).map((el) => [el.id, true]),
+          ),
+        },
+      },
+      placed: true,
+      parts,
+    };
+  }
+  if (!text) return { scene: current, placed: false, parts: [] };
+  const fanned = fanUnsysCanvasLabeledNodes(current, selectedElements, [text], "ilePretty");
+  return { scene: fanned.scene, placed: fanned.split, parts: fanned.parts };
+}
+
 export function breakdownUnsysCanvasSelection(
   scene: UnsysCanvasScene | null | undefined,
   selectedElements: readonly UnsysCanvasElement[] | null | undefined,
@@ -661,6 +810,7 @@ function unsysCanvasCommandPrompt(action: UnsysCanvasCommandId): string {
   if (action === "draw") return "Do/run";
   if (action === "breakdown") return "Subdivide";
   if (action === "concepts") return "Concepts";
+  if (action === "pretty") return "Pretty";
   return action;
 }
 
@@ -797,8 +947,8 @@ export function replaceUnsysCanvasSelection(
 /**
  * Local result of a sidebar/dock command click.
  * Subdivide, Focus, and Next mutate now. Refactor drops the original marks
- * immediately, then asks XAI. Simplify, Do/run, and Concepts keep the original
- * and ask. A click that cannot run returns a short board notice instead of going silent.
+ * immediately, then asks XAI. Simplify, Do/run, Concepts, and Pretty keep the
+ * original and ask. A click that cannot run returns a short board notice instead of going silent.
  */
 export function runUnsysCanvasCommand(input: {
   action: UnsysCanvasCommandId;
@@ -865,6 +1015,9 @@ export function runUnsysCanvasCommand(input: {
   }
   if (input.action === "draw") {
     return idle(null, { kind: "draw", prompt });
+  }
+  if (input.action === "pretty") {
+    return idle(null, { kind: "pretty", prompt });
   }
   return idle(null);
 }

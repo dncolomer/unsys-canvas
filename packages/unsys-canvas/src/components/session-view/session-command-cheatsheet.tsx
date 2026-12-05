@@ -3,6 +3,9 @@
 import { CommandMark } from "@/components/excalidraw-canvas/command-plate";
 import {
   UNSYS_CANVAS_CHEATSHEET_LABEL,
+  UNSYS_CANVAS_COMMAND_PICKER_LABEL,
+  UNSYS_CANVAS_COMMAND_PICKER_SHORTCUT,
+  UNSYS_CANVAS_COMMAND_PICKER_TOOLTIP,
   UNSYS_CANVAS_SHORTCUT_MOD_HINT,
   unsysCanvasCommandShortcutAltLabel,
   unsysCanvasCommandShortcutAppleLabel,
@@ -10,6 +13,7 @@ import {
   type UnsysCanvasCommandId,
 } from "@/lib/work-canvas/work-canvas-commands";
 import {
+  UNSYS_CANVAS_LASER_GESTURES,
   UNSYS_CANVAS_POINTER_LABEL,
   UNSYS_CANVAS_POINTER_SHORTCUT,
   UNSYS_CANVAS_POINTER_TOOLTIP,
@@ -93,6 +97,26 @@ export function CanvasCommandCheatsheet({
             </li>
           ))}
           <li
+            data-unsys-canvas-command-cheatsheet-row="picker"
+            className="flex items-start gap-2 border border-white/20 px-2 py-2"
+          >
+            <CommandMark id="picker" label={UNSYS_CANVAS_COMMAND_PICKER_LABEL} className="mt-0.5 h-4 w-4 shrink-0" />
+            <div className="min-w-0 flex-1">
+              <div className="flex items-baseline justify-between gap-2">
+                <span className="font-mono text-[12px] font-semibold">{UNSYS_CANVAS_COMMAND_PICKER_LABEL}</span>
+                <span className="flex shrink-0 items-baseline gap-1.5 font-mono text-[10px] text-white/55">
+                  <kbd data-shortcut-apple={UNSYS_CANVAS_COMMAND_PICKER_SHORTCUT}>
+                    {UNSYS_CANVAS_COMMAND_PICKER_SHORTCUT}
+                  </kbd>
+                  <kbd className="text-white/40">Space</kbd>
+                </span>
+              </div>
+              <p className="mt-1 font-mono text-[11px] leading-snug text-white/70">
+                {UNSYS_CANVAS_COMMAND_PICKER_TOOLTIP}
+              </p>
+            </div>
+          </li>
+          <li
             data-unsys-canvas-command-cheatsheet-row="pointer"
             className="flex items-start gap-2 border border-white/20 px-2 py-2"
           >
@@ -111,6 +135,31 @@ export function CanvasCommandCheatsheet({
               </p>
             </div>
           </li>
+        </ul>
+        <h3 className="mb-2 mt-4 font-mono text-[11px] font-semibold uppercase tracking-[0.16em] text-white/80">
+          Pointer gestures
+        </h3>
+        <ul className="flex flex-col gap-2">
+          {UNSYS_CANVAS_LASER_GESTURES.map((row) => (
+            <li
+              key={row.command}
+              data-unsys-canvas-command-cheatsheet-gesture={row.command}
+              className="flex items-start gap-2 border border-white/20 px-2 py-2"
+            >
+              <CommandMark
+                id={row.command as UnsysCanvasCommandId}
+                label={row.label}
+                className="mt-0.5 h-4 w-4 shrink-0"
+              />
+              <div className="min-w-0 flex-1">
+                <div className="flex items-baseline justify-between gap-2">
+                  <span className="font-mono text-[12px] font-semibold">{row.label}</span>
+                  <span className="shrink-0 font-mono text-[10px] text-white/55">{row.gesture}</span>
+                </div>
+                <p className="mt-1 font-mono text-[11px] leading-snug text-white/70">{row.hint}</p>
+              </div>
+            </li>
+          ))}
         </ul>
       </div>
     </div>

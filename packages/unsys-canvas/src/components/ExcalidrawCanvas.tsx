@@ -17,6 +17,10 @@ import {
 } from "@/lib/work-canvas/work-canvas-commands";
 import { CanvasPromptBar } from "@/components/excalidraw-canvas/canvas-prompt-bar";
 import {
+  UnsysCanvasCommandPicker,
+  UnsysCanvasCommandPickerAffordance,
+} from "@/components/excalidraw-canvas/command-picker";
+import {
   usePublishCanvasEvents,
   useCanvasBranchSlot,
   useCanvasPolicyInferences,
@@ -38,6 +42,7 @@ import {
   unsysCanvasPromptMode,
   unsysCanvasSlashBarOpen,
   unsysCanvasSlashKeyOpensBar,
+  unsysCanvasSelectionHostRect,
   unsysCanvasEmptyNearbyOriginWithReserved,
   unsysCanvasCenterScroll,
   unsysCanvasContentBounds,
@@ -228,7 +233,10 @@ export function ExcalidrawCanvas({
   const [canvasApiReady, setCanvasApiReady] = useState(false);
   const [commandText, setCommandText] = useState("");
   const [slashBarOpen, setSlashBarOpen] = useState(false);
+  const [pickerPos, setPickerPos] = useState({ left: 24, top: 24 });
   const commandInputRef = useRef<HTMLInputElement>(null);
+  const lastPointerHostRef = useRef({ x: 24, y: 24 });
+  const pickerSelectedRef = useRef<UnsysCanvasElement[]>([]);
 
   const selectionWasActiveRef = useRef(false);
   const [askInFlight, setAskInFlight] = useState(0);
@@ -693,6 +701,22 @@ export function ExcalidrawCanvas({
     },
   });
 
+  const openCommandPickerAt = useCallback(
+    (x: number, y: number) => {
+      const host = canvasHostRef.current;
+      const width = host?.clientWidth ?? 320;
+      const height = host?.clientHeight ?? 240;
+      setPickerPos({
+        left: Math.max(8, Math.min(Math.round(x), width - 272)),
+        top: Math.max(8, Math.min(Math.round(y), height - 220)),
+      });
+      pickerSelectedRef.current = selectedCanvasElements();
+      setCommandText("");
+      setSlashBarOpen(true);
+    },
+    [selectedCanvasElements],
+  );
+
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement | null;
@@ -700,6 +724,11 @@ export function ExcalidrawCanvas({
         target?.tagName === "INPUT" ||
         target?.tagName === "TEXTAREA" ||
         Boolean(target?.isContentEditable);
+      if (slashBarOpen && event.key === "Escape" && !typingInField) {
+        event.preventDefault();
+        setSlashBarOpen(false);
+        return;
+      }
       if (typingInField) return;
       const letter = unsysCanvasCommandShortcutKeyFromEvent(event);
       const key = String(event.key || "").toLowerCase();
@@ -708,7 +737,7 @@ export function ExcalidrawCanvas({
         const kind = event.shiftKey ? "redo" : "undo";
         emitCanvasEventsRef.current(canvasEventCollectorRef.current.history(kind, { key }));
       }
-      if (letter) {
+      if (letter && !slashBarOpen) {
         const command = unsysCanvasCommandByShortcut(letter, markModeRef.current, extraCommands);
         if (command) {
           event.preventDefault();
@@ -726,12 +755,17 @@ export function ExcalidrawCanvas({
         return;
       }
       event.preventDefault();
-      setSlashBarOpen(true);
-      setCommandText((current) => (current.startsWith("/") ? current : "/"));
+      openCommandPickerAt(lastPointerHostRef.current.x, lastPointerHostRef.current.y);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [canvasSelectionActive, extraCommands, handleQuickActionRef]);
+  }, [
+    canvasSelectionActive,
+    extraCommands,
+    handleQuickActionRef,
+    openCommandPickerAt,
+    slashBarOpen,
+  ]);
 
   useEffect(() => {
     if (!unsysCanvasSlashBarOpen({
@@ -1075,6 +1109,19 @@ export function ExcalidrawCanvas({
         className="relative min-h-0 flex-1"
         data-unsys-canvas-host
         style={{ backgroundColor: sidebarStyle.canvas.background }}
+        onMouseMove={(event) => {
+          const rect = event.currentTarget.getBoundingClientRect();
+          lastPointerHostRef.current = {
+            x: event.clientX - rect.left,
+            y: event.clientY - rect.top,
+          };
+        }}
+        onContextMenu={(event) => {
+          if (!canvasSelectionActive) return;
+          event.preventDefault();
+          const rect = event.currentTarget.getBoundingClientRect();
+          openCommandPickerAt(event.clientX - rect.left, event.clientY - rect.top);
+        }}
       >
         {isLoaded && (
           <UnsysExcalidrawErrorBoundary>
@@ -1133,6 +1180,53 @@ export function ExcalidrawCanvas({
             .filter((text) => text.trim())}
           markSpeech={dictateTranscript || ""}
         />
+        {(() => {
+          const selected = selectedCanvasElements();
+          const hostRect = unsysCanvasSelectionHostRect(
+            selected,
+            excalidrawAPIRef.current?.getAppState?.() ?? {},
+          );
+          const pickerOpen = unsysCanvasSlashBarOpen({
+            selectionActive: canvasSelectionActive,
+            slashIntent: slashBarOpen,
+          });
+          return (
+            <>
+              <UnsysCanvasCommandPickerAffordance
+                visible={canvasSelectionActive && !pickerOpen && Boolean(hostRect)}
+                left={Math.round((hostRect?.right ?? 0) + 6)}
+                top={Math.round(hostRect?.top ?? 0)}
+                onOpen={() =>
+                  openCommandPickerAt(
+                    (hostRect?.right ?? lastPointerHostRef.current.x) + 8,
+                    hostRect?.top ?? lastPointerHostRef.current.y,
+                  )
+                }
+              />
+              <UnsysCanvasCommandPicker
+                open={pickerOpen}
+                left={pickerPos.left}
+                top={pickerPos.top}
+                query={commandText}
+                extras={extraCommands}
+                onQueryChange={setCommandText}
+                onClose={() => {
+                  setSlashBarOpen(false);
+                  setCommandText("");
+                }}
+                onRun={(id) => {
+                  const selectedForRun = pickerSelectedRef.current;
+                  setSlashBarOpen(false);
+                  setCommandText("");
+                  handleQuickActionRef.current(
+                    id,
+                    selectedForRun.length ? selectedForRun : undefined,
+                  );
+                }}
+              />
+            </>
+          );
+        })()}
       </div>
     </div>
   );

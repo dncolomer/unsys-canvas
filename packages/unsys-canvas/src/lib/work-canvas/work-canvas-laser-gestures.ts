@@ -1,7 +1,8 @@
 /**
  * Laser-pointer gestures on the Learn work canvas.
- * Only the laser tool feeds this. A question mark runs Simplify, a line from a
- * mark into empty space runs Concepts, and two quick lines run Subdivide.
+ * Only the laser tool feeds this. Existing: question mark Simplify, a line from
+ * a mark into empty space Concepts, two quick lines Subdivide. Added: loop
+ * Do/run, zigzag Refactor, check mark Pretty.
  */
 import {
   unsysCanvasNormalizedRect,
@@ -12,15 +13,57 @@ import type { UnsysCanvasCommandId } from "@/lib/work-canvas/work-canvas-command
 
 export type LaserPoint = { x: number; y: number; t?: number };
 export type LaserStroke = LaserPoint[];
-export type LaserStrokeKind = "question-mark" | "line" | "unknown";
-export type LaserGestureCommand = Extract<UnsysCanvasCommandId, "simplify" | "concepts" | "breakdown">;
+export type LaserStrokeKind = "question-mark" | "line" | "loop" | "zigzag" | "check" | "unknown";
+export type LaserGestureCommand = Extract<
+  UnsysCanvasCommandId,
+  "simplify" | "concepts" | "breakdown" | "draw" | "refactor" | "pretty"
+>;
 
 export const LASER_DOUBLE_LINE_MS = 650;
 export const LASER_TARGET_PAD = 36;
 export const UNSYS_CANVAS_POINTER_LABEL = "pointer";
 export const UNSYS_CANVAS_POINTER_SHORTCUT = "k";
 export const UNSYS_CANVAS_POINTER_TOOLTIP =
-  "Laser pointer. Click again to put it away. Shortcut K. Gestures: ? Simplify, line Concepts, two lines Subdivide.";
+  "Laser pointer. Click again to put it away. Shortcut K. Gestures: ? Simplify, line Concepts, two lines Subdivide, loop Do/run, zigzag Refactor, check Pretty.";
+
+export const UNSYS_CANVAS_LASER_GESTURES = [
+  {
+    command: "simplify" as const,
+    label: "Simplify",
+    gesture: "Question mark",
+    hint: "Draw a question mark over a mark.",
+  },
+  {
+    command: "concepts" as const,
+    label: "Concepts",
+    gesture: "Line",
+    hint: "Draw a line from a mark into empty space.",
+  },
+  {
+    command: "breakdown" as const,
+    label: "Subdivide",
+    gesture: "Two lines",
+    hint: "Draw two quick lines from a mark into empty space.",
+  },
+  {
+    command: "draw" as const,
+    label: "Do/run",
+    gesture: "Loop",
+    hint: "Draw a circle or loop over a mark.",
+  },
+  {
+    command: "refactor" as const,
+    label: "Refactor",
+    gesture: "Zigzag",
+    hint: "Draw a zigzag over a mark.",
+  },
+  {
+    command: "pretty" as const,
+    label: "Pretty",
+    gesture: "Check mark",
+    hint: "Draw a check mark over a mark.",
+  },
+] as const;
 
 export function unsysCanvasPointerToolActive(activeTool: unknown): boolean {
   if (typeof activeTool === "string") return activeTool.trim().toLowerCase() === "laser";
@@ -130,6 +173,31 @@ function resample(points: LaserStroke, count: number): LaserStroke {
   return out;
 }
 
+function axisReversals(samples: LaserStroke, axis: "x" | "y"): number {
+  let prevSign = 0;
+  let reversals = 0;
+  for (let i = 1; i < samples.length; i += 1) {
+    const delta = samples[i]![axis] - samples[i - 1]![axis];
+    if (Math.abs(delta) < 2) continue;
+    const sign = delta > 0 ? 1 : -1;
+    if (prevSign && sign !== prevSign) reversals += 1;
+    prevSign = sign;
+  }
+  return reversals;
+}
+
+function valleyIndex(samples: LaserStroke): number {
+  let best = 0;
+  let y = -Infinity;
+  for (let i = 0; i < samples.length; i += 1) {
+    if (samples[i]!.y > y) {
+      y = samples[i]!.y;
+      best = i;
+    }
+  }
+  return best;
+}
+
 /** Classify one laser trail. Pointing and scribbles stay unknown. */
 export function classifyLaserStroke(points: LaserStroke): LaserStrokeKind {
   const samples = resample(points, 24);
@@ -149,6 +217,42 @@ export function classifyLaserStroke(points: LaserStroke): LaserStrokeKind {
   const startY = (start.y - box.minY) / height;
   const endY = (end.y - box.minY) / height;
   const aspect = height / width;
+  const diag = Math.hypot(width, height);
+  const closed = diag > 0 && span / diag <= 0.42;
+
+  if (
+    closed &&
+    turns >= 4.2 &&
+    aspect >= 0.45 &&
+    aspect <= 2.2 &&
+    length >= diag * 1.55
+  ) {
+    return "loop";
+  }
+
+  const valleyAt = valleyIndex(samples);
+  const valleyT = valleyAt / Math.max(1, samples.length - 1);
+  const valleyRel = (samples[valleyAt]!.y - box.minY) / height;
+  const check =
+    !closed &&
+    end.x > start.x + 8 &&
+    valleyT >= 0.15 &&
+    valleyT <= 0.72 &&
+    valleyRel >= 0.55 &&
+    endY <= 0.45 &&
+    startY <= valleyRel - 0.12 &&
+    turns >= 0.7 &&
+    turns <= 3.6 &&
+    straightness < 0.78 &&
+    samples[valleyAt]!.y - start.y > 8 &&
+    end.y - samples[valleyAt]!.y < -8;
+  if (check) return "check";
+
+  const reversals = Math.max(axisReversals(samples, "x"), axisReversals(samples, "y"));
+  if (!closed && reversals >= 2 && turns >= 2.4 && straightness < 0.72 && span / diag >= 0.28) {
+    return "zigzag";
+  }
+
   const first = samples.slice(0, Math.max(4, Math.floor(samples.length * 0.45)));
   const last = samples.slice(Math.floor(samples.length * 0.65));
   const meanX = (pts: LaserStroke) => pts.reduce((s, p) => s + p.x, 0) / Math.max(1, pts.length);
@@ -300,12 +404,14 @@ export function finishLaserStroke(input: {
   if (kind === "unknown") {
     return { session: pendingDue.session, fire: pendingDue.fire, waitMs: null };
   }
-  if (kind === "question-mark") {
+  if (kind === "question-mark" || kind === "loop" || kind === "zigzag" || kind === "check") {
     const target = targetForQuestion(input.elements, input.stroke);
     if (!target) return { session: pendingDue.session, fire: pendingDue.fire, waitMs: null };
+    const command: LaserGestureCommand =
+      kind === "question-mark" ? "simplify" : kind === "loop" ? "draw" : kind === "zigzag" ? "refactor" : "pretty";
     return {
       session: { pending: null },
-      fire: { command: "simplify", targetId: target.id },
+      fire: { command, targetId: target.id },
       waitMs: null,
     };
   }
