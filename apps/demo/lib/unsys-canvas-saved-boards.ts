@@ -11,6 +11,7 @@ import {
 import { UNSYS_CANVAS_HASH_PREFIX } from "unsys-canvas/core";
 
 export const UNSYS_CANVAS_SAVED_BOARDS_STORAGE = "unsys-canvas.savedBoards";
+export const UNSYS_CANVAS_HIDDEN_CATALOG_BOARDS_STORAGE = "unsys-canvas.hiddenCatalogBoards";
 
 export type UnsysCanvasBoardStorage = {
   getItem(key: string): string | null;
@@ -89,12 +90,83 @@ export function parseSavedUnsysCanvasBoards(raw: string | null | undefined): Uns
   }
 }
 
+export function parseHiddenCatalogBoardIds(raw: string | null | undefined): string[] {
+  if (!raw) return [];
+  try {
+    const parsed = JSON.parse(raw) as unknown;
+    if (!Array.isArray(parsed)) return [];
+    const ids: string[] = [];
+    const seen = new Set<string>();
+    for (const item of parsed) {
+      const id = String(item || "").trim();
+      if (!id || seen.has(id)) continue;
+      seen.add(id);
+      ids.push(id);
+    }
+    return ids;
+  } catch {
+    return [];
+  }
+}
+
+export function readHiddenCatalogBoardIds(
+  storage: UnsysCanvasBoardStorage | null = windowBoardStorage(),
+): string[] {
+  if (!storage) return [];
+  try {
+    return parseHiddenCatalogBoardIds(storage.getItem(UNSYS_CANVAS_HIDDEN_CATALOG_BOARDS_STORAGE));
+  } catch {
+    return [];
+  }
+}
+
+function writeHiddenCatalogBoardIds(
+  ids: readonly string[],
+  storage: UnsysCanvasBoardStorage,
+): boolean {
+  try {
+    storage.setItem(UNSYS_CANVAS_HIDDEN_CATALOG_BOARDS_STORAGE, JSON.stringify([...ids]));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function hideCatalogUnsysCanvasBoardIds(
+  catalog: readonly UnsysCanvasBoard[],
+  match: { ids?: readonly string[]; hashes?: readonly string[] },
+  storage: UnsysCanvasBoardStorage | null = windowBoardStorage(),
+): { ok: true; hiddenIds: string[] } | { ok: false; reason: "unavailable" | "quota" | "missing" } {
+  if (!storage) return { ok: false, reason: "unavailable" };
+  const hideIds = new Set((match.ids ?? []).map((id) => String(id || "").trim()).filter(Boolean));
+  const hideHashes = new Set(
+    (match.hashes ?? []).map((hash) => unsysCanvasBoardHash(hash)).filter(Boolean),
+  );
+  const extra = catalog
+    .filter((board) => hideIds.has(board.id) || hideHashes.has(unsysCanvasBoardHash(board.hash)))
+    .map((board) => board.id);
+  if (!extra.length) return { ok: false, reason: "missing" };
+  const hiddenIds = [...readHiddenCatalogBoardIds(storage)];
+  const seen = new Set(hiddenIds);
+  for (const id of extra) {
+    if (seen.has(id)) continue;
+    seen.add(id);
+    hiddenIds.push(id);
+  }
+  if (!writeHiddenCatalogBoardIds(hiddenIds, storage)) return { ok: false, reason: "quota" };
+  return { ok: true, hiddenIds };
+}
+
 export function mergeUnsysCanvasBoards(
   catalog: readonly UnsysCanvasBoard[],
   saved: readonly UnsysCanvasBoard[],
+  hiddenIds: readonly string[] = [],
 ): UnsysCanvasBoard[] {
   const out: UnsysCanvasBoard[] = [];
   const seen = new Set<string>();
+  const hidden = new Set(
+    hiddenIds.map((id) => String(id || "").trim()).filter(Boolean),
+  );
   const push = (board: UnsysCanvasBoard, origin: UnsysCanvasBoard["origin"]) => {
     const hash = unsysCanvasBoardHash(board.hash);
     if (!hash || seen.has(hash)) return;
@@ -102,7 +174,10 @@ export function mergeUnsysCanvasBoards(
     out.push({ ...board, hash, origin: board.origin ?? origin });
   };
   for (const board of saved) push(board, "local");
-  for (const board of catalog) push(board, "catalog");
+  for (const board of catalog) {
+    if (hidden.has(board.id)) continue;
+    push(board, "catalog");
+  }
   return out;
 }
 
@@ -179,16 +254,33 @@ export function removeSavedUnsysCanvasBoard(
 export function deleteSavedUnsysCanvasBoard(
   id: string,
   storage: UnsysCanvasBoardStorage | null = windowBoardStorage(),
+  catalog: readonly UnsysCanvasBoard[] = [],
 ): DeleteUnsysCanvasBoardResult {
   if (!storage) return { ok: false, reason: "unavailable" };
   const removed = removeSavedUnsysCanvasBoard(readSavedUnsysCanvasBoards(storage), id);
-  if (!removed.ok) return removed;
-  try {
-    storage.setItem(UNSYS_CANVAS_SAVED_BOARDS_STORAGE, JSON.stringify(removed.boards));
+  if (removed.ok) {
+    try {
+      storage.setItem(UNSYS_CANVAS_SAVED_BOARDS_STORAGE, JSON.stringify(removed.boards));
+    } catch {
+      return { ok: false, reason: "quota" };
+    }
+    hideCatalogUnsysCanvasBoardIds(
+      catalog,
+      { ids: [removed.deleted.id], hashes: [removed.deleted.hash] },
+      storage,
+    );
     return removed;
-  } catch {
-    return { ok: false, reason: "quota" };
   }
+  const key = String(id || "").trim();
+  const catalogBoard = catalog.find((board) => board.id === key);
+  if (!catalogBoard) return { ok: false, reason: "missing" };
+  const hidden = hideCatalogUnsysCanvasBoardIds(catalog, { ids: [catalogBoard.id] }, storage);
+  if (!hidden.ok) return hidden;
+  return {
+    ok: true,
+    deleted: { ...catalogBoard, origin: catalogBoard.origin ?? "catalog" },
+    boards: readSavedUnsysCanvasBoards(storage),
+  };
 }
 
 /** After deleting the open snapshot, open another saved board or a blank canvas. */
@@ -215,7 +307,11 @@ export function listUnsysCanvasDirectoryBoards(
   catalog: readonly UnsysCanvasBoard[],
   storage: UnsysCanvasBoardStorage | null = windowBoardStorage(),
 ): UnsysCanvasBoard[] {
-  return mergeUnsysCanvasBoards(catalog, readSavedUnsysCanvasBoards(storage));
+  return mergeUnsysCanvasBoards(
+    catalog,
+    readSavedUnsysCanvasBoards(storage),
+    readHiddenCatalogBoardIds(storage),
+  );
 }
 
 function coerceSavedBoard(item: unknown): UnsysCanvasBoard | null {
