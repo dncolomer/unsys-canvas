@@ -699,6 +699,68 @@ export function unsysCanvasSelectionHostRect(
   };
 }
 
+/** Matches the picker panel (`w-[16.5rem]`) used for clamping. */
+export const UNSYS_CANVAS_COMMAND_PICKER_WIDTH = 264;
+export const UNSYS_CANVAS_COMMAND_PICKER_HEIGHT = 220;
+export const UNSYS_CANVAS_COMMAND_PICKER_GAP = 8;
+export const UNSYS_CANVAS_COMMAND_PICKER_PAD = 8;
+export const UNSYS_CANVAS_COMMAND_PICKER_AFFORDANCE_SIZE = 24;
+
+/**
+ * Place the command picker in host/overlay coordinates.
+ * With a selection, sit just below the bounding box, left-aligned, then flip
+ * above if there is no room, and clamp to the host viewport.
+ * With no selection, open at the pointer.
+ */
+export function placeUnsysCanvasCommandPicker(input: {
+  selection?: { left: number; top: number; right: number; bottom: number } | null;
+  pointer?: { x: number; y: number } | null;
+  viewport: { width: number; height: number };
+  box?: { width?: number; height?: number };
+  gap?: number;
+  pad?: number;
+}): { left: number; top: number } {
+  const pad = input.pad ?? UNSYS_CANVAS_COMMAND_PICKER_PAD;
+  const gap = input.gap ?? UNSYS_CANVAS_COMMAND_PICKER_GAP;
+  const boxW = input.box?.width ?? UNSYS_CANVAS_COMMAND_PICKER_WIDTH;
+  const boxH = input.box?.height ?? UNSYS_CANVAS_COMMAND_PICKER_HEIGHT;
+  const viewW = Math.max(0, Number(input.viewport.width) || 0);
+  const viewH = Math.max(0, Number(input.viewport.height) || 0);
+  const maxLeft = Math.max(pad, viewW - boxW - pad);
+  const maxTop = Math.max(pad, viewH - boxH - pad);
+  const clamp = (left: number, top: number) => ({
+    left: Math.round(clampUnsysRange(left, pad, maxLeft)),
+    top: Math.round(clampUnsysRange(top, pad, maxTop)),
+  });
+  const sel = input.selection;
+  if (!sel) {
+    const pointer = input.pointer ?? { x: pad, y: pad };
+    return clamp(Number(pointer.x) || 0, Number(pointer.y) || 0);
+  }
+  const left = sel.left;
+  let top = sel.bottom + gap;
+  if (top + boxH + pad > viewH) top = sel.top - gap - boxH;
+  return clamp(left, top);
+}
+
+/** Tiny "/" control, same anchor as the picker (below-left, flip, clamp). */
+export function placeUnsysCanvasCommandPickerAffordance(input: {
+  selection: { left: number; top: number; right: number; bottom: number };
+  viewport: { width: number; height: number };
+  size?: number;
+  gap?: number;
+  pad?: number;
+}): { left: number; top: number } {
+  const size = input.size ?? UNSYS_CANVAS_COMMAND_PICKER_AFFORDANCE_SIZE;
+  return placeUnsysCanvasCommandPicker({
+    selection: input.selection,
+    viewport: input.viewport,
+    box: { width: size, height: size },
+    gap: input.gap,
+    pad: input.pad,
+  });
+}
+
 export function placeUnsysLearnMorePrompt(input: {
   selection: { left: number; top: number; right: number; bottom: number } | null | undefined;
   viewport: { left?: number; top?: number; width: number; height: number };

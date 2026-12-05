@@ -7,6 +7,9 @@ import {
   type PromptWorkspaceContextInput,
 } from "@/lib/prompt-session-context";
 import {
+  formatUnsysCanvasUnparseableReply,
+} from "@/lib/work-canvas/command-errors";
+import {
   expandUnsysCanvasCommandSelection,
   fanUnsysCanvasLabeledNodes,
   placeUnsysCanvasPrettyReply,
@@ -145,7 +148,7 @@ export function unsysCanvasXaiNeedsBoardContext(kind?: string | null): boolean {
 export function unsysCanvasXaiMaxTokens(kind?: string | null): number {
   if (kind === "concepts") return 220;
   if (kind === "simplify") return 280;
-  if (kind === "pretty") return 520;
+  if (kind === "pretty") return 1600;
   if (kind === "refactor" || kind === "check" || kind === "suggest-insight") return 400;
   if (kind === "selective-compress" || kind === "clear-overlaps" || kind === "declutter") return 360;
   return 800;
@@ -566,9 +569,32 @@ export function unsysCanvasSceneVisiblyChanged(
   return false;
 }
 
+/** @deprecated Use formatUnsysCanvasCommandError / formatUnsysCanvasUnparseableReply. */
 export function unsysCanvasAskFallback(kind?: UnsysCanvasAskKind | null): string {
-  if (!kind || kind === "ask") return "Learn more failed. Try again.";
-  return `${kind} failed. Try again.`;
+  return formatUnsysCanvasUnparseableReply(kind);
+}
+
+export {
+  formatUnsysCanvasCommandError,
+  formatUnsysCanvasUnparseableReply,
+  unsysCanvasCommandDisplayName,
+} from "@/lib/work-canvas/command-errors";
+
+export function applyUnsysCanvasCommandErrorNotice(input: {
+  live: UnsysCanvasScene | null | undefined;
+  message: string;
+  fallbackOrigin?: { x?: number; y?: number } | null;
+  reserved?: readonly { x: number; y: number }[] | null;
+}): UnsysCanvasScene {
+  const text = String(input.message || "").trim();
+  if (!text) return serializeUnsysCanvasScene(input.live);
+  return withUnsysCanvasAutoLayout(
+    mergeUnsysCanvasTurnOntoLiveWorkCanvas(
+      input.live,
+      { text },
+      { fallbackOrigin: input.fallbackOrigin, reserved: input.reserved },
+    ),
+  );
 }
 
 /**
@@ -633,6 +659,12 @@ export function applyUnsysCanvasAskReply(input: {
       elements: input.payload.elements,
     });
     if (placed.placed) next = placed.scene;
+    else if (text || normalizeExtraSkeletons(input.payload.elements).length) {
+      // Elements or prose exist but the Pretty-specific placer could not
+      // convert them. Use the generic merge so a drawn note is not followed
+      // by a "Pretty failed" card.
+      next = merge(text);
+    }
   } else if (kind === "concepts") {
     const labels = unsysCanvasConceptLabels(source, {
       text: input.payload.text,
@@ -647,10 +679,18 @@ export function applyUnsysCanvasAskReply(input: {
     next = merge(stripLearnerFacingWrappers(String(input.payload.text || "").trim()));
   }
   if (unsysCanvasSceneVisiblyChanged(live, next)) return withUnsysCanvasAutoLayout(next);
-  const fallback =
-    stripLearnerFacingWrappers(String(input.payload.text || "").trim()) ||
-    unsysCanvasAskFallback(kind);
-  return withUnsysCanvasAutoLayout(merge(fallback));
+  const recoverable = stripLearnerFacingWrappers(String(input.payload.text || "").trim());
+  if (recoverable || normalizeExtraSkeletons(input.payload.elements).length) {
+    const recovered = merge(recoverable);
+    if (unsysCanvasSceneVisiblyChanged(live, recovered)) return withUnsysCanvasAutoLayout(recovered);
+  }
+  // Nothing usable was placed. Show a plain error notice, not a command-styled result.
+  return applyUnsysCanvasCommandErrorNotice({
+    live,
+    message: formatUnsysCanvasUnparseableReply(kind),
+    fallbackOrigin: input.fallbackOrigin,
+    reserved: input.reserved,
+  });
 }
 
 /** Move selected marks to new positions. Text and type stay. */

@@ -43,6 +43,8 @@ import {
   unsysCanvasSlashBarOpen,
   unsysCanvasSlashKeyOpensBar,
   unsysCanvasSelectionHostRect,
+  placeUnsysCanvasCommandPicker,
+  placeUnsysCanvasCommandPickerAffordance,
   unsysCanvasEmptyNearbyOriginWithReserved,
   unsysCanvasCenterScroll,
   unsysCanvasContentBounds,
@@ -766,15 +768,25 @@ export function ExcalidrawCanvas({
   });
 
   const openCommandPickerAt = useCallback(
-    (x: number, y: number) => {
+    (pointer?: { x: number; y: number } | null) => {
       const host = canvasHostRef.current;
-      const width = host?.clientWidth ?? 320;
-      const height = host?.clientHeight ?? 240;
-      setPickerPos({
-        left: Math.max(8, Math.min(Math.round(x), width - 272)),
-        top: Math.max(8, Math.min(Math.round(y), height - 220)),
-      });
-      pickerSelectedRef.current = selectedCanvasElements();
+      const viewport = {
+        width: host?.clientWidth ?? 320,
+        height: host?.clientHeight ?? 240,
+      };
+      const selected = selectedCanvasElements();
+      const selection = unsysCanvasSelectionHostRect(
+        selected,
+        excalidrawAPIRef.current?.getAppState?.() ?? {},
+      );
+      setPickerPos(
+        placeUnsysCanvasCommandPicker({
+          selection,
+          pointer: pointer ?? lastPointerHostRef.current,
+          viewport,
+        }),
+      );
+      pickerSelectedRef.current = selected;
       setCommandText("");
       setSlashBarOpen(true);
     },
@@ -819,7 +831,7 @@ export function ExcalidrawCanvas({
         return;
       }
       event.preventDefault();
-      openCommandPickerAt(lastPointerHostRef.current.x, lastPointerHostRef.current.y);
+      openCommandPickerAt(lastPointerHostRef.current);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -1190,7 +1202,10 @@ export function ExcalidrawCanvas({
           if (!canvasSelectionActive) return;
           event.preventDefault();
           const rect = event.currentTarget.getBoundingClientRect();
-          openCommandPickerAt(event.clientX - rect.left, event.clientY - rect.top);
+          openCommandPickerAt({
+            x: event.clientX - rect.left,
+            y: event.clientY - rect.top,
+          });
         }}
       >
         {isLoaded && (
@@ -1273,6 +1288,16 @@ export function ExcalidrawCanvas({
             selected,
             excalidrawAPIRef.current?.getAppState?.() ?? {},
           );
+          const hostViewport = {
+            width: canvasHostRef.current?.clientWidth ?? 320,
+            height: canvasHostRef.current?.clientHeight ?? 240,
+          };
+          const affordancePos = hostRect
+            ? placeUnsysCanvasCommandPickerAffordance({
+                selection: hostRect,
+                viewport: hostViewport,
+              })
+            : null;
           const pickerOpen = unsysCanvasSlashBarOpen({
             selectionActive: canvasSelectionActive,
             slashIntent: slashBarOpen,
@@ -1280,15 +1305,10 @@ export function ExcalidrawCanvas({
           return (
             <>
               <UnsysCanvasCommandPickerAffordance
-                visible={canvasSelectionActive && !pickerOpen && Boolean(hostRect)}
-                left={Math.round((hostRect?.right ?? 0) + 6)}
-                top={Math.round(hostRect?.top ?? 0)}
-                onOpen={() =>
-                  openCommandPickerAt(
-                    (hostRect?.right ?? lastPointerHostRef.current.x) + 8,
-                    hostRect?.top ?? lastPointerHostRef.current.y,
-                  )
-                }
+                visible={canvasSelectionActive && !pickerOpen && Boolean(affordancePos)}
+                left={affordancePos?.left ?? 0}
+                top={affordancePos?.top ?? 0}
+                onOpen={() => openCommandPickerAt()}
               />
               <UnsysCanvasCommandPicker
                 open={pickerOpen}

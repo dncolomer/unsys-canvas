@@ -19,6 +19,7 @@ import {
 } from "@/lib/work-canvas/command-registry";
 import type { UnsysCanvasElement, UnsysCanvasScene } from "@/lib/work-canvas/work-canvas-scene";
 import type { UnsysCanvasWorkspaceInput } from "@/lib/work-canvas/work-canvas-prompts";
+import { formatUnsysCanvasApiError } from "@/lib/work-canvas/command-errors";
 
 export type UnsysCanvasModelRequest = {
   commandId: string;
@@ -276,7 +277,7 @@ export function createUnsysCanvasXaiBrowserRunner(
   return async (request) => {
     const apiKey = String((await options.getApiKey()) || "").trim();
     if (!apiKey) {
-      throw new Error("No API key.");
+      throw new Error("No xAI API key.");
     }
     const baseURL =
       String((await options.getBaseUrl?.()) || "").replace(/\/+$/, "") || "https://api.x.ai/v1";
@@ -318,7 +319,15 @@ export function createUnsysCanvasXaiBrowserRunner(
           : err && typeof err === "object" && "message" in err
             ? String((err as { message?: unknown }).message || "")
             : "";
-      throw new Error(message.trim() || `Canvas model failed (${response.status})`);
+      const apiName = /x\.ai/i.test(baseURL) ? "xAI" : "model";
+      throw new Error(
+        formatUnsysCanvasApiError({
+          apiName,
+          status: response.status,
+          reason: message.trim(),
+          baseUrl: baseURL,
+        }),
+      );
     }
     const text = choiceContent(data).trim();
     if (!text) throw new Error("Canvas chat returned an empty reply.");
@@ -359,7 +368,7 @@ export function createUnsysCanvasModelProxyRunner(options: {
       const message =
         (err && typeof err.message === "string" && err.message) ||
         (typeof data.error === "string" ? data.error : "") ||
-        `Canvas model failed (${response.status})`;
+        `the model API returned ${response.status}`;
       throw new Error(message);
     }
     const raw =
