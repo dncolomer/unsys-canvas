@@ -90,7 +90,7 @@ Excalidraw's npm component can **draw** other people's cursors (`collaborators`,
 2. A user clicks **Invite**. The library writes `#uc1.<roomId>.<key>` (AES-256-GCM key in the fragment only), copies the URL, and shows a short "Link copied" toast.
 3. Anyone who opens that URL joins the same room. Command results (Simplify, Subdivide, Concepts, Do, Refactor, and host extras) are normal scene elements, so they sync with the board.
 
-The GitHub Pages demo does not run a relay. Paste a `ws://` or `wss://` URL in **Settings** to enable Invite, or run:
+The GitHub Pages demo defaults to the hosted Railway relay (`wss://unsys-canvas-collab-relay-production.up.railway.app`), so **Invite** works without local setup. Override the URL in **Settings**, or at build time with `NEXT_PUBLIC_COLLAB_RELAY_URL`. To run your own relay:
 
 ```bash
 npm start -w unsys-canvas-collab-relay

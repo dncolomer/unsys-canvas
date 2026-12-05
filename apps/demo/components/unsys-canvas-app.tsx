@@ -231,7 +231,7 @@ export function UnsysCanvasApp() {
         onDictateActive={speech.onDictateActive}
         collaboration={collaboration}
         invite
-        inviteHint="Save a ws:// or wss:// relay in Settings, then run the Uncertain Systems collab relay (see README)."
+        inviteHint="Invite uses the hosted collaboration relay by default. Override the URL in Settings if you want to use your own."
         slots={{ rail }}
       />
     </div>

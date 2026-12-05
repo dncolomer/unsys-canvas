@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import {
+  DEFAULT_UNSYS_CANVAS_COLLAB_RELAY_URL,
   readUnsysCanvasCollabRelay,
   readUnsysCanvasLocalSettings,
   writeUnsysCanvasCollabRelay,
@@ -81,7 +82,7 @@ export function UnsysCanvasSettings({
               name="collabRelay"
               value={collabRelay}
               onChange={(event) => setCollabRelay(event.target.value)}
-              placeholder="ws://127.0.0.1:3399"
+              placeholder={DEFAULT_UNSYS_CANVAS_COLLAB_RELAY_URL}
               className="mt-1 w-full border border-white/30 bg-neutral-950 px-2 py-1.5 font-mono text-[12px] text-white"
             />
           </label>
@@ -90,8 +91,8 @@ export function UnsysCanvasSettings({
             field stays in the browser only.
           </p>
           <p className="font-mono text-[10px] leading-snug text-white/50">
-            Invite stays disabled until a ws:// or wss:// relay is saved. Run the
-            Uncertain Systems collab relay locally — see the repo README.
+            Invite uses the hosted Railway relay by default. Override with any
+            ws:// or wss:// URL, or clear the field to return to the default.
           </p>
           <button
             type="submit"

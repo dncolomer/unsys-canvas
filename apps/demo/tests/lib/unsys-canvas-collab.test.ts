@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { readRepo } from "../helpers/surface-source";
 import {
+  DEFAULT_UNSYS_CANVAS_COLLAB_RELAY_URL,
   readUnsysCanvasCollabRelay,
   writeUnsysCanvasCollabRelay,
 } from "@/lib/ai/local-settings";
@@ -25,7 +26,8 @@ describe("demo live collaboration wiring", () => {
     expect(isUnsysCanvasRelayUrl(readUnsysCanvasCollabRelay())).toBe(true);
     expect(isUnsysCanvasRelayUrl("https://example.test")).toBe(false);
     writeUnsysCanvasCollabRelay("");
-    expect(readUnsysCanvasCollabRelay()).toBe("");
+    expect(readUnsysCanvasCollabRelay()).toBe(DEFAULT_UNSYS_CANVAS_COLLAB_RELAY_URL);
+    expect(DEFAULT_UNSYS_CANVAS_COLLAB_RELAY_URL).toMatch(/^wss:\/\//);
   });
 
   it("keeps collaboration keys in the hash and does not rewrite them as scene snapshots", () => {
@@ -34,6 +36,7 @@ describe("demo live collaboration wiring", () => {
     expect(app).toContain("createUnsysCanvasWebsocketTransport");
     expect(app).toContain("invite");
     expect(app).toContain("inviteHint");
+    expect(readRepo("lib/ai/local-settings.ts")).toContain("NEXT_PUBLIC_COLLAB_RELAY_URL");
     expect(isUnsysCanvasCollabHash("#uc1.abc.def")).toBe(false);
     expect(isUnsysCanvasCollabHash("#tc1.payload")).toBe(false);
   });
