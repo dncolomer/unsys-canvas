@@ -12,8 +12,7 @@ import {
   encodeUnsysCanvasHash,
   readUnsysCanvasHashFromLocation,
   replaceUnsysCanvasLocationHash,
-  type UnsysCanvasAskKind,
-  type UnsysCanvasElement,
+  type UnsysCanvasModelRequest,
   type UnsysCanvasScene,
 } from "unsys-canvas";
 import { UnsysCanvasBoardsMenu } from "@/components/unsys-canvas-boards-menu";
@@ -24,7 +23,7 @@ import {
   readUnsysCanvasRailCollapsed,
   writeUnsysCanvasRailCollapsed,
 } from "@/lib/ai/local-settings";
-import { requestCanvasChat } from "@/lib/canvas-chat-client";
+import { createDemoCanvasRunModel } from "@/lib/canvas-chat-client";
 import { useUnsysCanvasSpeech } from "@/lib/unsys-canvas-speech";
 import { SYSTEM_AESTHETIC_IMAGES } from "@/lib/aesthetics";
 import { withPublicBase } from "@/lib/public-path";
@@ -58,29 +57,15 @@ export function UnsysCanvasApp() {
     return syncHash(sceneRef.current);
   }, [syncHash]);
 
-  const onAsk = useCallback(
-    async (input: {
-      prompt: string;
-      selectedElements: UnsysCanvasElement[];
-      scene: UnsysCanvasScene;
-      kind?: UnsysCanvasAskKind;
-    }) => {
-      setBusy(true);
-      try {
-        const settings = readUnsysCanvasLocalSettings();
-        return await requestCanvasChat({
-          prompt: input.prompt,
-          selectedElements: input.selectedElements,
-          scene: input.scene,
-          kind: input.kind,
-          settings,
-        });
-      } finally {
-        setBusy(false);
-      }
-    },
-    [],
-  );
+  const runModel = useCallback(async (request: UnsysCanvasModelRequest) => {
+    setBusy(true);
+    try {
+      const settings = readUnsysCanvasLocalSettings();
+      return await createDemoCanvasRunModel(settings)(request);
+    } finally {
+      setBusy(false);
+    }
+  }, []);
 
   useEffect(() => {
     setRailCollapsed(readUnsysCanvasRailCollapsed());
@@ -212,7 +197,7 @@ export function UnsysCanvasApp() {
         boardId={`unsys-canvas-${boardEpoch}`}
         scene={scene}
         onSceneChange={setScene}
-        onAsk={onAsk}
+        runModel={runModel}
         askBusy={busy}
         railCollapsed={railCollapsed}
         dictateTranscript={speech.transcript}

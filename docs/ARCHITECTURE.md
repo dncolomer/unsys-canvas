@@ -1,0 +1,137 @@
+# Architecture: commands and the host LLM
+
+The `unsys-canvas` package owns **all command behavior**. A host supplies a thin model function (and credentials). It does not fork prompt files, parsers, or placement.
+
+```
+┌─────────────────────────────────────────────────────────┐
+│ unsys-canvas                                            │
+│  registry: id, label, shortcut, gesture, cheat sheet,   │
+│            context extract, prompt, parse, placement    │
+│  board: apply reply next to selection (Refactor only    │
+│         replaces)                                       │
+│  events: command:run / command:complete                 │
+└──────────────┬──────────────────────────▲───────────────┘
+               │ runModel({ commandId,    │ { text }
+               │   messages, schema,      │
+               │   context, signal })     │
+               ▼                          │
+┌─────────────────────────────────────────────────────────┐
+│ Host                                                    │
+│  credentials, provider, extra commands, event→catalog   │
+└─────────────────────────────────────────────────────────┘
+```
+
+## Registry
+
+`getUnsysCanvasCommand(id)` / `listUnsysCanvasCommandDefinitions(extras)` is the source of truth for each command:
+
+| Field | Role |
+| --- | --- |
+| `id`, `label`, `shortcut`, `slash` | Catalog, rail, picker |
+| `gesture`, `gestureHint` | Pointer (laser) mapping and cheat sheet |
+| `needsSelection`, `placement` | `beside` vs `replace` (only Refactor replaces) |
+| `extractContext` | Compact selected/live marks (no open prompt field except Ask) |
+| `buildPrompt` | System + user messages, `responseFormat` / schema, token budget |
+| `parseResponse` | Validate / salvage the model string |
+| `run` | Optional local host handler (no model) |
+
+Built-in catalog: Simplify, Subdivide, Concepts, Do/run, Refactor. Hidden model kinds (`ask`, `check`, `selective-compress`, …) live in the same registry so a host API route cannot invent prompts.
+
+Host extras use **the same definition shape** via the `commands` prop (and the same object passed into `handleCanvasModelRequest({ extras })` on the server).
+
+## Host contract: `runModel`
+
+```ts
+runModel: (request: {
+  commandId: string;
+  messages: { role: "system" | "user" | "assistant"; content: string }[];
+  responseFormat: "json" | "json_schema" | "text";
+  jsonSchema?: { name: string; schema: unknown };
+  maxTokens: number;
+  timeoutMs: number;
+  signal?: AbortSignal;
+  context: UnsysCanvasCommandContextPayload;
+}) => Promise<{ text: string }>
+```
+
+The host must not rebuild prompts from `commandId`. It sends `messages` to a provider and returns the assistant string. The package parses and places.
+
+`onAsk` still works (deprecated). Prefer `runModel`.
+
+### Browser xAI
+
+`createUnsysCanvasXaiBrowserRunner({ getApiKey, getBaseUrl, model })` — GitHub Pages / Settings key. The package never reads env secrets.
+
+### Server route (key stays on the server)
+
+The client must **not** post `messages`. Post `{ commandId, context }` only.
+
+```ts
+import { handleCanvasModelRequest } from "unsys-canvas/core";
+
+const result = await handleCanvasModelRequest(await req.json(), {
+  runModel: async (request) => {
+    const reply = await yourProvider.chat(request.messages);
+    return { text: reply };
+  },
+  extras: hostCommands, // same specs as the `commands` prop
+});
+```
+
+`handleCanvasModelRequest` rejects unknown ids, local-only commands (e.g. Subdivide), and bodies that include `messages` / `system` / `systemPrompt`. Context is compacted to id, type, geometry, and text.
+
+`createUnsysCanvasModelProxyRunner({ url, headers })` is the matching client: it sends `commandId` + `context` and ignores pre-built messages.
+
+Server-safe entry: `unsys-canvas/core` (no React).
+
+## Events
+
+`command:run` fires when a command starts:
+
+```ts
+{
+  id: "simplify",
+  inputs: { selectedElementIds: string[], prompt?: string },
+  outputs: { askKind?: string, local?: boolean, notice?: string | null } | null,
+  args: { /* deprecated alias of the meta bag */ }
+}
+```
+
+`command:complete` fires after a model reply is placed:
+
+```ts
+{
+  id: "simplify",
+  inputs: { selectedElementIds: string[], prompt?: string },
+  outputs: { ok: boolean, text?: string, addedElementIds?: string[] }
+}
+```
+
+Map `id` into the host catalog. Do not parse prompts on the host.
+
+## Migrating a host that mirrored package files
+
+Delete the host copies of:
+
+- `work-canvas-commands.ts`
+- `work-canvas-prompts.ts`
+- `work-canvas-laser-gestures.ts`
+- `work-canvas-scene.ts`
+- `work-canvas-xai.ts` / parse helpers
+
+Keep:
+
+- **Host-only commands** as `commands={[...]}` using `UnsysCanvasCommandDefinition` / `UnsysCanvasHostCommandSpec`
+- **Event → catalog** mapping from `command:run` / `command:complete` `id`
+- **Model credentials** and the `runModel` (or `handleCanvasModelRequest` + provider) wrapper
+- Collaboration / persistence that already consume `onSceneChange` and the raw event feed
+
+Replace host `onAsk` that called `buildUnsysCanvasCommandUserMessage` with `runModel`. If the key must stay on the server, use the proxy runner on the client and the helper in the API route.
+
+## Slotting in-flight features (rebase)
+
+**Pretty command, more pointer gestures, command picker** (open PR): add one registry row (`id: "pretty"`, shortcut, `gesture` / `gestureHint`, `buildPrompt`, `placement: "beside"`). Point the laser classifier at `unsysCanvasGestureCommandId` (or set `gesture` on the command and map the new stroke kind → that id). A picker should call `unsysCanvasCommandsFor` / `listUnsysCanvasCommandDefinitions` rather than a private list.
+
+**Live collaboration**: keep broadcasting scene + existing events. Do not fork command prompts. `command:run` / `command:complete` are the stable command records; collab should not re-run the model on every peer.
+
+`unsys-canvas` **0.2.0** (not published by this change).

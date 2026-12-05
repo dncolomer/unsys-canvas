@@ -4,7 +4,7 @@ import {
   unsysCanvasSidebarStyleCssVars,
   DEFAULT_UNSYS_CANVAS_BOARD_STYLE,
 } from "../src/lib/canvas-style";
-import { assertOnAsk } from "../src/lib/require-onask";
+import { assertOnAsk, assertCanvasModel } from "../src/lib/require-onask";
 import { readRepo } from "./helpers/surface-source";
 
 describe("style application", () => {
@@ -47,7 +47,9 @@ describe("onAsk is required", () => {
   it("throws when the host omits onAsk", () => {
     expect(() => assertOnAsk(undefined)).toThrow(/onAsk/);
     expect(() => assertOnAsk(async () => ({ text: "ok" }))).not.toThrow();
-    expect(readRepo("UnsysCanvas.tsx")).toContain("requires an onAsk handler");
+    expect(readRepo("UnsysCanvas.tsx")).toContain("runModel or onAsk");
     expect(readRepo("components/ExcalidrawCanvas.tsx")).toContain("does not call any LLM");
+    expect(() => assertCanvasModel({})).toThrow(/runModel or onAsk/);
+    expect(() => assertCanvasModel({ runModel: async () => ({ text: "ok" }) })).not.toThrow();
   });
 });

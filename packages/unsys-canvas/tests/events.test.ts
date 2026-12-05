@@ -76,6 +76,16 @@ describe("UnsysCanvasEventCollector", () => {
       "redo",
     ]);
     expect(events[0]?.payload.args).toMatchObject({ prompt: "make it plain" });
+    expect(events[0]?.payload.inputs).toMatchObject({
+      prompt: "make it plain",
+      selectedElementIds: ["a"],
+    });
+    const completed = collector.commandComplete("simplify", {
+      inputs: { selectedElementIds: ["a"] },
+      outputs: { ok: true, text: "plain", addedElementIds: ["n1"] },
+    });
+    expect(completed[0]?.type).toBe("command:complete");
+    expect(completed[0]?.payload.outputs).toMatchObject({ ok: true, text: "plain" });
     expect(UNSYS_CANVAS_EVENT_TYPES).toEqual(expect.arrayContaining(events.map((event) => event.type)));
   });
 

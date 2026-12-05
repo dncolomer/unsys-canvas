@@ -42,7 +42,58 @@ export {
   UNSYS_CANVAS_OVERLAP_GAP,
   unsysCanvasPlacedHarnessNext,
 } from "@/lib/work-canvas/work-canvas-commands";
-export type { UnsysCanvasAskKind, UnsysCanvasCommandId, UnsysCanvasHostCommand } from "@/lib/work-canvas/work-canvas-commands";
+export type {
+  UnsysCanvasAskKind,
+  UnsysCanvasCommandId,
+  UnsysCanvasHostCommand,
+  UnsysCanvasCommandDef,
+} from "@/lib/work-canvas/work-canvas-commands";
+export {
+  UNSYS_CANVAS_COMMAND_SYSTEM_PROMPT,
+  UNSYS_CANVAS_MODEL_COMMAND_IDS,
+  compactUnsysCanvasContextElement,
+  extractUnsysCanvasCommandContext,
+  listUnsysCanvasCommandDefinitions,
+  getUnsysCanvasCommand,
+  isUnsysCanvasKnownCommandId,
+  buildUnsysCanvasCommandPrompt,
+  parseUnsysCanvasCommandResponse,
+  unsysCanvasCommandPlacement,
+  unsysCanvasCommandEventInputs,
+  unsysCanvasGestureCommandId,
+} from "@/lib/work-canvas/command-registry";
+export type {
+  UnsysCanvasModelMessage,
+  UnsysCanvasJsonSchema,
+  UnsysCanvasResponseFormat,
+  UnsysCanvasPlacementMode,
+  UnsysCanvasContextElement,
+  UnsysCanvasCommandContextPayload,
+  UnsysCanvasCommandPrompt,
+  UnsysCanvasParsedCommandReply,
+  UnsysCanvasCommandEventPayload,
+  UnsysCanvasCommandDefinition,
+  UnsysCanvasHostCommandSpec,
+  UnsysCanvasModelCommandId,
+} from "@/lib/work-canvas/command-registry";
+export {
+  buildUnsysCanvasModelRequest,
+  handleCanvasModelRequest,
+  handleCanvasModelHttpRequest,
+  parseUnsysCanvasModelClientBody,
+  createUnsysCanvasXaiBrowserRunner,
+  createUnsysCanvasOpenAiCompatibleRunner,
+  createUnsysCanvasModelProxyRunner,
+  runUnsysCanvasModelAsk,
+} from "@/lib/work-canvas/command-model";
+export type {
+  UnsysCanvasModelRequest,
+  UnsysCanvasModelResult,
+  UnsysCanvasRunModel,
+  UnsysCanvasModelClientBody,
+  UnsysCanvasModelHandlerResult,
+  UnsysCanvasXaiRunnerOptions,
+} from "@/lib/work-canvas/command-model";
 export {
   UNSYS_CANVAS_COMPRESS_WORK_PROMPT,
   UNSYS_CANVAS_DRAWING_TOOLS,

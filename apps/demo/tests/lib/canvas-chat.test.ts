@@ -57,4 +57,24 @@ describe("canvas-chat route", () => {
     expect(typeof body.raw).toBe("string");
     expect(Array.isArray(body.canvasElements)).toBe(true);
   });
+
+  it("rejects unknown command ids even when a key is present", async () => {
+    const response = await handleCanvasChat(
+      new Request("http://localhost/api/canvas-chat", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-ai-api-key": "test-key",
+        },
+        body: JSON.stringify({
+          commandId: "wipe-everything",
+          context: { selectedElements: [] },
+        }),
+      }),
+    );
+    expect(response.ok).toBe(false);
+    expect(response.status).toBe(400);
+    const body = (await response.json()) as { error?: { message?: string } };
+    expect(body.error?.message).toMatch(/Unknown command id/i);
+  });
 });

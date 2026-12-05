@@ -54,12 +54,15 @@ import {
   unsysCanvasPointerToolActive,
   unsysCanvasMergeFiles,
   pasteUnsysCanvasElements,
+  runUnsysCanvasModelAsk,
   type UnsysCanvasAskKind,
   type UnsysCanvasElement,
   type UnsysCanvasFiles,
   type UnsysCanvasScene,
   type UnsysCanvasSkeleton,
+  type UnsysCanvasRunModel,
 } from "@/lib/work-canvas/work-canvas";
+import { assertCanvasModel } from "@/lib/require-onask";
 import {
   UnsysCanvasEventCollector,
   unsysCanvasGestureBusy,
@@ -114,7 +117,7 @@ export interface ExcalidrawCanvasProps {
   scrollAppliedElements?: boolean;
   /** Classified Work-canvas event (draw/move/rotate/delete/Commands/board prompt). */
   onEvent?: (events: UnsysCanvasEvent[]) => void;
-  onAsk: (input: {
+  onAsk?: (input: {
     prompt: string;
     selectedElements: UnsysCanvasElement[];
     scene: UnsysCanvasScene;
@@ -125,6 +128,7 @@ export interface ExcalidrawCanvasProps {
     origin?: { x?: number; y?: number } | null;
     raw?: string | null;
   }>;
+  runModel?: UnsysCanvasRunModel;
   /** Remounts the board when this identity changes. */
   boardId?: string | null;
   /** Ask/XAI in-flight (Verify wait, Learn send) — same overlay chip as ask-about-selection. */
@@ -190,6 +194,7 @@ export function ExcalidrawCanvas({
   scrollAppliedElements = true,
   onEvent,
   onAsk,
+  runModel,
   boardId = null,
   askBusy = false,
   onLearnerWaitChange,
@@ -208,9 +213,7 @@ export function ExcalidrawCanvas({
   liveCanvasChrome = false,
   extraCommands = [],
 }: ExcalidrawCanvasProps) {
-  if (typeof onAsk !== "function") {
-    throw new Error("UnsysCanvas requires an onAsk handler; the package does not call any LLM.");
-  }
+  assertCanvasModel({ onAsk, runModel });
   const { t } = useI18n();
   const submitButtonLabel = submitLabel || t("whiteboard.submitBoard");
   const sidebarStyle = parseUnsysCanvasStyle(styleProp ?? sidebarStyleProp);
@@ -250,7 +253,37 @@ export function ExcalidrawCanvas({
   const branchQuestions = questionsFromBranch(sessionBranchRef.current);
   const markQuestionsForBar =
     branchQuestions.length > 0 ? branchQuestions : markQuestions;
-  const onAskRef = useRef(onAsk);
+  const extraCommandsRef = useRef(extraCommands);
+  extraCommandsRef.current = extraCommands;
+  const runModelRef = useRef(runModel);
+  runModelRef.current = runModel;
+  const hostAskRef = useRef(onAsk);
+  hostAskRef.current = onAsk;
+  const resolveAsk = useCallback(
+    async (input: {
+      prompt: string;
+      selectedElements: UnsysCanvasElement[];
+      scene: UnsysCanvasScene;
+      kind?: UnsysCanvasAskKind;
+    }) => {
+      const model = runModelRef.current;
+      if (model) {
+        const commandId = input.kind && input.kind !== "ask" ? String(input.kind) : "ask";
+        return runUnsysCanvasModelAsk(model, {
+          commandId,
+          scene: input.scene,
+          selectedElements: input.selectedElements,
+          prompt: input.prompt,
+          extras: extraCommandsRef.current,
+        });
+      }
+      const ask = hostAskRef.current;
+      if (!ask) throw new Error("UnsysCanvas requires a runModel or onAsk handler; the package does not call any LLM.");
+      return ask(input);
+    },
+    [],
+  );
+  const onAskRef = useRef(resolveAsk);
   const askInFlightRef = useRef(0);
   const applyingRemoteRef = useRef(false);
 
@@ -535,8 +568,8 @@ export function ExcalidrawCanvas({
   }, [boardId]);
 
   useEffect(() => {
-    onAskRef.current = onAsk;
-  }, [onAsk]);
+    onAskRef.current = resolveAsk;
+  }, [resolveAsk]);
 
   const onLearnerWaitChangeRef = useRef(onLearnerWaitChange);
   useEffect(() => {
@@ -1112,7 +1145,6 @@ export function ExcalidrawCanvas({
 export type WorkCanvasProps = ExcalidrawCanvasProps & {
   boardId: string;
   onSceneChange: NonNullable<ExcalidrawCanvasProps["onSceneChange"]>;
-  onAsk: NonNullable<ExcalidrawCanvasProps["onAsk"]>;
 };
 
 export function WorkCanvas(props: WorkCanvasProps) {

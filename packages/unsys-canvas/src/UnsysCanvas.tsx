@@ -14,8 +14,15 @@ import {
   type UnsysCanvasStyle,
 } from "@/lib/canvas-style";
 import type { UnsysCanvasHostCommand } from "@/lib/work-canvas/work-canvas-commands";
-import type { UnsysCanvasAskKind, UnsysCanvasElement, UnsysCanvasScene, UnsysCanvasSkeleton } from "@/lib/work-canvas/work-canvas";
+import type {
+  UnsysCanvasAskKind,
+  UnsysCanvasElement,
+  UnsysCanvasScene,
+  UnsysCanvasSkeleton,
+  UnsysCanvasRunModel,
+} from "@/lib/work-canvas/work-canvas";
 import type { UnsysCanvasEvent } from "@/lib/events";
+import { assertCanvasModel } from "@/lib/require-onask";
 import "@/styles/sidebar-theme.css";
 
 export type UnsysCanvasSlots = {
@@ -47,7 +54,10 @@ export type UnsysCanvasProps = {
   onSceneChange: (scene: UnsysCanvasScene) => void;
   onEvent?: (events: UnsysCanvasEvent[]) => void;
   onCanvasEvents?: (events: UnsysCanvasEvent[]) => void;
-  onAsk: (input: UnsysCanvasAskInput) => Promise<UnsysCanvasAskResult>;
+  /** @deprecated Prefer `runModel`. Kept so existing hosts keep working. */
+  onAsk?: (input: UnsysCanvasAskInput) => Promise<UnsysCanvasAskResult>;
+  /** Thin LLM execution. The package builds prompts from the command registry. */
+  runModel?: UnsysCanvasRunModel;
   style?: UnsysCanvasStyle | null;
   slots?: UnsysCanvasSlots;
   commands?: readonly UnsysCanvasHostCommand[];
@@ -65,6 +75,7 @@ export type UnsysCanvasProps = {
   | "initialSceneData"
   | "onSceneChange"
   | "onAsk"
+  | "runModel"
   | "onEvent"
   | "style"
   | "sidebarStyle"
@@ -79,6 +90,7 @@ export function UnsysCanvas({
   onEvent,
   onCanvasEvents,
   onAsk,
+  runModel,
   style,
   slots,
   commands,
@@ -88,9 +100,8 @@ export function UnsysCanvas({
   className,
   ...boardProps
 }: UnsysCanvasProps) {
-  if (typeof onAsk !== "function") {
-    throw new Error("UnsysCanvas requires an onAsk handler; the package does not call any LLM.");
-  }
+  // Requires runModel or onAsk; the package does not call any LLM.
+  assertCanvasModel({ onAsk, runModel });
   const resolvedStyle = parseUnsysCanvasStyle(style);
   const cssVars = unsysCanvasSidebarStyleCssVars(resolvedStyle) as CSSProperties;
   const hideRail = slots && "rail" in slots && slots.rail === null;
@@ -164,6 +175,7 @@ export function UnsysCanvas({
               onSceneChange={onSceneChange}
               onEvent={onEvent ?? onCanvasEvents}
               onAsk={onAsk}
+              runModel={runModel}
               style={resolvedStyle}
               extraCommands={commands}
               liveCanvasChrome

@@ -1,6 +1,6 @@
 # unsys-canvas
 
-MIT React package: think on an Excalidraw board with a **host-supplied** LLM (`onAsk`). Published as [`unsys-canvas`](https://www.npmjs.com/package/unsys-canvas) (currently 0.1.2).
+MIT React package: think on an Excalidraw board with a **host-supplied** LLM (`runModel`, or deprecated `onAsk`). Published as [`unsys-canvas`](https://www.npmjs.com/package/unsys-canvas) (currently 0.2.0).
 
 ```bash
 npm install unsys-canvas
@@ -13,7 +13,7 @@ import { UnsysCanvas } from "unsys-canvas";
 import "unsys-canvas/styles.css";
 ```
 
-The package emits raw board changes and takes only a `style` prop for theming. It has no default LLM and knows nothing about proof of work or embeddings. See the [repository README](https://github.com/dncolomer/unsys-canvas) for the public API, event types, and demo.
+The package owns the command registry (prompts, parse, placement) and emits raw board changes. Theming is a `style` prop. There is no default LLM. See the [repository README](https://github.com/dncolomer/unsys-canvas) and [docs/ARCHITECTURE.md](../../docs/ARCHITECTURE.md).
 
 ## License
 

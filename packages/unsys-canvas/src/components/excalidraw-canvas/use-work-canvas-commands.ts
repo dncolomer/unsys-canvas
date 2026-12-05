@@ -10,6 +10,7 @@ import {
   unsysCanvasCommandDraft,
   unsysCanvasAddedElementIds,
   unsysCanvasAskFallback,
+  unsysCanvasCommandEventInputs,
   unsysCanvasAutoLayoutEnabled,
   unsysCanvasCommandNeedsSelection,
   unsysCanvasEmptyNearbyOriginWithReserved,
@@ -209,6 +210,20 @@ export function useWorkCanvasCommands(input: {
           appState: api.getAppState() ?? {},
           files: api.getFiles() ?? {},
         });
+        emitCanvasEventsRef.current(
+          canvasEventCollectorRef.current.commandComplete(askInput.kind ?? "ask", {
+            inputs: unsysCanvasCommandEventInputs({
+              commandId: String(askInput.kind || "ask"),
+              selectedElements: askInput.selectedElements,
+              prompt: askInput.prompt,
+            }),
+            outputs: {
+              ok: true,
+              text: payload.text,
+              addedElementIds: [...addedIds],
+            },
+          }),
+        );
       };
       try {
         const scene = liveWorkCanvasScene(api);
@@ -277,7 +292,12 @@ export function useWorkCanvasCommands(input: {
       if (extra?.run) {
         const live = liveWorkCanvasScene(api);
         emitCanvasEventsRef.current(
-          canvasEventCollectorRef.current.command(action, { extra: true, selectedElements: selected }),
+          canvasEventCollectorRef.current.command(action, {
+            extra: true,
+            selectedElements: selected,
+            inputs: unsysCanvasCommandEventInputs({ commandId: action, selectedElements: selected }),
+            outputs: { local: true },
+          }),
         );
         void extra.run({ selectedElements: selected, scene: live });
         return;
@@ -300,9 +320,20 @@ export function useWorkCanvasCommands(input: {
         nextHiddenStateId: explore.toId,
       });
       const emitCommand = (commandId: UnsysCanvasCommandId, prompt: string) => {
+        const inputs = unsysCanvasCommandEventInputs({
+          commandId,
+          selectedElements: outcome.selected,
+          prompt,
+        });
         const powEvents = canvasEventCollectorRef.current.command(commandId, {
           prompt,
           selectedElements: outcome.selected,
+          inputs,
+          outputs: {
+            askKind: outcome.ask?.kind ?? null,
+            local: !outcome.ask,
+            notice: outcome.notice,
+          },
         });
         emitCanvasEventsRef.current(powEvents);
       };
