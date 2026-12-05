@@ -9,7 +9,8 @@ import type { CanvasBranchModel } from "@/lib/session-branch-model";
 import {
   unsysCanvasCommandDraft,
   unsysCanvasAddedElementIds,
-  unsysCanvasAskFallback,
+  applyUnsysCanvasCommandErrorNotice,
+  formatUnsysCanvasCommandError,
   unsysCanvasCommandEventInputs,
   unsysCanvasAutoLayoutEnabled,
   unsysCanvasCommandNeedsSelection,
@@ -247,9 +248,51 @@ export function useWorkCanvasCommands(input: {
           "[ExcalidrawCanvas] Ask XAI failed:",
           err instanceof Error ? err.message : String(err),
         );
-        const fallback = unsysCanvasAskFallback(askInput.kind);
+        const message = formatUnsysCanvasCommandError(err, { commandId: askInput.kind });
         await enqueueCanvasAskApply(() => {
-          applyReply({ text: fallback });
+          const live = liveWorkCanvasScene(api);
+          const liveChip = thinkingChipsRef.current.find((chip) => chip.turnId === turnId);
+          const placeAt = liveChip ? { x: liveChip.x, y: liveChip.y } : origin;
+          const next = applyUnsysCanvasCommandErrorNotice({
+            live,
+            message,
+            fallbackOrigin: placeAt,
+            reserved: reservedThinkingOrigins(turnId),
+          });
+          const addedIds = new Set(unsysCanvasAddedElementIds(live, next));
+          const added = next.elements.filter((el) => addedIds.has(el.id) && !el.isDeleted);
+          const reveal = unsysCanvasRevealScroll(added, api.getAppState() ?? live.appState);
+          commitScene(
+            api,
+            {
+              elements: next.elements,
+              appState: {
+                selectedElementIds: Object.fromEntries(added.map((el) => [el.id, true])),
+                ...(reveal ?? {}),
+              },
+              ...(next.files ? { files: next.files } : {}),
+            },
+            { applyingRemote: applyingRemoteRef },
+          );
+          canvasEventCollectorRef.current.syncWithoutEmit({
+            elements: next.elements,
+            appState: api.getAppState() ?? {},
+            files: api.getFiles() ?? {},
+          });
+          emitCanvasEventsRef.current(
+            canvasEventCollectorRef.current.commandComplete(askInput.kind ?? "ask", {
+              inputs: unsysCanvasCommandEventInputs({
+                commandId: String(askInput.kind || "ask"),
+                selectedElements: askInput.selectedElements,
+                prompt: askInput.prompt,
+              }),
+              outputs: {
+                ok: false,
+                text: message,
+                addedElementIds: [...addedIds],
+              },
+            }),
+          );
         });
         return false;
       } finally {

@@ -8,7 +8,7 @@ import {
   convertToExcalidrawElements,
   expandUnsysCanvasCommandSelection,
   UNSYS_CANVAS_COMMANDS,
-  unsysCanvasAskFallback,
+  formatUnsysCanvasUnparseableReply,
   unsysCanvasCommandDraft,
   unsysCanvasCommandReplacesSelection,
   unsysCanvasCommandsFor,
@@ -386,9 +386,10 @@ describe("work-canvas command buttons actually mutate the board", () => {
       selectedElements: refactor.selected,
       payload: { text: "" },
     });
-    expect(liveText(failed).some((line) => line.includes(unsysCanvasAskFallback("refactor")))).toBe(
-      true,
-    );
+    expect(
+      liveText(failed).some((line) => line.includes(formatUnsysCanvasUnparseableReply("refactor"))),
+    ).toBe(true);
+    expect(liveText(failed).join(" ")).not.toMatch(/failed\. Try again/i);
   });
 
   it("expands a labeled rectangle so Simplify sees the caption text", () => {

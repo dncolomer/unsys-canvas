@@ -35,7 +35,7 @@ The `unsys-canvas` package owns **all command behavior**. A host supplies a thin
 | `parseResponse` | Validate / salvage the model string |
 | `run` | Optional local host handler (no model) |
 
-Built-in catalog: Simplify, Subdivide, Concepts, Do/run, Refactor. Hidden model kinds (`ask`, `check`, `selective-compress`, …) live in the same registry so a host API route cannot invent prompts.
+Built-in catalog: Simplify, Subdivide, Concepts, Do/run, Refactor, Pretty. Hidden model kinds (`ask`, `check`, `selective-compress`, …) live in the same registry so a host API route cannot invent prompts.
 
 Host extras use **the same definition shape** via the `commands` prop (and the same object passed into `handleCanvasModelRequest({ extras })` on the server).
 
@@ -128,10 +128,8 @@ Keep:
 
 Replace host `onAsk` that called `buildUnsysCanvasCommandUserMessage` with `runModel`. If the key must stay on the server, use the proxy runner on the client and the helper in the API route.
 
-## Slotting in-flight features (rebase)
+## Live collaboration
 
-**Pretty command, more pointer gestures, command picker** (open PR): add one registry row (`id: "pretty"`, shortcut, `gesture` / `gestureHint`, `buildPrompt`, `placement: "beside"`). Point the laser classifier at `unsysCanvasGestureCommandId` (or set `gesture` on the command and map the new stroke kind → that id). A picker should call `unsysCanvasCommandsFor` / `listUnsysCanvasCommandDefinitions` rather than a private list.
+Keep broadcasting scene + existing events. Do not fork command prompts. `command:run` / `command:complete` are the stable command records; collab should not re-run the model on every peer.
 
-**Live collaboration**: keep broadcasting scene + existing events. Do not fork command prompts. `command:run` / `command:complete` are the stable command records; collab should not re-run the model on every peer.
-
-`unsys-canvas` **0.2.0** (not published by this change).
+`unsys-canvas` **0.2.1**.
