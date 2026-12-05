@@ -86,6 +86,9 @@ export function CanvasCommandCheatsheet({
                   </span>
                 </div>
                 <p className="mt-1 font-mono text-[11px] leading-snug text-white/70">{command.tooltip}</p>
+                {command.gestureHint ? (
+                  <p className="mt-1 font-mono text-[10px] leading-snug text-white/50">{command.gestureHint}</p>
+                ) : null}
               </div>
             </li>
           ))}

@@ -1,8 +1,8 @@
 # Unsys Canvas
 
-MIT **React package** (`unsys-canvas` on npm, currently 0.1.2) for thinking on an [Excalidraw](https://docs.excalidraw.com/) board, plus a public demo on GitHub Pages.
+MIT **React package** (`unsys-canvas` on npm, currently 0.2.0) for thinking on an [Excalidraw](https://docs.excalidraw.com/) board, plus a public demo on GitHub Pages.
 
-The package draws the board, holds the scene, shows the sidebar, and runs commands. It emits raw, detailed board changes. Every host supplies its own model connection through **`onAsk`**; there is no default LLM. Theming is a `style` prop only (CSS variables `--unsys-canvas-sidebar-*`). The package knows nothing about Uncertain Systems sessions, proof of work, the uncertainty model, or the embeddings service.
+The package draws the board, holds the scene, shows the sidebar, and **defines every command** (prompts, parse, placement). It emits raw, detailed board changes. Every host supplies a thin model runner through **`runModel`** (or the older **`onAsk`**); there is no default LLM. Theming is a `style` prop only (CSS variables `--unsys-canvas-sidebar-*`). The package knows nothing about Uncertain Systems sessions, proof of work, the uncertainty model, or the embeddings service. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the host boundary and migration notes.
 
 - Package: [`packages/unsys-canvas`](packages/unsys-canvas)
 - Demo: [`apps/demo`](apps/demo)
@@ -29,7 +29,8 @@ Server-safe scene helpers, prompt builders, and the event collector live at `uns
 
 | Prop | Required | What it does |
 | --- | --- | --- |
-| `onAsk` | **yes** | Host LLM connection. The package never imports or calls a provider. |
+| `runModel` | **yes*** | Thin LLM execution. The package builds prompts from the command registry. |
+| `onAsk` | *or this* | Deprecated. Host LLM connection that still receives a short prompt + `kind`. |
 | `onSceneChange` | **yes** | Save hook. Debounced persist of the live scene. |
 | `scene` / `initialScene` | | Load a versioned scene (`v: 1` in the hash payload). |
 | `onEvent` / `onCanvasEvents` | | Verbose raw event feed (batched high-frequency updates, nothing dropped). |
@@ -47,11 +48,27 @@ JSON `{ elements, appState, files }` plus hash encoding `#tc1…` (gzip + base64
 
 Monotonic `seq`, `ts` (epoch ms), `type`, and `payload`:
 
-`element:added`, `element:updated`, `element:deleted`, `element:moved`, `element:resized`, `text:edited`, `selection:changed`, `tool:changed`, `viewport:changed`, `command:run`, `prompt:submit`, `dictate:start`, `dictate:stop`, `dictate:text`, `laser:gesture`, `latex:render`, `undo`, `redo`.
+`element:added`, `element:updated`, `element:deleted`, `element:moved`, `element:resized`, `text:edited`, `selection:changed`, `tool:changed`, `viewport:changed`, `command:run`, `command:complete`, `prompt:submit`, `dictate:start`, `dictate:stop`, `dictate:text`, `laser:gesture`, `latex:render`, `undo`, `redo`.
 
 Raw only: no proof-of-work or uncertainty-model meaning.
 
-### `onAsk`
+### `runModel`
+
+```ts
+import { createUnsysCanvasXaiBrowserRunner, handleCanvasModelRequest } from "unsys-canvas/core";
+
+runModel: (request: {
+  commandId: string;
+  messages: { role: "system" | "user" | "assistant"; content: string }[];
+  responseFormat: "json" | "json_schema" | "text";
+  context: unknown;
+  signal?: AbortSignal;
+}) => Promise<{ text: string }>
+```
+
+Use `createUnsysCanvasXaiBrowserRunner` when the key is in the browser. Use `createUnsysCanvasModelProxyRunner` + `handleCanvasModelRequest` when the key stays on the server (the route accepts only known `commandId`s and validated context — not arbitrary messages).
+
+### `onAsk` (deprecated)
 
 ```ts
 onAsk: (input: {

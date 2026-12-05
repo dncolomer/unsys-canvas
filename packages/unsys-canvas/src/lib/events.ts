@@ -15,6 +15,7 @@ export const UNSYS_CANVAS_EVENT_TYPES = [
   "tool:changed",
   "viewport:changed",
   "command:run",
+  "command:complete",
   "prompt:submit",
   "dictate:start",
   "dictate:stop",
@@ -281,10 +282,38 @@ export class UnsysCanvasEventCollector {
   }
 
   command(id?: string, meta?: unknown): UnsysCanvasEvent[] {
+    const rec = asRecord(meta);
+    const inputs = asRecord(rec.inputs);
+    const selected = Array.isArray(rec.selectedElements) ? rec.selectedElements : [];
+    const selectedElementIds = Array.isArray(inputs.selectedElementIds)
+      ? inputs.selectedElementIds
+      : selected
+          .map((el) => (el && typeof el === "object" && "id" in el ? String((el as { id?: unknown }).id || "") : ""))
+          .filter(Boolean);
+    const prompt =
+      typeof inputs.prompt === "string"
+        ? inputs.prompt
+        : typeof rec.prompt === "string"
+          ? rec.prompt
+          : undefined;
+    const eventInputs = prompt ? { selectedElementIds, prompt } : { selectedElementIds };
     return [
       this.push("command:run", {
         id: id ?? null,
-        args: meta ?? {},
+        args: rec,
+        inputs: eventInputs,
+        outputs: rec.outputs ?? null,
+      }),
+    ];
+  }
+
+  commandComplete(id?: string, meta?: unknown): UnsysCanvasEvent[] {
+    const rec = asRecord(meta);
+    return [
+      this.push("command:complete", {
+        id: id ?? null,
+        inputs: rec.inputs ?? {},
+        outputs: rec.outputs ?? {},
       }),
     ];
   }

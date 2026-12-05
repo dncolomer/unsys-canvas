@@ -41,6 +41,8 @@ export const UNSYS_CANVAS_COMMANDS = [
     tooltip:
       "Keep the original marks and place a shorter, plainer rewrite next to them. If the selection is a term, make the meaning plain.",
     shortcut: "s",
+    gesture: "question-mark",
+    gestureHint: "Laser: question mark over a mark.",
     needsSelection: true,
     boardOnly: false,
     replacesSelection: false,
@@ -50,6 +52,8 @@ export const UNSYS_CANVAS_COMMANDS = [
     label: "Subdivide",
     tooltip: "Keep the original mark and fan its parts into smaller nodes, linked with arrows.",
     shortcut: "b",
+    gesture: "double-line",
+    gestureHint: "Laser: two quick lines from a mark into empty space.",
     needsSelection: true,
     boardOnly: false,
     replacesSelection: false,
@@ -59,6 +63,8 @@ export const UNSYS_CANVAS_COMMANDS = [
     label: "Concepts",
     tooltip: "Keep the original and fan its named concepts into linked nodes.",
     shortcut: "c",
+    gesture: "line",
+    gestureHint: "Laser: line from a mark into empty space.",
     needsSelection: true,
     boardOnly: false,
     replacesSelection: false,
@@ -69,6 +75,8 @@ export const UNSYS_CANVAS_COMMANDS = [
     slash: "run",
     tooltip: "Work the highlighted problem: carry it out, compute it, or show the result.",
     shortcut: "d",
+    gesture: null,
+    gestureHint: null,
     needsSelection: true,
     boardOnly: false,
     replacesSelection: false,
@@ -78,6 +86,8 @@ export const UNSYS_CANVAS_COMMANDS = [
     label: "Refactor",
     tooltip: "Delete the selected marks and replace them with a clearer rewrite.",
     shortcut: "r",
+    gesture: null,
+    gestureHint: null,
     needsSelection: true,
     boardOnly: false,
     replacesSelection: true,
@@ -95,6 +105,11 @@ export type UnsysCanvasHostCommand = {
   needsSelection?: boolean;
   /** Ignored. Only Refactor may replace the selection. */
   replacesSelection?: boolean;
+  gesture?: string | null;
+  gestureHint?: string | null;
+  catalog?: boolean;
+  needsModel?: boolean;
+  placement?: "beside" | "replace";
   run?: (ctx: {
     selectedElements: UnsysCanvasElement[];
     scene: UnsysCanvasScene;
@@ -128,6 +143,8 @@ export type UnsysCanvasCommandDef = {
   boardOnly: boolean;
   replacesSelection: boolean;
   slash?: string;
+  gesture?: string | null;
+  gestureHint?: string | null;
   run?: UnsysCanvasHostCommand["run"];
 };
 
@@ -151,6 +168,8 @@ export function unsysCanvasCommandsFor(
       boardOnly: false,
       replacesSelection: false,
       slash: extra.slash,
+      gesture: extra.gesture,
+      gestureHint: extra.gestureHint,
       run: extra.run,
     });
   }

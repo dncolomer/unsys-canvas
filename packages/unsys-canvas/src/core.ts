@@ -15,11 +15,34 @@ export {
   unsysCanvasCommandsFor,
   convertToExcalidrawElements,
   normalizeUnsysCanvasLinearElement,
+  UNSYS_CANVAS_COMMAND_SYSTEM_PROMPT,
+  extractUnsysCanvasCommandContext,
+  getUnsysCanvasCommand,
+  isUnsysCanvasKnownCommandId,
+  listUnsysCanvasCommandDefinitions,
+  buildUnsysCanvasCommandPrompt,
+  parseUnsysCanvasCommandResponse,
+  buildUnsysCanvasModelRequest,
+  handleCanvasModelRequest,
+  handleCanvasModelHttpRequest,
+  parseUnsysCanvasModelClientBody,
+  createUnsysCanvasXaiBrowserRunner,
+  createUnsysCanvasModelProxyRunner,
+  runUnsysCanvasModelAsk,
+  unsysCanvasCommandPlacement,
+  unsysCanvasGestureCommandId,
   type UnsysCanvasScene,
   type UnsysCanvasElement,
   type UnsysCanvasAskKind,
   type UnsysCanvasCommandId,
   type UnsysCanvasHostCommand,
+  type UnsysCanvasHostCommandSpec,
+  type UnsysCanvasCommandDefinition,
+  type UnsysCanvasCommandContextPayload,
+  type UnsysCanvasModelRequest,
+  type UnsysCanvasModelResult,
+  type UnsysCanvasRunModel,
+  type UnsysCanvasParsedCommandReply,
 } from "@/lib/work-canvas/work-canvas";
 
 export {
@@ -48,4 +71,4 @@ export {
   type UnsysCanvasBoardStyle,
 } from "@/lib/canvas-style";
 
-export { assertOnAsk } from "@/lib/require-onask";
+export { assertOnAsk, assertCanvasModel } from "@/lib/require-onask";
