@@ -317,6 +317,26 @@ export function buildUnsysCanvasSimplifyUserMessage(input: {
   return unsysCanvasWithDomainPrefix(body, input.workspace);
 }
 
+export function buildUnsysCanvasPrettyUserMessage(input: {
+  selectedElements?: readonly UnsysCanvasElement[] | null;
+  workspace?: PromptWorkspaceContextInput | PromptWorkspaceContext | null;
+}): string {
+  const live = (input.selectedElements ?? []).filter((el) => el && !el.isDeleted);
+  const body = [
+    "Pretty the selected marks into a tidied, well-made Excalidraw note.",
+    "Keep the same meaning. Do not drop claims. The original marks stay; your result is placed beside them.",
+    "Give the note a clear title or header. Group related bits, align them, and use even spacing.",
+    "Wrap the composition in a container or frame. Use bullets when the content is a list of points.",
+    "Use the board palette: stroke #1e1e1e, header fill #ffffff, body fill #f4f4f5. Tasteful, not noisy.",
+    'Prefer JSON "elements" (frame or rectangle, title text, body text or bullets). If a diagram is unnecessary, put the formatted note in "text" with a title on the first line, then a blank line, then the body.',
+    "Do not mention commands or placement.",
+    "",
+    "Selected elements:",
+    unsysCanvasCommandSelectionListing(live),
+  ].join("\n");
+  return unsysCanvasWithDomainPrefix(body, input.workspace);
+}
+
 export function buildUnsysCanvasClearOverlapsUserMessage(input: {
   selectedElements?: readonly UnsysCanvasElement[] | null;
   workspace?: PromptWorkspaceContextInput | PromptWorkspaceContext | null;
@@ -351,6 +371,7 @@ export function buildUnsysCanvasCommandUserMessage(input: {
   if (kind === "declutter" || kind === "clear-overlaps") return buildUnsysCanvasClearOverlapsUserMessage(input);
   if (kind === "draw") return buildUnsysCanvasDrawUserMessage(input);
   if (kind === "simplify") return buildUnsysCanvasSimplifyUserMessage(input);
+  if (kind === "pretty") return buildUnsysCanvasPrettyUserMessage(input);
   if (kind === "concepts") return buildUnsysCanvasConceptsUserMessage(input);
   if (kind === "check") return buildUnsysCanvasCheckUserMessage(input);
   return buildUnsysCanvasAskUserMessage({

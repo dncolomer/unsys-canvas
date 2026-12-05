@@ -38,7 +38,7 @@ Server-safe scene helpers, prompt builders, and the event collector live at `uns
 | `slots` | | Replace the rail (`slots.rail`, or `null` to hide it) or fill `topic`, `commands`, `footer`, `actions`. Collapsing is the host’s choice (`railCollapsed` / `onRailCollapsedChange`). |
 | `commands` | | Extra command catalog entries merged with the built-in set. |
 
-Built-in commands: **Simplify**, **Subdivide**, **Concepts**, **Do/run**, **Refactor**.
+Built-in commands: **Simplify**, **Subdivide**, **Concepts**, **Do/run**, **Refactor**, **Pretty**. `/` (with a selection), right-click, or the `/` control next to the selection opens the command picker. Pointer gestures: `?` Simplify, line Concepts, two lines Subdivide, loop Do/run, zigzag Refactor, check Pretty.
 
 ### Scene format
 

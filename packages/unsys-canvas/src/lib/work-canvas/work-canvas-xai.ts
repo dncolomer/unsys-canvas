@@ -9,6 +9,7 @@ import {
 import {
   expandUnsysCanvasCommandSelection,
   fanUnsysCanvasLabeledNodes,
+  placeUnsysCanvasPrettyReply,
   replaceUnsysCanvasSelection,
   type UnsysCanvasAskKind,
 } from "@/lib/work-canvas/work-canvas-commands";
@@ -144,6 +145,7 @@ export function unsysCanvasXaiNeedsBoardContext(kind?: string | null): boolean {
 export function unsysCanvasXaiMaxTokens(kind?: string | null): number {
   if (kind === "concepts") return 220;
   if (kind === "simplify") return 280;
+  if (kind === "pretty") return 520;
   if (kind === "refactor" || kind === "check" || kind === "suggest-insight") return 400;
   if (kind === "selective-compress" || kind === "clear-overlaps" || kind === "declutter") return 360;
   return 800;
@@ -624,6 +626,13 @@ export function applyUnsysCanvasAskReply(input: {
     if (text) {
       next = fanUnsysCanvasLabeledNodes(live, selected, [text], "ileSimplify").scene;
     }
+  } else if (kind === "pretty") {
+    const text = stripLearnerFacingWrappers(String(input.payload.text || "").trim());
+    const placed = placeUnsysCanvasPrettyReply(live, selected, {
+      text,
+      elements: input.payload.elements,
+    });
+    if (placed.placed) next = placed.scene;
   } else if (kind === "concepts") {
     const labels = unsysCanvasConceptLabels(source, {
       text: input.payload.text,
