@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   CanvasCommandRail,
   CanvasTopicCard,
@@ -8,8 +8,11 @@ import {
   UnsysCanvas,
   UNSYS_CANVAS_COMMAND_STRIPE_CLASS,
   UNSYS_CANVAS_COMMAND_STRIPE_MARK_CLASS,
+  createUnsysCanvasWebsocketTransport,
   emptyUnsysCanvasScene,
   encodeUnsysCanvasHash,
+  isUnsysCanvasCollabHash,
+  isUnsysCanvasRelayUrl,
   readUnsysCanvasHashFromLocation,
   replaceUnsysCanvasLocationHash,
   type UnsysCanvasModelRequest,
@@ -19,6 +22,7 @@ import { UnsysCanvasBoardsMenu } from "@/components/unsys-canvas-boards-menu";
 import { UnsysCanvasSaveBoard } from "@/components/unsys-canvas-save-board";
 import { UnsysCanvasSettings } from "@/components/unsys-canvas-settings";
 import {
+  readUnsysCanvasCollabRelay,
   readUnsysCanvasLocalSettings,
   readUnsysCanvasRailCollapsed,
   writeUnsysCanvasRailCollapsed,
@@ -36,6 +40,14 @@ export function UnsysCanvasApp() {
   const [boardEpoch, setBoardEpoch] = useState(0);
   const [busy, setBusy] = useState(false);
   const [railCollapsed, setRailCollapsed] = useState(false);
+  const [collabRelay, setCollabRelay] = useState("");
+  const collaboration = useMemo(
+    () =>
+      isUnsysCanvasRelayUrl(collabRelay)
+        ? createUnsysCanvasWebsocketTransport({ url: collabRelay })
+        : null,
+    [collabRelay],
+  );
   const speech = useUnsysCanvasSpeech();
   const sceneRef = useRef(scene);
   sceneRef.current = scene;
@@ -43,6 +55,9 @@ export function UnsysCanvasApp() {
   const hashTimerRef = useRef<number | null>(null);
 
   const syncHash = useCallback(async (nextScene: UnsysCanvasScene) => {
+    if (isUnsysCanvasCollabHash(window.location.hash)) {
+      return window.location.hash || "";
+    }
     const encoded = await encodeUnsysCanvasHash(nextScene);
     lastWrittenHashRef.current = encoded.hash;
     replaceUnsysCanvasLocationHash(encoded.hash);
@@ -69,6 +84,7 @@ export function UnsysCanvasApp() {
 
   useEffect(() => {
     setRailCollapsed(readUnsysCanvasRailCollapsed());
+    setCollabRelay(readUnsysCanvasCollabRelay());
   }, []);
 
   const toggleRailCollapsed = useCallback(() => {
@@ -82,6 +98,11 @@ export function UnsysCanvasApp() {
   useEffect(() => {
     let cancelled = false;
     void (async () => {
+      if (isUnsysCanvasCollabHash(window.location.hash)) {
+        lastWrittenHashRef.current = window.location.hash || "";
+        setBoardReady(true);
+        return;
+      }
       const fromUrl = await readUnsysCanvasHashFromLocation();
       if (cancelled) return;
       if (fromUrl) {
@@ -113,6 +134,10 @@ export function UnsysCanvasApp() {
   useEffect(() => {
     const onHashChange = () => {
       const current = window.location.hash || "";
+      if (isUnsysCanvasCollabHash(current)) {
+        lastWrittenHashRef.current = current;
+        return;
+      }
       if (current === (lastWrittenHashRef.current || "")) return;
       void (async () => {
         const fromUrl = await readUnsysCanvasHashFromLocation(current);
@@ -147,7 +172,7 @@ export function UnsysCanvasApp() {
             images={SYSTEM_AESTHETIC_IMAGES}
             resolveUrl={withPublicBase}
           />
-          <UnsysCanvasSettings />
+          <UnsysCanvasSettings onChange={() => setCollabRelay(readUnsysCanvasCollabRelay())} />
           <div className="shrink-0">
             <CanvasCommandRail dictateListening={speech.listening} />
           </div>
@@ -204,6 +229,9 @@ export function UnsysCanvasApp() {
         dictateListening={speech.listening}
         getLiveTranscript={speech.getLiveTranscript}
         onDictateActive={speech.onDictateActive}
+        collaboration={collaboration}
+        invite
+        inviteHint="Save a ws:// or wss:// relay in Settings, then run the Uncertain Systems collab relay (see README)."
         slots={{ rail }}
       />
     </div>
