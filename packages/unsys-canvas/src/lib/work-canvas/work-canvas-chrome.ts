@@ -789,7 +789,7 @@ export function unsysCanvasSlashBarOpen(input: {
   return Boolean(input.selectionActive && input.slashIntent);
 }
 
-/** "/" or Space opens the command picker only when a canvas element is selected. */
+/** "/" opens the command picker only when a canvas element is selected. Space stays Excalidraw's pan key. */
 export function unsysCanvasSlashKeyOpensBar(input: {
   key: string;
   selectionActive: boolean;
@@ -797,7 +797,7 @@ export function unsysCanvasSlashKeyOpensBar(input: {
 }): boolean {
   if (input.typingInField) return false;
   if (!input.selectionActive) return false;
-  return input.key === "/" || input.key === " " || input.key === "Spacebar";
+  return input.key === "/";
 }
 
 /**

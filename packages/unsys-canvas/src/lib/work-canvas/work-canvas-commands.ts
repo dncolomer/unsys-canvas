@@ -75,8 +75,8 @@ export const UNSYS_CANVAS_COMMANDS = [
     slash: "run",
     tooltip: "Work the highlighted problem: carry it out, compute it, or show the result.",
     shortcut: "d",
-    gesture: null,
-    gestureHint: null,
+    gesture: "loop",
+    gestureHint: "Laser: circle or loop over a mark.",
     needsSelection: true,
     boardOnly: false,
     replacesSelection: false,
@@ -86,8 +86,8 @@ export const UNSYS_CANVAS_COMMANDS = [
     label: "Refactor",
     tooltip: "Delete the selected marks and replace them with a clearer rewrite.",
     shortcut: "r",
-    gesture: null,
-    gestureHint: null,
+    gesture: "zigzag",
+    gestureHint: "Laser: zigzag over a mark.",
     needsSelection: true,
     boardOnly: false,
     replacesSelection: true,
@@ -98,6 +98,8 @@ export const UNSYS_CANVAS_COMMANDS = [
     tooltip:
       "Keep the original marks and place a tidied, well-formatted Excalidraw note next to them.",
     shortcut: "p",
+    gesture: "check",
+    gestureHint: "Laser: check mark over a mark.",
     needsSelection: true,
     boardOnly: false,
     replacesSelection: false,
@@ -147,7 +149,7 @@ export const UNSYS_CANVAS_CHEATSHEET_LABEL = "Command cheat sheet";
 export const UNSYS_CANVAS_COMMAND_PICKER_LABEL = "Command picker";
 export const UNSYS_CANVAS_COMMAND_PICKER_SHORTCUT = "/";
 export const UNSYS_CANVAS_COMMAND_PICKER_TOOLTIP =
-  "Type to filter commands, then Enter to run one on the current selection. Escape closes. Shortcut / or Space while something is selected. Also right-click or the / control near the selection.";
+  "Type to filter commands, then Enter to run one on the current selection. Escape closes. Shortcut / while something is selected. Also right-click or the / control near the selection.";
 
 export type UnsysCanvasCommandDef = {
   id: string;

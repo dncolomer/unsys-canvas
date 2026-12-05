@@ -28,6 +28,12 @@ describe("command registry", () => {
     expect(unsysCanvasGestureCommandId("question-mark")).toBe("simplify");
     expect(unsysCanvasGestureCommandId("line")).toBe("concepts");
     expect(unsysCanvasGestureCommandId("double-line")).toBe("breakdown");
+    expect(unsysCanvasGestureCommandId("loop")).toBe("draw");
+    expect(unsysCanvasGestureCommandId("zigzag")).toBe("refactor");
+    expect(unsysCanvasGestureCommandId("check")).toBe("pretty");
+    expect(getUnsysCanvasCommand("pretty")?.needsModel).toBe(true);
+    expect(getUnsysCanvasCommand("pretty")?.catalog).toBe(true);
+    expect(unsysCanvasCommandPlacement("pretty")).toBe("beside");
     expect(isUnsysCanvasKnownCommandId("ask")).toBe(true);
     expect(isUnsysCanvasKnownCommandId("not-a-command")).toBe(false);
   });

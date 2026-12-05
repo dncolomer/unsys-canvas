@@ -108,7 +108,6 @@ export function CanvasCommandCheatsheet({
                   <kbd data-shortcut-apple={UNSYS_CANVAS_COMMAND_PICKER_SHORTCUT}>
                     {UNSYS_CANVAS_COMMAND_PICKER_SHORTCUT}
                   </kbd>
-                  <kbd className="text-white/40">Space</kbd>
                 </span>
               </div>
               <p className="mt-1 font-mono text-[11px] leading-snug text-white/70">

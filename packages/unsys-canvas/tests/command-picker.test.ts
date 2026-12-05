@@ -24,9 +24,9 @@ describe("command picker", () => {
     expect(fuzzyFilterUnsysCanvasCommands("zzz", null, extras)).toEqual([]);
   });
 
-  it("opens with / or Space only while a selection exists, and not while typing", () => {
+  it("opens with / only while a selection exists, never with Space, and not while typing", () => {
     expect(unsysCanvasSlashKeyOpensBar({ key: "/", selectionActive: true })).toBe(true);
-    expect(unsysCanvasSlashKeyOpensBar({ key: " ", selectionActive: true })).toBe(true);
+    expect(unsysCanvasSlashKeyOpensBar({ key: " ", selectionActive: true })).toBe(false);
     expect(unsysCanvasSlashKeyOpensBar({ key: "/", selectionActive: false })).toBe(false);
     expect(unsysCanvasSlashKeyOpensBar({ key: " ", selectionActive: false })).toBe(false);
     expect(
