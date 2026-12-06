@@ -3,11 +3,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   CanvasCommandRail,
+  CanvasRailToggle,
   CanvasTopicCard,
-  CommandMark,
   UnsysCanvas,
-  UNSYS_CANVAS_COMMAND_STRIPE_CLASS,
-  UNSYS_CANVAS_COMMAND_STRIPE_MARK_CLASS,
   createUnsysCanvasWebsocketTransport,
   emptyUnsysCanvasScene,
   encodeUnsysCanvasHash,
@@ -18,8 +16,8 @@ import {
   type UnsysCanvasModelRequest,
   type UnsysCanvasScene,
 } from "unsys-canvas";
-import { UnsysCanvasBoardsMenu } from "@/components/unsys-canvas-boards-menu";
-import { UnsysCanvasSaveBoard } from "@/components/unsys-canvas-save-board";
+import { UnsysCanvasBoardMenu } from "@/components/unsys-canvas-board-menu";
+import { useUnsysCanvasAutosave } from "@/lib/use-unsys-canvas-autosave";
 import { UnsysCanvasSettings } from "@/components/unsys-canvas-settings";
 import {
   readUnsysCanvasCollabRelay,
@@ -150,6 +148,8 @@ export function UnsysCanvasApp() {
     return () => window.removeEventListener("hashchange", onHashChange);
   }, []);
 
+  const autosave = useUnsysCanvasAutosave({ scene, flushHash, enabled: boardReady });
+
   if (!boardReady) return null;
 
   const rail = (
@@ -161,6 +161,7 @@ export function UnsysCanvasApp() {
         railCollapsed ? "w-12 items-center pb-2 pt-1" : "w-64"
       }`}
     >
+      <CanvasRailToggle collapsed={railCollapsed} onToggle={toggleRailCollapsed} />
       {railCollapsed ? (
         <CanvasCommandRail collapsed dictateListening={speech.listening} />
       ) : (
@@ -178,41 +179,6 @@ export function UnsysCanvasApp() {
           </div>
         </>
       )}
-      <div
-        data-unsys-canvas-rail-actions
-        className={
-          railCollapsed
-            ? "mt-auto flex w-full flex-col items-center gap-0.5 px-1 pb-0.5 pt-1"
-            : "mt-auto flex w-full shrink-0 flex-col border-t border-white/20"
-        }
-      >
-        <button
-          type="button"
-          data-unsys-canvas-rail-toggle
-          aria-pressed={railCollapsed}
-          aria-label={railCollapsed ? "Expand sidebar" : "Minimize sidebar"}
-          title={railCollapsed ? "Expand sidebar" : "Minimize sidebar"}
-          onClick={toggleRailCollapsed}
-          className={
-            railCollapsed
-              ? UNSYS_CANVAS_COMMAND_STRIPE_CLASS
-              : "flex w-full shrink-0 items-center gap-2 border-b border-white/20 px-3 py-2 text-left font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-white/80 hover:text-white"
-          }
-        >
-          <CommandMark
-            id={railCollapsed ? "rail-expand" : "rail-collapse"}
-            label={railCollapsed ? "Expand sidebar" : "Minimize sidebar"}
-            className={railCollapsed ? UNSYS_CANVAS_COMMAND_STRIPE_MARK_CLASS : "h-3.5 w-3.5 shrink-0"}
-          />
-          {railCollapsed ? null : <span>Minimize</span>}
-        </button>
-        <UnsysCanvasBoardsMenu railCollapsed={railCollapsed} />
-        <UnsysCanvasSaveBoard
-          scene={scene}
-          railCollapsed={railCollapsed}
-          flushHash={flushHash}
-        />
-      </div>
     </aside>
   );
 
@@ -231,6 +197,7 @@ export function UnsysCanvasApp() {
         onDictateActive={speech.onDictateActive}
         collaboration={collaboration}
         invite
+        topRight={(context) => <UnsysCanvasBoardMenu context={context} autosave={autosave} />}
         inviteHint="Invite uses the hosted collaboration relay by default. Override the URL in Settings if you want to use your own."
         slots={{ rail }}
       />

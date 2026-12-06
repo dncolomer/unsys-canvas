@@ -8,6 +8,7 @@ import {
 import { ExtraCommandsProvider } from "@/components/extra-commands-context";
 import { CanvasCommandBridgeProvider } from "@/components/session-view/session-command-bridge";
 import { CanvasCommandRail } from "@/components/session-view/session-guide-panel";
+import { CanvasRailToggle } from "@/components/session-view/rail-toggle";
 import {
   parseUnsysCanvasStyle,
   unsysCanvasSidebarStyleCssVars,
@@ -127,34 +128,29 @@ export function UnsysCanvas({
               backgroundPosition: "center",
             }}
           >
+            {onRailCollapsedChange ? (
+              <CanvasRailToggle
+                collapsed={railCollapsed}
+                onToggle={() => onRailCollapsedChange(!railCollapsed)}
+              />
+            ) : null}
             {railCollapsed ? null : slots?.topic}
             {slots?.commands ?? (
               <CanvasCommandRail collapsed={railCollapsed} dictateListening={boardProps.dictateListening} />
             )}
             {railCollapsed ? null : slots?.footer}
-            <div
-              data-unsys-canvas-rail-actions
-              className={
-                railCollapsed
-                  ? "mt-auto flex w-full flex-col items-center gap-0.5 px-1 pb-0.5 pt-1"
-                  : "mt-auto flex w-full shrink-0 flex-col border-t border-white/20"
-              }
-            >
-              {onRailCollapsedChange ? (
-                <button
-                  type="button"
-                  data-unsys-canvas-rail-toggle
-                  aria-pressed={railCollapsed}
-                  aria-label={railCollapsed ? "Expand sidebar" : "Minimize sidebar"}
-                  title={railCollapsed ? "Expand sidebar" : "Minimize sidebar"}
-                  onClick={() => onRailCollapsedChange(!railCollapsed)}
-                  className="flex w-full shrink-0 items-center gap-2 border-b border-white/20 px-3 py-2 text-left font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-white/80 hover:text-white"
-                >
-                  {railCollapsed ? "▸" : <span>Minimize</span>}
-                </button>
-              ) : null}
-              {slots?.actions}
-            </div>
+            {slots?.actions ? (
+              <div
+                data-unsys-canvas-rail-actions
+                className={
+                  railCollapsed
+                    ? "mt-auto flex w-full flex-col items-center gap-0.5 px-1 pb-0.5 pt-1"
+                    : "mt-auto flex w-full shrink-0 flex-col border-t border-white/20"
+                }
+              >
+                {slots.actions}
+              </div>
+            ) : null}
           </aside>
         );
 

@@ -12,6 +12,11 @@ export {
   UNSYS_CANVAS_COMMAND_SIDEBAR_CLASS,
   UNSYS_CANVAS_COMMAND_SIDEBAR_MARK_CLASS,
 } from "@/components/excalidraw-canvas/command-plate";
+export { CanvasRailToggle } from "@/components/session-view/rail-toggle";
+export {
+  CanvasInviteButton,
+  type UnsysCanvasTopRightContext,
+} from "@/components/collaboration/canvas-collab-chrome";
 export { CanvasCommandRail } from "@/components/session-view/session-guide-panel";
 export { CanvasTopicCard } from "@/components/session-view/session-topic-card";
 export { WorkCanvas, ExcalidrawCanvas } from "@/components/ExcalidrawCanvas";

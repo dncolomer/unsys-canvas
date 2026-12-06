@@ -42,20 +42,21 @@ describe("ported aesthetic stills", () => {
     expect(app).toContain("CanvasTopicCard");
     expect(app).toContain("onDictateActive={speech.onDictateActive}");
     expect(app).toContain("getLiveTranscript={speech.getLiveTranscript}");
-    expect(app).toContain("data-unsys-canvas-rail-toggle");
+    expect(app).toContain("CanvasRailToggle");
     expect(app).toContain("data-unsys-canvas-rail-collapsed");
-    expect(app).toContain("UnsysCanvasBoardsMenu");
-    expect(app).toContain("UnsysCanvasSaveBoard");
+    // Boards and Save board left the rail: they live in the floating top-right menu.
+    expect(app).toContain("UnsysCanvasBoardMenu");
+    expect(app).toContain("topRight=");
+    expect(app).not.toContain("data-unsys-canvas-rail-actions");
+    expect(app).not.toContain("<UnsysCanvasBoardsMenu");
+    expect(app).not.toContain("<UnsysCanvasSaveBoard");
     const settingsAt = app.indexOf("<UnsysCanvasSettings");
-    const actionsAt = app.indexOf("data-unsys-canvas-rail-actions");
-    const toggleAt = app.indexOf("data-unsys-canvas-rail-toggle");
-    const boardsAt = app.indexOf("<UnsysCanvasBoardsMenu");
-    const saveAt = app.indexOf("<UnsysCanvasSaveBoard");
+    const toggleAt = app.indexOf("<CanvasRailToggle");
     expect(settingsAt).toBeGreaterThan(-1);
-    expect(actionsAt).toBeGreaterThan(settingsAt);
-    expect(toggleAt).toBeGreaterThan(actionsAt);
-    expect(boardsAt).toBeGreaterThan(toggleAt);
-    expect(saveAt).toBeGreaterThan(boardsAt);
+    // Minimize is the first control in the rail, above the topic card and Settings.
+    expect(toggleAt).toBeGreaterThan(-1);
+    expect(toggleAt).toBeLessThan(app.indexOf("<CanvasTopicCard"));
+    expect(toggleAt).toBeLessThan(settingsAt);
     const guide = readRepo("../../packages/unsys-canvas/src/components/session-view/session-guide-panel.tsx");
     expect(guide).toContain("grid shrink-0 grid-cols-2");
     expect(guide).toContain("UNSYS_CANVAS_COMMAND_STRIPE_CLASS");
