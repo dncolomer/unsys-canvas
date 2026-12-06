@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   applyUnsysCanvasAskReply,
@@ -17,6 +19,11 @@ import {
   serializeUnsysCanvasScene,
   snapshotUnsysCanvasOrigins,
   unsysCanvasBookmarkDigitFromEvent,
+  unsysCanvasBookmarkKeyAction,
+  nextFreeUnsysCanvasBookmarkSlot,
+  renameUnsysCanvasBookmark,
+  deleteUnsysCanvasBookmark,
+  unsysCanvasBookmarkShortcutLabels,
   unsysCanvasConnectTargetAt,
   unsysCanvasConnectablePiece,
   unsysCanvasSearchEntries,
@@ -28,7 +35,13 @@ import {
   type UnsysCanvasScene,
 } from "@/lib/work-canvas/work-canvas";
 import { UnsysCanvasEventCollector, UNSYS_CANVAS_EVENT_TYPES } from "../src/lib/events";
+import {
+  UNSYS_CANVAS_EXCALIDRAW_SHORTCUTS_NOTE,
+  UNSYS_CANVAS_SHORTCUT_TABLE,
+} from "@/lib/work-canvas/work-canvas-shortcuts";
 import { readExcalidrawSurface } from "./helpers/surface-source";
+
+import { emptyUnsysCanvasBookmarksState as sceneBookmarksEmpty } from "@/lib/work-canvas/work-canvas-bookmarks";
 
 function sceneOf(elements: UnsysCanvasElement[], appState: Record<string, unknown> = {}): UnsysCanvasScene {
   return serializeUnsysCanvasScene({ elements, appState, files: {} });
@@ -113,14 +126,57 @@ describe("bookmarks", () => {
     expect(back?.target).toMatchObject({ scrollX: 0, zoom: 1 });
   });
 
-  it("reads digit shortcuts from event.code so Shift+1 is slot 1", () => {
-    expect(unsysCanvasBookmarkDigitFromEvent({ code: "Digit3" })).toEqual({ slot: 3, shift: false });
-    expect(unsysCanvasBookmarkDigitFromEvent({ code: "Digit1", shiftKey: true })).toEqual({
+  it("reads Alt digit shortcuts from event.code (Option+digit gives special characters on macOS)", () => {
+    expect(unsysCanvasBookmarkDigitFromEvent({ code: "Digit3", altKey: true })).toEqual({ slot: 3, shift: false });
+    expect(unsysCanvasBookmarkDigitFromEvent({ code: "Digit1", altKey: true, shiftKey: true })).toEqual({
       slot: 1,
       shift: true,
     });
-    expect(unsysCanvasBookmarkDigitFromEvent({ code: "Digit0" })).toEqual({ slot: 0, shift: false });
-    expect(unsysCanvasBookmarkDigitFromEvent({ code: "Digit2", metaKey: true })).toBeNull();
+    expect(unsysCanvasBookmarkDigitFromEvent({ code: "Digit0", altKey: true })).toEqual({ slot: 0, shift: false });
+    expect(unsysCanvasBookmarkDigitFromEvent({ code: "Digit2", altKey: true, metaKey: true })).toBeNull();
+    expect(unsysCanvasBookmarkDigitFromEvent({ code: "Digit2", altKey: true, ctrlKey: true })).toBeNull();
+    // event.key is ignored: on macOS Alt+2 reports "™".
+    expect(unsysCanvasBookmarkDigitFromEvent({ code: "Digit2", altKey: true, key: "™" } as never)).toEqual({
+      slot: 2,
+      shift: false,
+    });
+  });
+
+  it("never intercepts plain digits or Shift+digit, so Excalidraw tool switching is untouched", () => {
+    for (let d = 0; d <= 9; d++) {
+      expect(unsysCanvasBookmarkKeyAction({ code: `Digit${d}` })).toBeNull();
+      expect(unsysCanvasBookmarkKeyAction({ code: `Digit${d}`, shiftKey: true })).toBeNull();
+    }
+  });
+
+  it("maps Alt+1..9 to jump, Alt+Shift+1..9 to save, Alt+0 to jump back", () => {
+    expect(unsysCanvasBookmarkKeyAction({ code: "Digit2", altKey: true })).toEqual({ kind: "jump", slot: 2 });
+    expect(unsysCanvasBookmarkKeyAction({ code: "Digit2", altKey: true, shiftKey: true })).toEqual({
+      kind: "save",
+      slot: 2,
+    });
+    expect(unsysCanvasBookmarkKeyAction({ code: "Digit0", altKey: true })).toEqual({ kind: "back" });
+    expect(unsysCanvasBookmarkKeyAction({ code: "KeyS", altKey: true })).toBeNull();
+  });
+
+  it("stays out of text fields and IME composition", () => {
+    const event = { code: "Digit2", altKey: true };
+    expect(unsysCanvasBookmarkKeyAction(event, { tagName: "INPUT" })).toBeNull();
+    expect(unsysCanvasBookmarkKeyAction(event, { tagName: "textarea" })).toBeNull();
+    expect(unsysCanvasBookmarkKeyAction(event, { tagName: "DIV", isContentEditable: true })).toBeNull();
+    expect(unsysCanvasBookmarkKeyAction({ ...event, isComposing: true }, { tagName: "DIV" })).toBeNull();
+    expect(unsysCanvasBookmarkKeyAction(event, { tagName: "DIV" })).toEqual({ kind: "jump", slot: 2 });
+  });
+
+  it("registers the listener in the capture phase and only prevents default for the Alt combos", () => {
+    const source = readFileSync(
+      path.resolve(__dirname, "../src/components/excalidraw-canvas/use-work-canvas-bookmarks.ts"),
+      "utf8",
+    );
+    expect(source).toContain('window.addEventListener("keydown", onKey, true)');
+    expect(source).toContain('window.removeEventListener("keydown", onKey, true)');
+    const preventAt = source.indexOf("event.preventDefault()");
+    expect(preventAt).toBeGreaterThan(source.indexOf("if (!action) return;"));
   });
 });
 
@@ -218,5 +274,98 @@ describe("surface wiring", () => {
     expect(surface).toContain("bookmarkJump");
     expect(surface).toContain('window.addEventListener("keydown", onKey, true)');
     expect(surface).not.toMatch(/openLesson|openlesson/i);
+  });
+});
+
+describe("bookmark button helpers", () => {
+  const view = { scrollX: 0, scrollY: 0, zoom: 1 };
+  it("saves to the lowest free slot and reports when all nine are used", () => {
+    let state = sceneBookmarksEmpty();
+    expect(nextFreeUnsysCanvasBookmarkSlot(state)).toBe(1);
+    state = saveUnsysCanvasBookmark(state, { slot: 1, view }).state;
+    state = saveUnsysCanvasBookmark(state, { slot: 3, view }).state;
+    expect(nextFreeUnsysCanvasBookmarkSlot(state)).toBe(2);
+    for (let n = 1; n <= 9; n++) state = saveUnsysCanvasBookmark(state, { slot: n as never, view }).state;
+    expect(nextFreeUnsysCanvasBookmarkSlot(state)).toBeNull();
+  });
+
+  it("renames (empty falls back to the slot number) and deletes, keeping the jump-back view", () => {
+    let state = saveUnsysCanvasBookmark(sceneBookmarksEmpty(), { slot: 2, view, name: "Proof" }).state;
+    state = { ...state, lastView: view };
+    state = renameUnsysCanvasBookmark(state, 2, "  Lemma  ");
+    expect(state.items[0]?.name).toBe("Lemma");
+    state = renameUnsysCanvasBookmark(state, 2, "   ");
+    expect(state.items[0]?.name).toBe("2");
+    state = deleteUnsysCanvasBookmark(state, 2);
+    expect(state.items).toHaveLength(0);
+    expect(state.lastView).toEqual(view);
+  });
+
+  it("shows the Alt shortcuts next to each slot", () => {
+    expect(unsysCanvasBookmarkShortcutLabels(4)).toEqual({ jump: "Alt+4", save: "Alt+Shift+4" });
+  });
+
+  it("popover lists save, jump, rename, delete and back, and sits next to Map", () => {
+    const source = readFileSync(
+      path.resolve(__dirname, "../src/components/excalidraw-canvas/work-canvas-bookmark-button.tsx"),
+      "utf8",
+    );
+    for (const hook of [
+      "data-unsys-canvas-bookmark-save",
+      "data-unsys-canvas-bookmark-jump",
+      "data-unsys-canvas-bookmark-rename",
+      "data-unsys-canvas-bookmark-delete",
+      "data-unsys-canvas-bookmark-back",
+      "Bookmark this view",
+    ]) {
+      expect(source).toContain(hook);
+    }
+    expect(source).toContain("bottom-3 left-[17rem]");
+    expect(source).not.toMatch(/openlesson|skill|scoring|profiling|landed|full privacy|anonymous/i);
+  });
+});
+
+describe("shortcut table", () => {
+  const root = path.resolve(__dirname, "../../..");
+  it("lists every shortcut the package handles", () => {
+    const keys = UNSYS_CANVAS_SHORTCUT_TABLE.map((row) => row.keys).join("\n");
+    for (const needle of [
+      "Cmd+K",
+      "Alt+Shift+1–9",
+      "Alt+1–9",
+      "Alt+0",
+      "Bookmarks button",
+      "Map button",
+      "Shift while dragging",
+      "hold about half a second",
+      "Alt-drag",
+      "Edit, highlight, drag",
+      "Double-click",
+      "Right-click",
+      "Esc",
+      "Alt+S / B / C / D / R / P",
+    ]) {
+      expect(keys).toContain(needle);
+    }
+    expect(UNSYS_CANVAS_EXCALIDRAW_SHORTCUTS_NOTE).toMatch(/Cmd\/Ctrl\+F/);
+    expect(UNSYS_CANVAS_EXCALIDRAW_SHORTCUTS_NOTE).toMatch(/number keys/);
+  });
+
+  it("is rendered by the cheat sheet and repeated in the README", () => {
+    const sheet = readFileSync(
+      path.resolve(__dirname, "../src/components/session-view/session-command-cheatsheet.tsx"),
+      "utf8",
+    );
+    expect(sheet).toContain("UNSYS_CANVAS_SHORTCUT_TABLE");
+    expect(sheet).toContain("UNSYS_CANVAS_EXCALIDRAW_SHORTCUTS_NOTE");
+    const readme = readFileSync(path.join(root, "README.md"), "utf8");
+    for (const row of UNSYS_CANVAS_SHORTCUT_TABLE) {
+      expect(readme).toContain(`| ${row.keys} | ${row.action} |`);
+    }
+  });
+
+  it("keeps product copy free of banned words", () => {
+    const text = UNSYS_CANVAS_SHORTCUT_TABLE.map((row) => `${row.keys} ${row.action}`).join(" ");
+    expect(text).not.toMatch(/openlesson|skill|scoring|profiling|landed|full privacy|anonymous|cheat/i);
   });
 });

@@ -181,6 +181,37 @@ export function saveUnsysCanvasBookmark(
   return { state: { ...state, items }, bookmark };
 }
 
+/** Lowest unused slot 1-9, or null when all nine are taken. */
+export function nextFreeUnsysCanvasBookmarkSlot(
+  state: UnsysCanvasBookmarksState,
+): UnsysCanvasBookmarkSlot | null {
+  const taken = new Set(state.items.map((row) => row.slot));
+  return UNSYS_CANVAS_BOOKMARK_SLOTS.find((n) => !taken.has(n)) ?? null;
+}
+
+export function renameUnsysCanvasBookmark(
+  state: UnsysCanvasBookmarksState,
+  slot: number,
+  name: string,
+): UnsysCanvasBookmarksState {
+  const next = String(name || "").trim();
+  return {
+    ...state,
+    items: state.items.map((row) => (row.slot === slot ? { ...row, name: next || String(row.slot) } : row)),
+  };
+}
+
+export function deleteUnsysCanvasBookmark(
+  state: UnsysCanvasBookmarksState,
+  slot: number,
+): UnsysCanvasBookmarksState {
+  return { ...state, items: state.items.filter((row) => row.slot !== slot) };
+}
+
+export function unsysCanvasBookmarkShortcutLabels(slot: number): { jump: string; save: string } {
+  return { jump: `Alt+${slot}`, save: `Alt+Shift+${slot}` };
+}
+
 export function unsysCanvasBookmarkBySlot(
   state: UnsysCanvasBookmarksState,
   slot: number,
@@ -206,6 +237,11 @@ export function jumpBackUnsysCanvasBookmark(
   return { state: { ...state, lastView: from }, target };
 }
 
+/**
+ * Bookmark shortcuts need Alt (Option on macOS): Alt+1..9 jumps, Alt+Shift+1..9 saves, Alt+0 jumps back.
+ * Plain digits (and Shift+digit) belong to Excalidraw's tool switching and are never matched.
+ * Matches on `event.code`, because Alt+digit produces special characters in `event.key` on macOS.
+ */
 export function unsysCanvasBookmarkDigitFromEvent(event: {
   code?: string;
   shiftKey?: boolean;
@@ -213,13 +249,36 @@ export function unsysCanvasBookmarkDigitFromEvent(event: {
   metaKey?: boolean;
   ctrlKey?: boolean;
 }): { slot: UnsysCanvasBookmarkSlot | 0; shift: boolean } | null {
-  if (event.altKey || event.metaKey || event.ctrlKey) return null;
+  if (!event.altKey || event.metaKey || event.ctrlKey) return null;
   const match = /^Digit([0-9])$/.exec(String(event.code || ""));
   if (!match) return null;
   const digit = Number(match[1]);
   if (digit === 0) return { slot: 0, shift: Boolean(event.shiftKey) };
-  if (digit >= 1 && digit <= 9) {
-    return { slot: digit as UnsysCanvasBookmarkSlot, shift: Boolean(event.shiftKey) };
-  }
-  return null;
+  return { slot: digit as UnsysCanvasBookmarkSlot, shift: Boolean(event.shiftKey) };
+}
+
+export type UnsysCanvasBookmarkKeyAction =
+  | { kind: "save"; slot: UnsysCanvasBookmarkSlot }
+  | { kind: "jump"; slot: UnsysCanvasBookmarkSlot }
+  | { kind: "back" };
+
+/** True when the key event comes from a text field, so shortcuts must stay out of the way. */
+export function unsysCanvasBookmarkKeyTargetIsTyping(
+  target: { tagName?: string; isContentEditable?: boolean } | null | undefined,
+): boolean {
+  const tag = String(target?.tagName || "").toUpperCase();
+  return tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || Boolean(target?.isContentEditable);
+}
+
+/** Decide what a keydown means for bookmarks; null means leave the event alone. */
+export function unsysCanvasBookmarkKeyAction(
+  event: Parameters<typeof unsysCanvasBookmarkDigitFromEvent>[0] & { isComposing?: boolean },
+  target?: { tagName?: string; isContentEditable?: boolean } | null,
+): UnsysCanvasBookmarkKeyAction | null {
+  if (event.isComposing) return null;
+  if (unsysCanvasBookmarkKeyTargetIsTyping(target)) return null;
+  const digit = unsysCanvasBookmarkDigitFromEvent(event);
+  if (!digit) return null;
+  if (digit.slot === 0) return { kind: "back" };
+  return digit.shift ? { kind: "save", slot: digit.slot } : { kind: "jump", slot: digit.slot };
 }
