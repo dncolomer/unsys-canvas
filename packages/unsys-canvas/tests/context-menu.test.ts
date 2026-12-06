@@ -62,6 +62,13 @@ describe("right-click command menu", () => {
     }
   });
 
+  it("separates Commands from Excalidraw's items with the native divider and extra spacing", () => {
+    const src = readFileSync(join(ROOT, "lib/work-canvas/work-canvas-context-menu.ts"), "utf8");
+    expect(src).toContain("hr.className = S.separator");
+    expect(src).toContain('padding:0.75rem 0');
+    expect(src).toContain('hr.style.cssText = "margin:0;"');
+  });
+
   it("is wired into the canvas and the old slash picker is gone", () => {
     const canvas = readFileSync(join(ROOT, "components/ExcalidrawCanvas.tsx"), "utf8");
     const sheet = readFileSync(

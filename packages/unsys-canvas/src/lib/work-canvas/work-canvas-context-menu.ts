@@ -101,10 +101,18 @@ function buildSection(
     });
     nodes.push(li);
   }
+  // Native Excalidraw divider, with extra vertical space so Commands
+  // don't sit flush against Cut / Copy / Paste. The mid-gray rule
+  // (#adb5bd) is visible on both light and dark popup backgrounds.
+  const wrap = doc.createElement("li");
+  wrap.setAttribute(SECTION_ATTR, "separator");
+  wrap.style.cssText =
+    "list-style:none;padding:0.75rem 0;pointer-events:none;line-height:0;";
   const hr = doc.createElement("hr");
-  hr.setAttribute(SECTION_ATTR, "separator");
   hr.className = S.separator;
-  nodes.push(hr);
+  hr.style.cssText = "margin:0;";
+  wrap.append(hr);
+  nodes.push(wrap);
   return nodes;
 }
 

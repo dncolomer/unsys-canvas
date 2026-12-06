@@ -132,10 +132,10 @@ Replace host `onAsk` that called `buildUnsysCanvasCommandUserMessage` with `runM
 
 Keep broadcasting scene + existing events. Do not fork command prompts. `command:run` / `command:complete` are the stable command records; collab should not re-run the model on every peer.
 
-`unsys-canvas` **0.2.2**.
+`unsys-canvas` **0.2.3**.
 
 ## Right-click commands
 
-Commands appear in a **Commands** section at the top of Excalidraw's own context menu when something is selected (the registry via `unsysCanvasCommandsFor`, so host `commands` are included, each row with its shortcut). Choosing one closes the menu and runs it on the selection captured when the menu opened.
+Commands appear in a **Commands** section at the top of Excalidraw's own context menu when something is selected (the registry via `unsysCanvasCommandsFor`, so host `commands` are included, each row with its shortcut). Choosing one closes the menu and runs it on the selection captured when the menu opened. A native `hr.context-menu-item-separator` with extra vertical spacing sits between that section and Excalidraw's own items, visible in light and dark themes.
 
 Excalidraw 0.18.0-c0a0ca3 has no supported way to add context-menu items (the list is hard-coded, and custom action labels go through its translation table and render empty). So `work-canvas-context-menu.ts` watches the board host for Excalidraw's rendered `ul.context-menu` and inserts rows that reuse its own classes. This depends on those class names and on the `selectAll` test id marking the canvas menu. If a future Excalidraw renames them, the section does not appear and shortcuts and the rail keep working. `tests/context-menu.test.ts` checks the pinned build for each of these names, so an Excalidraw bump fails loudly. The old slash picker was removed.
