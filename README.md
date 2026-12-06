@@ -1,6 +1,6 @@
 # Unsys Canvas
 
-MIT **React package** (`unsys-canvas` on npm, currently 0.2.1) for thinking on an [Excalidraw](https://docs.excalidraw.com/) board, plus a public demo on GitHub Pages.
+MIT **React package** (`unsys-canvas` on npm, currently 0.2.2) for thinking on an [Excalidraw](https://docs.excalidraw.com/) board, plus a public demo on GitHub Pages.
 
 The package draws the board, holds the scene, shows the sidebar, and **defines every command** (prompts, parse, placement). It emits raw, detailed board changes. Every host supplies a thin model runner through **`runModel`** (or the older **`onAsk`**); there is no default LLM. Theming is a `style` prop only (CSS variables `--unsys-canvas-sidebar-*`). The package knows nothing about Uncertain Systems sessions, proof of work, the uncertainty model, or the embeddings service. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the host boundary and migration notes.
 
@@ -41,7 +41,7 @@ Server-safe scene helpers, prompt builders, and the event collector live at `uns
 | `invite` | | Show the Invite control (copies a live-board URL). Hide it when the host renders its own share UI. |
 | `inviteHint` | | Tooltip on a disabled Invite control when no adapter is configured. |
 
-Built-in commands: **Simplify**, **Subdivide**, **Concepts**, **Do/run**, **Refactor**, **Pretty**. `/` (with a selection), right-click, or the `/` control next to the selection opens the command picker. Pointer gestures: `?` Simplify, line Concepts, two lines Subdivide, loop Do/run, zigzag Refactor, check Pretty.
+Built-in commands: **Simplify**, **Subdivide**, **Concepts**, **Do/run**, **Refactor**, **Pretty**. Right-click a selection to run any command (built-ins and host `commands`) from the **Commands** section at the top of Excalidraw's own context menu; the selection is kept. Option/Alt + letter shortcuts and the command rail still work. Pointer gestures: `?` Simplify, line Concepts, two lines Subdivide, loop Do/run, zigzag Refactor, check Pretty.
 
 ### Scene format
 
