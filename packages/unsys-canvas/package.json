@@ -1,6 +1,6 @@
 {
   "name": "unsys-canvas",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "license": "MIT",
   "description": "MIT React package for thinking on an Excalidraw board with a host-supplied LLM.",
   "repository": {
