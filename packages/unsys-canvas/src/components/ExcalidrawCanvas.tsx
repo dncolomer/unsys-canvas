@@ -87,6 +87,7 @@ import { useWorkCanvasLatex } from "@/components/excalidraw-canvas/use-work-canv
 import { useWorkCanvasFragments } from "@/components/excalidraw-canvas/use-work-canvas-fragments";
 import { useWorkCanvasBookmarks } from "@/components/excalidraw-canvas/use-work-canvas-bookmarks";
 import { useWorkCanvasConnect } from "@/components/excalidraw-canvas/use-work-canvas-connect";
+import { WorkCanvasBookmarkButton } from "@/components/excalidraw-canvas/work-canvas-bookmark-button";
 import { WorkCanvasMinimapChrome } from "@/components/excalidraw-canvas/work-canvas-minimap-chrome";
 import type { UnsysCanvasPaletteActions } from "@/components/excalidraw-canvas/work-canvas-command-palette";
 import { WorkCanvasLatexLayer } from "@/components/excalidraw-canvas/work-canvas-latex-layer";
@@ -742,6 +743,7 @@ export function ExcalidrawCanvas({
   });
   bookmarksListRef.current = bookmarks.bookmarks;
   const [minimapEnabled, setMinimapEnabled] = useState(false);
+  const [bookmarkPopoverOpen, setBookmarkPopoverOpen] = useState(false);
   const toggleMinimap = useCallback(() => {
     const api = excalidrawAPIRef.current;
     const next = !minimapEnabled;
@@ -1331,7 +1333,20 @@ export function ExcalidrawCanvas({
           bookmarks={bookmarks.bookmarks}
           onJump={(slot) => bookmarks.jumpSlot(slot)}
           onSave={(slot) => bookmarks.saveSlot(slot as 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9)}
+          hideList={bookmarkPopoverOpen}
         />
+        {!viewModeEnabled ? (
+          <WorkCanvasBookmarkButton
+            bookmarks={bookmarks.bookmarks}
+            canGoBack={Boolean(bookmarks.bookmarksState.lastView)}
+            onSaveNext={(name) => bookmarks.saveNext(name)}
+            onJump={(slot) => bookmarks.jumpSlot(slot)}
+            onRename={(slot, name) => bookmarks.renameSlot(slot, name)}
+            onDelete={(slot) => bookmarks.deleteSlot(slot)}
+            onBack={() => bookmarks.jumpBack()}
+            onOpenChange={setBookmarkPopoverOpen}
+          />
+        ) : null}
         <WorkCanvasLatexLayer
           items={latexItems}
           hostByIdRef={latexHostByIdRef}

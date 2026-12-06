@@ -181,6 +181,37 @@ export function saveUnsysCanvasBookmark(
   return { state: { ...state, items }, bookmark };
 }
 
+/** Lowest unused slot 1-9, or null when all nine are taken. */
+export function nextFreeUnsysCanvasBookmarkSlot(
+  state: UnsysCanvasBookmarksState,
+): UnsysCanvasBookmarkSlot | null {
+  const taken = new Set(state.items.map((row) => row.slot));
+  return UNSYS_CANVAS_BOOKMARK_SLOTS.find((n) => !taken.has(n)) ?? null;
+}
+
+export function renameUnsysCanvasBookmark(
+  state: UnsysCanvasBookmarksState,
+  slot: number,
+  name: string,
+): UnsysCanvasBookmarksState {
+  const next = String(name || "").trim();
+  return {
+    ...state,
+    items: state.items.map((row) => (row.slot === slot ? { ...row, name: next || String(row.slot) } : row)),
+  };
+}
+
+export function deleteUnsysCanvasBookmark(
+  state: UnsysCanvasBookmarksState,
+  slot: number,
+): UnsysCanvasBookmarksState {
+  return { ...state, items: state.items.filter((row) => row.slot !== slot) };
+}
+
+export function unsysCanvasBookmarkShortcutLabels(slot: number): { jump: string; save: string } {
+  return { jump: `Alt+${slot}`, save: `Alt+Shift+${slot}` };
+}
+
 export function unsysCanvasBookmarkBySlot(
   state: UnsysCanvasBookmarksState,
   slot: number,

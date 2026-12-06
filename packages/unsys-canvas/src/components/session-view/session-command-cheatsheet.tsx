@@ -19,6 +19,11 @@ import {
   UNSYS_CANVAS_POINTER_SHORTCUT,
   UNSYS_CANVAS_POINTER_TOOLTIP,
 } from "@/lib/work-canvas/work-canvas-laser-gestures";
+import {
+  UNSYS_CANVAS_EXCALIDRAW_SHORTCUTS_NOTE,
+  UNSYS_CANVAS_SHORTCUT_TABLE,
+} from "@/lib/work-canvas/work-canvas-shortcuts";
+import { useEffect } from "react";
 import { useExtraCommands } from "@/components/extra-commands-context";
 import type { SessionGuideId } from "@/lib/session-instructions";
 
@@ -32,6 +37,14 @@ export function CanvasCommandCheatsheet({
   onClose: () => void;
 }) {
   const extras = useExtraCommands();
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") onClose();
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [open, onClose]);
   if (!open) return null;
   const commands = unsysCanvasCommandsFor(guide, extras);
   return (
@@ -229,11 +242,36 @@ export function CanvasCommandCheatsheet({
                 </span>
               </div>
               <p className="mt-1 font-mono text-[11px] leading-snug text-white/70">
-                Alt+Shift+1–9 saves this view (scroll, zoom, and a selected mark if there is one). Alt+1–9 jumps there. Alt+0 returns to where you were before the last jump. Plain number keys keep switching tools. They save with the board.
+                Alt+Shift+1–9 saves this view (scroll, zoom, and a selected mark if there is one). Alt+1–9 jumps there. Alt+0 returns to where you were before the last jump. Plain number keys keep switching tools. Or use the Bookmarks button next to Map: save to the next free slot, jump, rename, delete and go back. They save with the board.
               </p>
             </div>
           </li>
         </ul>
+        <h3 className="mb-2 mt-4 font-mono text-[11px] font-semibold uppercase tracking-[0.16em] text-white/80">
+          All shortcuts
+        </h3>
+        <table data-unsys-canvas-command-cheatsheet-shortcuts className="w-full border-collapse font-mono text-[11px]">
+          <tbody>
+            {UNSYS_CANVAS_SHORTCUT_TABLE.map((row) => (
+              <tr
+                key={row.id}
+                data-unsys-canvas-command-cheatsheet-shortcut={row.id}
+                className="border border-white/20 align-top"
+              >
+                <th scope="row" className="w-2/5 px-2 py-1.5 text-left font-semibold text-white">
+                  <kbd>{row.keys}</kbd>
+                </th>
+                <td className="px-2 py-1.5 leading-snug text-white/70">{row.action}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <p
+          data-unsys-canvas-command-cheatsheet-excalidraw
+          className="mt-3 font-mono text-[11px] leading-snug text-white/60"
+        >
+          {UNSYS_CANVAS_EXCALIDRAW_SHORTCUTS_NOTE}
+        </p>
       </div>
     </div>
   );

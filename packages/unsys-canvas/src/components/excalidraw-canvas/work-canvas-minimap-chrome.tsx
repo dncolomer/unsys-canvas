@@ -17,6 +17,7 @@ export function WorkCanvasMinimapChrome({
   bookmarks,
   onJump,
   onSave,
+  hideList = false,
 }: {
   hostRef: MutableRefObject<HTMLDivElement | null>;
   apiRef: MutableRefObject<LiveExcalidrawAPI | null>;
@@ -25,6 +26,8 @@ export function WorkCanvasMinimapChrome({
   bookmarks: readonly UnsysCanvasBookmark[];
   onJump: (slot: number) => void;
   onSave: (slot: number) => void;
+  /** Hide the chip list while the bookmark popover is open so they do not overlap. */
+  hideList?: boolean;
 }) {
   const [pins, setPins] = useState<{ slot: number; name: string; left: number; top: number }[]>([]);
 
@@ -94,7 +97,7 @@ export function WorkCanvasMinimapChrome({
       >
         Map
       </button>
-      {enabled && bookmarks.length ? (
+      {enabled && bookmarks.length && !hideList ? (
         <div
           data-unsys-canvas-minimap-bookmarks
           className="pointer-events-none absolute bottom-14 left-56 z-30 flex max-w-[12rem] flex-col items-start gap-1"

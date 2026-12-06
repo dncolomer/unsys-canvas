@@ -2,7 +2,10 @@
 
 import { useCallback, useEffect, useRef, useState, type MutableRefObject } from "react";
 import {
+  deleteUnsysCanvasBookmark,
   emptyUnsysCanvasBookmarksState,
+  nextFreeUnsysCanvasBookmarkSlot,
+  renameUnsysCanvasBookmark,
   jumpBackUnsysCanvasBookmark,
   jumpUnsysCanvasBookmark,
   readUnsysCanvasBookmarks,
@@ -198,11 +201,31 @@ export function useWorkCanvasBookmarks(input: {
   }, [apiRef, applyView, canvasEventCollectorRef, disabled, emitCanvasEvents, persist],
   );
 
-  const saveNext = useCallback(() => {
-    const taken = new Set(stateRef.current.items.map((row) => row.slot));
-    const slot = ([1, 2, 3, 4, 5, 6, 7, 8, 9] as UnsysCanvasBookmarkSlot[]).find((n) => !taken.has(n)) ?? 1;
-    return saveSlot(slot);
-  }, [saveSlot]);
+  /** Save the current view in the lowest free slot; null when all nine are used. */
+  const saveNext = useCallback(
+    (name?: string | null) => {
+      const slot = nextFreeUnsysCanvasBookmarkSlot(stateRef.current);
+      if (!slot) return null;
+      return saveSlot(slot, name);
+    },
+    [saveSlot],
+  );
+
+  const renameSlot = useCallback(
+    (slot: number, name: string) => {
+      if (disabled) return;
+      persist(renameUnsysCanvasBookmark(stateRef.current, slot, name));
+    },
+    [disabled, persist],
+  );
+
+  const deleteSlot = useCallback(
+    (slot: number) => {
+      if (disabled) return;
+      persist(deleteUnsysCanvasBookmark(stateRef.current, slot));
+    },
+    [disabled, persist],
+  );
 
   useEffect(() => {
     if (disabled) return;
@@ -254,6 +277,8 @@ export function useWorkCanvasBookmarks(input: {
     bookmarksState: state,
     saveSlot,
     saveNext,
+    renameSlot,
+    deleteSlot,
     jumpSlot,
     jumpBack,
     syncFromScene,
