@@ -141,29 +141,29 @@ describe("unsys-canvas saved boards", () => {
     expect(result).toEqual({ ok: false, reason: "quota" });
   });
 
-  it("wires Save board on the canvas and reads saved boards in the directory", () => {
+  it("wires the autosave board chip on the canvas and reads saved boards in the directory", () => {
     const app = readRepo("components/unsys-canvas-app.tsx");
-    expect(app).toContain("UnsysCanvasSaveBoard");
-    expect(app).toContain("UnsysCanvasBoardsMenu");
+    expect(app).toContain("UnsysCanvasBoardMenu");
     expect(app).toContain("flushHash");
     expect(app).toContain("encodeUnsysCanvasHash");
     expect(app).toContain("replaceUnsysCanvasLocationHash");
     expect(app).not.toContain("data-unsys-canvas-copy-link");
-    const save = readRepo("components/unsys-canvas-save-board.tsx");
-    expect(save).toContain("data-unsys-canvas-save-board");
-    expect(save).toContain("saveUnsysCanvasBoard");
-    expect(save).toContain("fixed bottom-2");
-    expect(save).not.toContain("flex-col-reverse");
+    const menu = readRepo("components/unsys-canvas-board-menu.tsx");
+    // No Save button: the open board is saved by useUnsysCanvasAutosave.
+    expect(menu).not.toContain("data-unsys-canvas-save-board");
+    expect(app).toContain("useUnsysCanvasAutosave");
+    expect(readRepo("lib/use-unsys-canvas-autosave.ts")).toContain("autosaveUnsysCanvasBoard");
+    // Cmd/Ctrl+K stays free for the search box and Excalidraw's Add link.
+    expect(app).not.toMatch(/key\.toLowerCase\(\) === "k"/);
     const directory = readRepo("components/unsys-canvas-directory.tsx");
     expect(directory).toContain("listUnsysCanvasDirectoryBoards");
     expect(directory).toContain("data-unsys-canvas-board-origin");
     expect(directory).toContain("data-unsys-canvas-delete-board");
     expect(directory).toContain("confirmDeleteUnsysCanvasBoard");
-    const menu = readRepo("components/unsys-canvas-boards-menu.tsx");
     expect(menu).toContain("data-unsys-canvas-boards-menu");
     expect(menu).toContain("data-unsys-canvas-delete-board");
     expect(menu).toContain("confirmDeleteUnsysCanvasBoard");
-    expect(menu).toContain("hrefAfterDeletingOpenBoard");
+    expect(readRepo("lib/use-unsys-canvas-autosave.ts")).toContain("hrefAfterDeletingOpenBoard");
     expect(menu).toContain("data-unsys-canvas-boards-link");
   });
 

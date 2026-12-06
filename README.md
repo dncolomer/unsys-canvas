@@ -7,6 +7,7 @@ The package draws the board, holds the scene, shows the sidebar, and **defines e
 - Package: [`packages/unsys-canvas`](packages/unsys-canvas)
 - Demo: [`apps/demo`](apps/demo)
 - Live demo: [https://dncolomer.github.io/unsys-canvas/](https://dncolomer.github.io/unsys-canvas/)
+- Demo board menu: a floating board chip and Invite at the top right of the board. The chip shows the board name; there is no Save button, because the open board is saved on this device 1.5 s after your last edit (a quiet "Saved" hint confirms it). The chip opens rename, duplicate, new board, and the saved-boards list. The sidebar's minimize control is a small icon at its top.
 
 ## Install
 
@@ -35,11 +36,12 @@ Server-safe scene helpers, prompt builders, and the event collector live at `uns
 | `scene` / `initialScene` | | Load a versioned scene (`v: 1` in the hash payload). |
 | `onEvent` / `onCanvasEvents` | | Verbose raw event feed (batched high-frequency updates, nothing dropped). |
 | `style` | | Sidebar tokens, optional `backgroundImage`, board settings. Missing fields use defaults. The package does not fetch styles. |
-| `slots` | | Replace the rail (`slots.rail`, or `null` to hide it) or fill `topic`, `commands`, `footer`, `actions`. Collapsing is the host’s choice (`railCollapsed` / `onRailCollapsedChange`). |
+| `slots` | | Replace the rail (`slots.rail`, or `null` to hide it) or fill `topic`, `commands`, `footer`, `actions`. Collapsing is the host’s choice (`railCollapsed` / `onRailCollapsedChange`); the default rail shows it as one small icon at the top (`CanvasRailToggle`, also exported for custom rails). |
 | `commands` | | Extra command catalog entries merged with the built-in set. |
 | `collaboration` | | Byte-pipe adapter (`open` / `send` / `close`). The package encrypts scene and pointer updates with the room key in the URL fragment (`#uc1.<room>.<key>`) and reconciles remote elements by `version` / `versionNonce`. |
 | `invite` | | Show the Invite control (copies a live-board URL). Hide it when the host renders its own share UI. |
 | `inviteHint` | | Tooltip on a disabled Invite control when no adapter is configured. |
+| `topRight` | | `(context) => ReactNode`. A host menu pinned to the board's top-right corner. It replaces the built-in Invite button and gets `{ invite, canInvite, inviteHint }`, so the host can put Invite, Boards, a board title or anything else there. Use `<CanvasInviteButton floating={false} …/>` to keep the stock Invite look. It renders even when `invite` is false. |
 
 Built-in commands: **Simplify**, **Subdivide**, **Concepts**, **Do/run**, **Refactor**, **Pretty**. Right-click a selection to run any command (built-ins and host `commands`) from the **Commands** section at the top of Excalidraw's own context menu; the selection is kept. Option/Alt + letter shortcuts and the command rail still work. Pointer gestures: `?` Simplify, line Concepts, two lines Subdivide, loop Do/run, zigzag Refactor, check Pretty.
 

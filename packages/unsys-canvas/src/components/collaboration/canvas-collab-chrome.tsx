@@ -13,14 +13,33 @@ export function CanvasCollabToast({ message }: { message: string | null }) {
   );
 }
 
+/** Position of the default Invite button: pinned to the board's top-right corner. */
+export const CANVAS_INVITE_FLOATING_CLASS = "absolute right-3 top-3 z-30";
+
+/** What the host receives to build its own top-right menu around Invite. */
+export type UnsysCanvasTopRightContext = {
+  /** Copies a live-board link, asking for a display name the first time. */
+  invite: () => void;
+  /** False when no collaboration adapter is configured. */
+  canInvite: boolean;
+  /** The `inviteHint` prop, for a disabled Invite control. */
+  inviteHint: string | null;
+};
+
 export function CanvasInviteButton({
   disabled,
   hint,
   onClick,
+  floating = true,
+  className,
 }: {
   disabled?: boolean;
   hint?: string | null;
   onClick: () => void;
+  /** Pin to the board's top-right corner. Pass `false` when a host menu places it. */
+  floating?: boolean;
+  /** Extra classes, for example to restyle the button inside a host menu. */
+  className?: string;
 }) {
   return (
     <button
@@ -30,7 +49,7 @@ export function CanvasInviteButton({
       title={disabled ? hint || "Invite needs a collaboration relay." : "Copy a live board link"}
       disabled={disabled}
       onClick={onClick}
-      className="absolute right-3 top-3 z-30 border border-white/45 bg-black px-2.5 py-1.5 font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.35)] hover:border-white hover:bg-neutral-950 disabled:cursor-not-allowed disabled:border-neutral-800 disabled:text-neutral-500"
+      className={`${floating ? `${CANVAS_INVITE_FLOATING_CLASS} ` : ""}border border-white/45 bg-black px-2.5 py-1.5 font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.35)] hover:border-white hover:bg-neutral-950 disabled:cursor-not-allowed disabled:border-neutral-800 disabled:text-neutral-500${className ? ` ${className}` : ""}`}
     >
       Invite
     </button>

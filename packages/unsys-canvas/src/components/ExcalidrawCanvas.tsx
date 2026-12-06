@@ -5,6 +5,7 @@ import {
   useCallback,
   useState,
   useEffect,
+  type ReactNode,
 } from "react";
 import { useI18n } from "@/lib/i18n";
 import type { MarkMode } from "@/lib/session-marks";
@@ -95,6 +96,8 @@ import {
   CanvasCollabNamePrompt,
   CanvasCollabToast,
   CanvasInviteButton,
+  CANVAS_INVITE_FLOATING_CLASS,
+  type UnsysCanvasTopRightContext,
 } from "@/components/collaboration/canvas-collab-chrome";
 import { unsysCanvasEditingElementIds } from "@/lib/collaboration/collab-reconcile";
 import type { UnsysCanvasCollaborationAdapter } from "@/lib/collaboration/collab-types";
@@ -192,6 +195,13 @@ export interface ExcalidrawCanvasProps {
   invite?: boolean;
   /** Shown on a disabled Invite control when no adapter is configured. */
   inviteHint?: string | null;
+  /**
+   * Host menu pinned to the board's top-right corner. When given it replaces the
+   * built-in Invite button, and the host places Invite itself (see
+   * `CanvasInviteButton` with `floating={false}`). It renders even when `invite`
+   * is false, so a host can show Boards or Save without a share control.
+   */
+  topRight?: (context: UnsysCanvasTopRightContext) => ReactNode;
 }
 
 /**
@@ -235,6 +245,7 @@ export function ExcalidrawCanvas({
   collaboration = null,
   invite = false,
   inviteHint = null,
+  topRight,
 }: ExcalidrawCanvasProps) {
   assertCanvasModel({ onAsk, runModel });
   const { t } = useI18n();
@@ -1194,7 +1205,11 @@ export function ExcalidrawCanvas({
             />
           </UnsysExcalidrawErrorBoundary>
         )}
-        {invite ? (
+        {topRight ? (
+          <div data-unsys-canvas-top-right className={CANVAS_INVITE_FLOATING_CLASS}>
+            {topRight({ invite: inviteToRoom, canInvite, inviteHint })}
+          </div>
+        ) : invite ? (
           <CanvasInviteButton
             disabled={!canInvite}
             hint={inviteHint}
