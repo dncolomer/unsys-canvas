@@ -18,6 +18,7 @@ import {
   UNSYS_CANVAS_POINTER_SHORTCUT,
   UNSYS_CANVAS_POINTER_TOOLTIP,
 } from "@/lib/work-canvas/work-canvas-laser-gestures";
+import { UNSYS_CANVAS_FRAGMENT_HINTS } from "@/lib/work-canvas/work-canvas-fragments";
 import { useExtraCommands } from "@/components/extra-commands-context";
 import type { SessionGuideId } from "@/lib/session-instructions";
 
@@ -152,6 +153,28 @@ export function CanvasCommandCheatsheet({
                 <div className="flex items-baseline justify-between gap-2">
                   <span className="font-mono text-[12px] font-semibold">{row.label}</span>
                   <span className="shrink-0 font-mono text-[10px] text-white/55">{row.gesture}</span>
+                </div>
+                <p className="mt-1 font-mono text-[11px] leading-snug text-white/70">{row.hint}</p>
+              </div>
+            </li>
+          ))}
+        </ul>
+        <h3 className="mb-2 mt-4 font-mono text-[11px] font-semibold uppercase tracking-[0.16em] text-white/80">
+          Pieces
+        </h3>
+        <ul className="flex flex-col gap-2">
+          {UNSYS_CANVAS_FRAGMENT_HINTS.map((row) => (
+            <li
+              key={row.id}
+              data-unsys-canvas-command-cheatsheet-fragment={row.id}
+              className="flex items-start gap-2 border border-white/20 px-2 py-2"
+            >
+              <div className="min-w-0 flex-1">
+                <div className="flex items-baseline justify-between gap-2">
+                  <span className="font-mono text-[12px] font-semibold">{row.label}</span>
+                  <span className="shrink-0 font-mono text-[10px] text-white/55">
+                    <kbd>{row.keys}</kbd>
+                  </span>
                 </div>
                 <p className="mt-1 font-mono text-[11px] leading-snug text-white/70">{row.hint}</p>
               </div>

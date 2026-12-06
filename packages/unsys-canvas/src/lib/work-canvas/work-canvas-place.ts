@@ -49,6 +49,7 @@ import {
   unsysCanvasReplyIsCanvasJson,
   parseUnsysCanvasCanvasTurn,
 } from "@/lib/work-canvas/work-canvas-xai-parse";
+import { unsysCanvasReplyPieces } from "@/lib/work-canvas/work-canvas-fragments";
 
 /** Rectangle host for an XAI/harness caption, or the caption itself when unbound. */
 export function unsysCanvasHostForCaption(
@@ -88,9 +89,12 @@ export function unsysCanvasXaiNoteElements(input: {
   width?: number | null;
   label?: string | null;
   customData?: Record<string, unknown> | null;
+  /** Long replies become one piece per paragraph / list item / math line. */
+  split?: boolean;
 }): { elements: UnsysCanvasElement[]; width: number; height: number } {
   const text = String(input.text || "").trim();
   if (!text) return { elements: [], width: 0, height: 0 };
+  const pieces = input.split ? unsysCanvasReplyPieces(text) : [];
   const customData = {
     [UNSYS_CANVAS_NOTE_CUSTOM_DATA_KEY]: true,
     ...(input.customData ?? {}),
@@ -103,6 +107,7 @@ export function unsysCanvasXaiNoteElements(input: {
     textWidth: unsysCanvasXaiTextWidth(input.width) ?? UNSYS_CANVAS_TEXT_BOX_WIDTH,
     textCustomData: customData,
     bodyCustomData: customData,
+    pieces: pieces.length >= 2 ? pieces : null,
   });
 }
 
@@ -261,6 +266,7 @@ export function placeTurn(
         width: payload.textWidth,
         label: noteLabel,
         customData,
+        split: true,
       });
       out.push(...notes.elements);
       extraY = origin.y + notes.height + 16;
@@ -278,6 +284,7 @@ export function placeTurn(
           width: item.width,
           label: noteLabel,
           customData: itemData,
+          split: true,
         });
         out.push(...notes.elements);
         extraY = y + notes.height + 16;

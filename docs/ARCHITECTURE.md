@@ -109,6 +109,20 @@ Server-safe entry: `unsys-canvas/core` (no React).
 
 Map `id` into the host catalog. Do not parse prompts on the host.
 
+`fragment:extract` fires when part of a reply becomes its own element:
+
+```ts
+{
+  sourceElementId: string,   // piece, text element, or LaTeX text it came from
+  newElementId: string,      // the new element (a piece copy, or the fragment text)
+  kind: "text" | "latex",
+  length: number,            // characters of source text carried over
+  via: "drag" | "term" | "piece-copy"
+}
+```
+
+It is a raw board event, not a command. Hosts whose catalog does not know it should drop it rather than forward it as a command record.
+
 ## Migrating a host that mirrored package files
 
 Delete the host copies of:
@@ -132,10 +146,20 @@ Replace host `onAsk` that called `buildUnsysCanvasCommandUserMessage` with `runM
 
 Keep broadcasting scene + existing events. Do not fork command prompts. `command:run` / `command:complete` are the stable command records; collab should not re-run the model on every peer.
 
-`unsys-canvas` **0.2.3**.
+`unsys-canvas` **0.3.0**.
 
 ## Right-click commands
 
 Commands appear in a **Commands** section at the top of Excalidraw's own context menu when something is selected (the registry via `unsysCanvasCommandsFor`, so host `commands` are included, each row with its shortcut). Choosing one closes the menu and runs it on the selection captured when the menu opened. A native `hr.context-menu-item-separator` with extra vertical spacing sits between that section and Excalidraw's own items, visible in light and dark themes.
 
 Excalidraw 0.18.0-c0a0ca3 has no supported way to add context-menu items (the list is hard-coded, and custom action labels go through its translation table and render empty). So `work-canvas-context-menu.ts` watches the board host for Excalidraw's rendered `ul.context-menu` and inserts rows that reuse its own classes. This depends on those class names and on the `selectAll` test id marking the canvas menu. If a future Excalidraw renames them, the section does not appear and shortcuts and the rail keep working. `tests/context-menu.test.ts` checks the pinned build for each of these names, so an Excalidraw bump fails loudly. The old slash picker was removed.
+
+## Pieces and fragments
+
+All model replies placed through `placeTurn` (Ask, Do/run and every command that writes a note) go through `unsysCanvasXaiNoteElements({ split: true })`. `unsysCanvasReplyPieces` splits a reply of 140+ characters into paragraphs, list items, `$$…$$` / `\[…\]` blocks, and the lines of math-only paragraphs (never inside a display block; at most 16 pieces, the tail merged). Two or more pieces render as one card: the header, then a stack of body rectangles with bound text, all sharing the card's group id so overlap separation and the rest of the note helpers treat it as one unit. Each piece's rectangle and text carry `customData.unsysCanvasPiece = { source, index, count, origin }`. Bodies whose text has math stay unfilled so the KaTeX overlay (painted under Excalidraw's canvases) shows, and display-math pieces get extra height. Short replies, Pretty and fan-out notes keep the single-body card.
+
+Excalidraw keeps an Alt-drag copy inside the group being edited. After each user change with no pointer held, `unsysCanvasDetachCopiedPieces` finds piece copies (`origin` differs from the element id), removes the groups they share with their original, re-keys `origin`, records `copiedFrom`, and emits `fragment:extract` (`via: "piece-copy"`). Copying a whole reply gives it new group ids and emits nothing.
+
+Drag-out (`use-work-canvas-fragments.ts`): a capture `dragstart` on the editor textarea writes `application/x-unsys-canvas-fragment` (source id + highlighted text) and forces `effectAllowed = "copy"`, so the browser never removes the text from the source. Capture `dragover` / `drop` on the board host handle only that type, so Excalidraw's own file, image and library drops are untouched. The drop point is converted with `unsysCanvasClientToScene` (same math as Excalidraw: `(client - offset) / zoom - scroll`), and `buildUnsysCanvasFragment` creates the text plus a dashed, 40% opacity arrow from the source's edge (`customData.unsysCanvasFragmentLink`). Dropping back inside the editor stays normal text editing.
+
+LaTeX terms: hit-testing KaTeX's DOM per term is not reliable (the overlay sits under the canvases and is pointer-transparent), so term pull-out is a right-click **Pull out term** section instead of hover outlines. `unsysCanvasLatexTopLevelTerms` tokenises the TeX and splits at depth 0 (outside braces, brackets and `\left…\right`) on relations, then on binary `+` / `−` / `\pm` (subtraction keeps its sign). `unsysCanvasLatexTermsForText` lists those terms per math span, plus whole spans when the text also has prose. The term is placed beside the source with `unsysCanvasEmptyNearbyOrigin` and wrapped in its original delimiters so it renders.

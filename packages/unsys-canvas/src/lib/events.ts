@@ -22,6 +22,7 @@ export const UNSYS_CANVAS_EVENT_TYPES = [
   "dictate:text",
   "laser:gesture",
   "latex:render",
+  "fragment:extract",
   "undo",
   "redo",
 ] as const;
@@ -335,6 +336,11 @@ export class UnsysCanvasEventCollector {
 
   latex(meta?: unknown): UnsysCanvasEvent[] {
     return [this.push("latex:render", asRecord(meta))];
+  }
+
+  /** A piece copied out of a reply, or text / a LaTeX term pulled out of an element. */
+  fragment(meta?: unknown): UnsysCanvasEvent[] {
+    return [this.push("fragment:extract", asRecord(meta))];
   }
 
   history(kind: "undo" | "redo", meta?: unknown): UnsysCanvasEvent[] {

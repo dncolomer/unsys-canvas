@@ -1,6 +1,6 @@
 # Unsys Canvas
 
-MIT **React package** (`unsys-canvas` on npm, currently 0.2.3) for thinking on an [Excalidraw](https://docs.excalidraw.com/) board, plus a public demo on GitHub Pages.
+MIT **React package** (`unsys-canvas` on npm, currently 0.3.0) for thinking on an [Excalidraw](https://docs.excalidraw.com/) board, plus a public demo on GitHub Pages.
 
 The package draws the board, holds the scene, shows the sidebar, and **defines every command** (prompts, parse, placement). It emits raw, detailed board changes. Every host supplies a thin model runner through **`runModel`** (or the older **`onAsk`**); there is no default LLM. Theming is a `style` prop only (CSS variables `--unsys-canvas-sidebar-*`). The package knows nothing about Uncertain Systems sessions, proof of work, the uncertainty model, or the embeddings service. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the host boundary and migration notes.
 
@@ -43,6 +43,8 @@ Server-safe scene helpers, prompt builders, and the event collector live at `uns
 
 Built-in commands: **Simplify**, **Subdivide**, **Concepts**, **Do/run**, **Refactor**, **Pretty**. Right-click a selection to run any command (built-ins and host `commands`) from the **Commands** section at the top of Excalidraw's own context menu; the selection is kept. Option/Alt + letter shortcuts and the command rail still work. Pointer gestures: `?` Simplify, line Concepts, two lines Subdivide, loop Do/run, zigzag Refactor, check Pretty.
 
+**Pieces and fragments.** Long command replies are placed in pieces: one element per paragraph, list item, or display-math line, all in the reply's group. A click selects the whole reply; double-click into it (or Ctrl/Cmd-click) picks one piece, and Alt-drag copies it out of the reply. Each piece keeps its source text, LaTeX included, in `customData.unsysCanvasPiece`, so a copy renders and edits like the original. To take part of a piece, double-click to edit the text, highlight the part you want and drag it onto the board: it becomes its own text element at the drop point with a faint dashed link back to the source, and the source is not changed. For rendered LaTeX, right-click the piece and choose a term under **Pull out term** (sides of `=`, `<`, `\le`… and top-level `+`/`−` terms); it is placed next to the source as its own rendered piece.
+
 ### Scene format
 
 JSON `{ elements, appState, files }` plus hash encoding `#tc1…` (gzip + base64url, payload `{ v: 1, elements, appState, files }`). Older Think Canvas hash links keep working.
@@ -51,7 +53,9 @@ JSON `{ elements, appState, files }` plus hash encoding `#tc1…` (gzip + base64
 
 Monotonic `seq`, `ts` (epoch ms), `type`, and `payload`:
 
-`element:added`, `element:updated`, `element:deleted`, `element:moved`, `element:resized`, `text:edited`, `selection:changed`, `tool:changed`, `viewport:changed`, `command:run`, `command:complete`, `prompt:submit`, `dictate:start`, `dictate:stop`, `dictate:text`, `laser:gesture`, `latex:render`, `undo`, `redo`.
+`element:added`, `element:updated`, `element:deleted`, `element:moved`, `element:resized`, `text:edited`, `selection:changed`, `tool:changed`, `viewport:changed`, `command:run`, `command:complete`, `prompt:submit`, `dictate:start`, `dictate:stop`, `dictate:text`, `laser:gesture`, `latex:render`, `fragment:extract`, `undo`, `redo`.
+
+`fragment:extract` payload: `{ sourceElementId, newElementId, kind: "text" | "latex", length, via: "drag" | "term" | "piece-copy" }`.
 
 Raw only: no proof-of-work or uncertainty-model meaning.
 
