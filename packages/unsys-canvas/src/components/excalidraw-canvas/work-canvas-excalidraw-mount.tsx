@@ -5,10 +5,52 @@ import "@excalidraw/excalidraw/index.css";
 import { commitOpenExcalidrawTextEditor } from "@/lib/excalidraw-text-editor";
 import type { UnsysCanvasElement, UnsysCanvasFiles, UnsysCanvasScene } from "@/lib/work-canvas/work-canvas";
 import type { LiveExcalidrawAPI, LiveExcalidrawAppState } from "@/components/excalidraw-canvas/excalidraw-api";
+import type { UnsysCanvasPaletteActions } from "@/components/excalidraw-canvas/work-canvas-command-palette";
+import type { UnsysCanvasBookmark } from "@/lib/work-canvas/work-canvas-bookmarks";
+import type { UnsysCanvasHostCommand } from "@/lib/work-canvas/work-canvas-commands";
 
-const Excalidraw = lazy(async () => ({
-  default: (await import("@excalidraw/excalidraw")).Excalidraw,
-}));
+const ExcalidrawBoard = lazy(async () => {
+  const mod = await import("@excalidraw/excalidraw");
+  const { UnsysCommandPalette } = await import("@/components/excalidraw-canvas/work-canvas-command-palette");
+  const host = {
+    CommandPalette: mod.CommandPalette as never,
+    useExcalidrawAPI: mod.useExcalidrawAPI as never,
+    useExcalidrawStateValue: mod.useExcalidrawStateValue as never,
+  };
+  function Board(props: {
+    bindApi: (api: unknown) => void;
+    bindChange: (elements: readonly unknown[], appState: unknown, files: unknown) => void;
+    bindPointerUpdate?: (payload: UnsysExcalidrawPointerUpdate) => void;
+    pointerEnabled: boolean;
+    initialData: UnsysCanvasScene & { scrollToContent?: boolean };
+    viewModeEnabled: boolean;
+    isCollaborating: boolean;
+    extrasRef: { current: readonly UnsysCanvasHostCommand[] };
+    bookmarksRef: { current: readonly UnsysCanvasBookmark[] };
+    paletteActionsRef: { current: UnsysCanvasPaletteActions };
+  }) {
+    return (
+      <mod.Excalidraw
+        onExcalidrawAPI={props.bindApi}
+        onChange={props.bindChange}
+        onPointerUpdate={props.pointerEnabled ? props.bindPointerUpdate : undefined}
+        initialData={props.initialData as never}
+        theme="dark"
+        viewModeEnabled={props.viewModeEnabled}
+        isCollaborating={props.isCollaborating}
+        UIOptions={UNSYS_EXCALIDRAW_UI_OPTIONS}
+      >
+        <UnsysCommandPalette
+          extrasRef={props.extrasRef}
+          bookmarksRef={props.bookmarksRef}
+          actionsRef={props.paletteActionsRef}
+          host={host}
+        />
+      </mod.Excalidraw>
+    );
+  }
+  return { default: Board };
+});
 
 const UNSYS_EXCALIDRAW_UI_OPTIONS = {
   canvasActions: {
@@ -44,6 +86,9 @@ function UnsysExcalidrawMount({
   initialData,
   viewModeEnabled = false,
   isCollaborating = false,
+  extrasRef,
+  bookmarksRef,
+  paletteActionsRef,
 }: {
   onApi: (api: LiveExcalidrawAPI | null) => void;
   onChange: UnsysExcalidrawChange;
@@ -51,6 +96,9 @@ function UnsysExcalidrawMount({
   initialData: UnsysCanvasScene & { scrollToContent?: boolean };
   viewModeEnabled?: boolean;
   isCollaborating?: boolean;
+  extrasRef: { current: readonly UnsysCanvasHostCommand[] };
+  bookmarksRef: { current: readonly UnsysCanvasBookmark[] };
+  paletteActionsRef: { current: UnsysCanvasPaletteActions };
 }) {
   const onApiRef = useRef(onApi);
   const onChangeRef = useRef(onChange);
@@ -68,6 +116,9 @@ function UnsysExcalidrawMount({
       viewModeEnabled={viewModeEnabled}
       pointerEnabled={Boolean(onPointerUpdate)}
       isCollaborating={isCollaborating}
+      extrasRef={extrasRef}
+      bookmarksRef={bookmarksRef}
+      paletteActionsRef={paletteActionsRef}
     />
   );
 }
@@ -80,6 +131,9 @@ const UnsysExcalidrawStable = memo(function UnsysExcalidrawStable({
   viewModeEnabled,
   pointerEnabled,
   isCollaborating,
+  extrasRef,
+  bookmarksRef,
+  paletteActionsRef,
 }: {
   onApiRef: { current: (api: LiveExcalidrawAPI | null) => void };
   onChangeRef: { current: UnsysExcalidrawChange };
@@ -88,6 +142,9 @@ const UnsysExcalidrawStable = memo(function UnsysExcalidrawStable({
   viewModeEnabled: boolean;
   pointerEnabled: boolean;
   isCollaborating: boolean;
+  extrasRef: { current: readonly UnsysCanvasHostCommand[] };
+  bookmarksRef: { current: readonly UnsysCanvasBookmark[] };
+  paletteActionsRef: { current: UnsysCanvasPaletteActions };
 }) {
   useLayoutEffect(() => {
     return () => {
@@ -117,15 +174,17 @@ const UnsysExcalidrawStable = memo(function UnsysExcalidrawStable({
   if (!mounted) return null;
   return (
     <Suspense fallback={null}>
-      <Excalidraw
-        onExcalidrawAPI={bindApi}
-        onChange={bindChange}
-        onPointerUpdate={pointerEnabled ? bindPointerUpdate : undefined}
-        initialData={initialData as never}
-        theme="dark"
+      <ExcalidrawBoard
+        bindApi={bindApi}
+        bindChange={bindChange}
+        bindPointerUpdate={pointerEnabled ? bindPointerUpdate : undefined}
+        pointerEnabled={pointerEnabled}
+        initialData={initialData}
         viewModeEnabled={viewModeEnabled}
         isCollaborating={isCollaborating}
-        UIOptions={UNSYS_EXCALIDRAW_UI_OPTIONS}
+        extrasRef={extrasRef}
+        bookmarksRef={bookmarksRef}
+        paletteActionsRef={paletteActionsRef}
       />
     </Suspense>
   );

@@ -140,6 +140,7 @@ export const UNSYS_CANVAS_MODEL_COMMAND_IDS = [
   "suggest-insight",
   "clear-overlaps",
   "declutter",
+  "connect",
 ] as const;
 
 export type UnsysCanvasModelCommandId = (typeof UNSYS_CANVAS_MODEL_COMMAND_IDS)[number];
@@ -303,6 +304,7 @@ const MODEL_KIND_LABEL: Record<string, string> = {
   "suggest-insight": "Suggest insight",
   "clear-overlaps": "Clear overlaps",
   declutter: "Declutter",
+  connect: "Connect",
 };
 
 function hiddenModelDef(id: UnsysCanvasModelCommandId): UnsysCanvasCommandDefinition {

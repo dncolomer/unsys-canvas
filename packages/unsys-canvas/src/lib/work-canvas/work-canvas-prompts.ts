@@ -355,6 +355,22 @@ export function buildUnsysCanvasClearOverlapsUserMessage(input: {
   return unsysCanvasWithDomainPrefix(body, input.workspace);
 }
 
+export function buildUnsysCanvasConnectUserMessage(input: {
+  selectedElements?: readonly UnsysCanvasElement[] | null;
+  workspace?: PromptWorkspaceContextInput | PromptWorkspaceContext | null;
+}): string {
+  const live = (input.selectedElements ?? []).filter((el) => el && !el.isDeleted);
+  const body = [
+    "These two marks were dropped onto each other. How do they relate?",
+    "Write one or two short sentences. Leave both marks in place. Put the relation in \"text\".",
+    "Do not mention commands, arrows, or placement.",
+    "",
+    "The two marks:",
+    unsysCanvasCommandSelectionListing(live),
+  ].join("\n");
+  return unsysCanvasWithDomainPrefix(body, input.workspace);
+}
+
 export function buildUnsysCanvasCommandUserMessage(input: {
   kind?: UnsysCanvasAskKind | "compress" | null;
   prompt?: string | null;
@@ -374,6 +390,7 @@ export function buildUnsysCanvasCommandUserMessage(input: {
   if (kind === "pretty") return buildUnsysCanvasPrettyUserMessage(input);
   if (kind === "concepts") return buildUnsysCanvasConceptsUserMessage(input);
   if (kind === "check") return buildUnsysCanvasCheckUserMessage(input);
+  if (kind === "connect") return buildUnsysCanvasConnectUserMessage(input);
   return buildUnsysCanvasAskUserMessage({
     prompt: String(input.prompt || ""),
     selectedElements: input.selectedElements,

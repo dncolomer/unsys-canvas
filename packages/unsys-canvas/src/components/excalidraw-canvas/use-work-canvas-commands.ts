@@ -8,6 +8,7 @@ import {
 import type { CanvasBranchModel } from "@/lib/session-branch-model";
 import {
   unsysCanvasCommandDraft,
+  UNSYS_CANVAS_ASK_SELECTION_PROMPT,
   unsysCanvasAddedElementIds,
   applyUnsysCanvasCommandErrorNotice,
   formatUnsysCanvasCommandError,
@@ -328,6 +329,26 @@ export function useWorkCanvasCommands(input: {
         const committed = commitLiveDictateRef.current();
         if (committed.length) selected = committed;
       }
+      if (action === "ask") {
+        if (!selected.length) return;
+        emitCanvasEventsRef.current(
+          canvasEventCollectorRef.current.command("ask", {
+            selectedElements: selected,
+            inputs: unsysCanvasCommandEventInputs({
+              commandId: "ask",
+              selectedElements: selected,
+              prompt: UNSYS_CANVAS_ASK_SELECTION_PROMPT,
+            }),
+            outputs: { askKind: "ask" },
+          }),
+        );
+        void runCanvasAsk({
+          prompt: UNSYS_CANVAS_ASK_SELECTION_PROMPT,
+          selectedElements: selected,
+          kind: "ask",
+        });
+        return;
+      }
       if (unsysCanvasCommandNeedsSelection(action) && !selected.length) {
         return;
       }
@@ -446,6 +467,7 @@ export function useWorkCanvasCommands(input: {
       apiRef,
       applyingRemoteRef,
       canvasEventCollectorRef,
+      extraCommandsRef,
       runCanvasAsk,
       selectedCanvasElements,
       sessionBranchRef,

@@ -1,0 +1,225 @@
+/**
+ * Named views (scroll + zoom, optional focus element) stored on the scene
+ * so they save with the board. Slots 1–9; jump-back remembers the last view.
+ */
+import { unsysCanvasZoomValue, type UnsysCanvasViewportAppState } from "@/lib/work-canvas/work-canvas-chrome";
+import { asRecord, type UnsysCanvasAppState, type UnsysCanvasScene } from "@/lib/work-canvas/work-canvas-scene";
+
+export const UNSYS_CANVAS_BOOKMARKS_APP_STATE_KEY = "unsysCanvasBookmarks";
+export const UNSYS_CANVAS_BOOKMARK_SLOTS = [1, 2, 3, 4, 5, 6, 7, 8, 9] as const;
+export type UnsysCanvasBookmarkSlot = (typeof UNSYS_CANVAS_BOOKMARK_SLOTS)[number];
+
+export type UnsysCanvasBookmark = {
+  id: string;
+  slot: UnsysCanvasBookmarkSlot;
+  name: string;
+  scrollX: number;
+  scrollY: number;
+  zoom: number;
+  elementId?: string;
+  frameId?: string;
+};
+
+export type UnsysCanvasBookmarkJumpFrom = {
+  scrollX: number;
+  scrollY: number;
+  zoom: number;
+};
+
+export type UnsysCanvasBookmarksState = {
+  items: UnsysCanvasBookmark[];
+  lastView: UnsysCanvasBookmarkJumpFrom | null;
+};
+
+function finite(value: unknown, fallback = 0): number {
+  const n = Number(value);
+  return Number.isFinite(n) ? n : fallback;
+}
+
+function asSlot(value: unknown): UnsysCanvasBookmarkSlot | null {
+  const n = Number(value);
+  return UNSYS_CANVAS_BOOKMARK_SLOTS.includes(n as UnsysCanvasBookmarkSlot)
+    ? (n as UnsysCanvasBookmarkSlot)
+    : null;
+}
+
+export function emptyUnsysCanvasBookmarksState(): UnsysCanvasBookmarksState {
+  return { items: [], lastView: null };
+}
+
+function parseBookmark(raw: unknown): UnsysCanvasBookmark | null {
+  const rec = asRecord(raw);
+  const slot = asSlot(rec.slot);
+  const id = String(rec.id || "").trim();
+  if (!slot || !id) return null;
+  const name = String(rec.name || "").trim() || String(slot);
+  const bookmark: UnsysCanvasBookmark = {
+    id,
+    slot,
+    name,
+    scrollX: finite(rec.scrollX),
+    scrollY: finite(rec.scrollY),
+    zoom: finite(rec.zoom, 1) || 1,
+  };
+  const elementId = String(rec.elementId || "").trim();
+  const frameId = String(rec.frameId || "").trim();
+  if (elementId) bookmark.elementId = elementId;
+  if (frameId) bookmark.frameId = frameId;
+  return bookmark;
+}
+
+function parseLastView(raw: unknown): UnsysCanvasBookmarkJumpFrom | null {
+  const rec = asRecord(raw);
+  if (!rec || (!("scrollX" in rec) && !("zoom" in rec))) return null;
+  return {
+    scrollX: finite(rec.scrollX),
+    scrollY: finite(rec.scrollY),
+    zoom: finite(rec.zoom, 1) || 1,
+  };
+}
+
+export function readUnsysCanvasBookmarks(
+  appState: UnsysCanvasAppState | null | undefined,
+): UnsysCanvasBookmarksState {
+  const rec = asRecord(asRecord(appState)[UNSYS_CANVAS_BOOKMARKS_APP_STATE_KEY]);
+  const items = Array.isArray(rec.items)
+    ? rec.items.map(parseBookmark).filter((row): row is UnsysCanvasBookmark => Boolean(row))
+    : [];
+  const bySlot = new Map<number, UnsysCanvasBookmark>();
+  for (const item of items) bySlot.set(item.slot, item);
+  return {
+    items: [...bySlot.values()].sort((a, b) => a.slot - b.slot),
+    lastView: parseLastView(rec.lastView),
+  };
+}
+
+export function writeUnsysCanvasBookmarks(
+  appState: UnsysCanvasAppState | null | undefined,
+  state: UnsysCanvasBookmarksState,
+): UnsysCanvasAppState {
+  return {
+    ...asRecord(appState),
+    [UNSYS_CANVAS_BOOKMARKS_APP_STATE_KEY]: {
+      items: state.items,
+      lastView: state.lastView,
+    },
+  };
+}
+
+export function mergeUnsysCanvasBookmarksIntoScene(
+  scene: UnsysCanvasScene,
+  state: UnsysCanvasBookmarksState,
+): UnsysCanvasScene {
+  return {
+    ...scene,
+    appState: writeUnsysCanvasBookmarks(scene.appState, state),
+  };
+}
+
+export function unsysCanvasViewportSnapshot(
+  appState: UnsysCanvasViewportAppState | UnsysCanvasAppState | null | undefined,
+): UnsysCanvasBookmarkJumpFrom {
+  const rec = asRecord(appState);
+  return {
+    scrollX: finite(rec.scrollX),
+    scrollY: finite(rec.scrollY),
+    zoom: unsysCanvasZoomValue(rec),
+  };
+}
+
+export function unsysCanvasViewportSceneRect(
+  appState: UnsysCanvasViewportAppState | UnsysCanvasAppState | null | undefined,
+): { x: number; y: number; width: number; height: number } | null {
+  const rec = asRecord(appState);
+  const width = finite(rec.width);
+  const height = finite(rec.height);
+  const zoom = unsysCanvasZoomValue(rec);
+  if (width <= 0 || height <= 0 || zoom <= 0) return null;
+  const offsetLeft = finite(rec.offsetLeft);
+  const offsetTop = finite(rec.offsetTop);
+  const scrollX = finite(rec.scrollX);
+  const scrollY = finite(rec.scrollY);
+  return {
+    x: (0 - offsetLeft) / zoom - scrollX,
+    y: (0 - offsetTop) / zoom - scrollY,
+    width: width / zoom,
+    height: height / zoom,
+  };
+}
+
+function nextBookmarkId(slot: UnsysCanvasBookmarkSlot): string {
+  return `bm-${slot}-${Date.now().toString(36)}`;
+}
+
+export function saveUnsysCanvasBookmark(
+  state: UnsysCanvasBookmarksState,
+  input: {
+    slot: UnsysCanvasBookmarkSlot;
+    view: UnsysCanvasBookmarkJumpFrom;
+    name?: string | null;
+    elementId?: string | null;
+    frameId?: string | null;
+  },
+): { state: UnsysCanvasBookmarksState; bookmark: UnsysCanvasBookmark } {
+  const name = String(input.name || "").trim() || String(input.slot);
+  const existing = state.items.find((row) => row.slot === input.slot);
+  const bookmark: UnsysCanvasBookmark = {
+    id: existing?.id ?? nextBookmarkId(input.slot),
+    slot: input.slot,
+    name,
+    scrollX: input.view.scrollX,
+    scrollY: input.view.scrollY,
+    zoom: input.view.zoom || 1,
+  };
+  const elementId = String(input.elementId || "").trim();
+  const frameId = String(input.frameId || "").trim();
+  if (elementId) bookmark.elementId = elementId;
+  if (frameId) bookmark.frameId = frameId;
+  const items = [...state.items.filter((row) => row.slot !== input.slot), bookmark].sort(
+    (a, b) => a.slot - b.slot,
+  );
+  return { state: { ...state, items }, bookmark };
+}
+
+export function unsysCanvasBookmarkBySlot(
+  state: UnsysCanvasBookmarksState,
+  slot: number,
+): UnsysCanvasBookmark | null {
+  return state.items.find((row) => row.slot === slot) ?? null;
+}
+
+/** Remember where we were, then point at the bookmark. */
+export function jumpUnsysCanvasBookmark(
+  state: UnsysCanvasBookmarksState,
+  bookmark: UnsysCanvasBookmark,
+  from: UnsysCanvasBookmarkJumpFrom,
+): UnsysCanvasBookmarksState {
+  return { ...state, lastView: from };
+}
+
+export function jumpBackUnsysCanvasBookmark(
+  state: UnsysCanvasBookmarksState,
+  from: UnsysCanvasBookmarkJumpFrom,
+): { state: UnsysCanvasBookmarksState; target: UnsysCanvasBookmarkJumpFrom } | null {
+  const target = state.lastView;
+  if (!target) return null;
+  return { state: { ...state, lastView: from }, target };
+}
+
+export function unsysCanvasBookmarkDigitFromEvent(event: {
+  code?: string;
+  shiftKey?: boolean;
+  altKey?: boolean;
+  metaKey?: boolean;
+  ctrlKey?: boolean;
+}): { slot: UnsysCanvasBookmarkSlot | 0; shift: boolean } | null {
+  if (event.altKey || event.metaKey || event.ctrlKey) return null;
+  const match = /^Digit([0-9])$/.exec(String(event.code || ""));
+  if (!match) return null;
+  const digit = Number(match[1]);
+  if (digit === 0) return { slot: 0, shift: Boolean(event.shiftKey) };
+  if (digit >= 1 && digit <= 9) {
+    return { slot: digit as UnsysCanvasBookmarkSlot, shift: Boolean(event.shiftKey) };
+  }
+  return null;
+}

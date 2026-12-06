@@ -141,3 +141,17 @@
 [data-unsys-canvas-host] .unsys-canvas-latex .katex-display {
   margin: 0.15em 0;
 }
+
+[data-unsys-canvas-host][data-unsys-canvas-minimap="true"] .minimap,
+[data-unsys-canvas-host][data-unsys-canvas-minimap="true"] .minimap-toggle,
+[data-unsys-canvas-host][data-unsys-canvas-minimap="true"] .layer-ui__wrapper__footer-left,
+[data-unsys-canvas-host][data-unsys-canvas-minimap="true"] .zoom-actions {
+  visibility: visible !important;
+  opacity: 1 !important;
+  transform: none !important;
+  pointer-events: auto !important;
+}
+
+[data-unsys-canvas-host] .minimap {
+  z-index: 2;
+}

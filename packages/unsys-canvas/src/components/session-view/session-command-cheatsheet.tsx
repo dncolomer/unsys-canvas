@@ -12,13 +12,13 @@ import {
   unsysCanvasCommandsFor,
   type UnsysCanvasCommandId,
 } from "@/lib/work-canvas/work-canvas-commands";
+import { UNSYS_CANVAS_FRAGMENT_HINTS } from "@/lib/work-canvas/work-canvas-fragments";
 import {
   UNSYS_CANVAS_LASER_GESTURES,
   UNSYS_CANVAS_POINTER_LABEL,
   UNSYS_CANVAS_POINTER_SHORTCUT,
   UNSYS_CANVAS_POINTER_TOOLTIP,
 } from "@/lib/work-canvas/work-canvas-laser-gestures";
-import { UNSYS_CANVAS_FRAGMENT_HINTS } from "@/lib/work-canvas/work-canvas-fragments";
 import { useExtraCommands } from "@/components/extra-commands-context";
 import type { SessionGuideId } from "@/lib/session-instructions";
 
@@ -180,6 +180,59 @@ export function CanvasCommandCheatsheet({
               </div>
             </li>
           ))}
+        </ul>
+        <h3 className="mb-2 mt-4 font-mono text-[11px] font-semibold uppercase tracking-[0.16em] text-white/80">
+          Search, map, bookmarks
+        </h3>
+        <ul className="flex flex-col gap-2">
+          <li
+            data-unsys-canvas-command-cheatsheet-row="search"
+            className="flex items-start gap-2 border border-white/20 px-2 py-2"
+          >
+            <div className="min-w-0 flex-1">
+              <div className="flex items-baseline justify-between gap-2">
+                <span className="font-mono text-[12px] font-semibold">Search everything</span>
+                <span className="shrink-0 font-mono text-[10px] text-white/55">
+                  <kbd>⌘K / Ctrl+K</kbd>
+                </span>
+              </div>
+              <p className="mt-1 font-mono text-[11px] leading-snug text-white/70">
+                Opens Excalidraw&apos;s command palette with this board&apos;s commands, text and reply pieces, bookmarks, and Ask about selection. Canvas text search remains Cmd/Ctrl+F.
+              </p>
+            </div>
+          </li>
+          <li
+            data-unsys-canvas-command-cheatsheet-row="minimap"
+            className="flex items-start gap-2 border border-white/20 px-2 py-2"
+          >
+            <div className="min-w-0 flex-1">
+              <div className="flex items-baseline justify-between gap-2">
+                <span className="font-mono text-[12px] font-semibold">Mini-map</span>
+                <span className="shrink-0 font-mono text-[10px] text-white/55">
+                  <kbd>Map</kbd>
+                </span>
+              </div>
+              <p className="mt-1 font-mono text-[11px] leading-snug text-white/70">
+                Excalidraw&apos;s overview in the corner. Click or drag it to pan. Bookmarks are listed beside it.
+              </p>
+            </div>
+          </li>
+          <li
+            data-unsys-canvas-command-cheatsheet-row="bookmarks"
+            className="flex items-start gap-2 border border-white/20 px-2 py-2"
+          >
+            <div className="min-w-0 flex-1">
+              <div className="flex items-baseline justify-between gap-2">
+                <span className="font-mono text-[12px] font-semibold">Bookmarks</span>
+                <span className="shrink-0 font-mono text-[10px] text-white/55">
+                  <kbd>⇧1–9 / 1–9 / 0</kbd>
+                </span>
+              </div>
+              <p className="mt-1 font-mono text-[11px] leading-snug text-white/70">
+                Shift+1–9 saves this view (scroll, zoom, and a selected mark if there is one). 1–9 jumps there. 0 returns to where you were before the last jump. They save with the board.
+              </p>
+            </div>
+          </li>
         </ul>
       </div>
     </div>

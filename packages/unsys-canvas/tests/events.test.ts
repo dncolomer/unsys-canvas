@@ -63,6 +63,8 @@ describe("UnsysCanvasEventCollector", () => {
       ...collector.latex({ ids: ["math-1"], count: 1 }),
       ...collector.history("undo"),
       ...collector.history("redo"),
+      ...collector.bookmarkSave({ slot: 1 }),
+      ...collector.bookmarkJump({ slot: 1 }),
     ];
     expect(events.map((event) => event.type)).toEqual([
       "command:run",
@@ -74,6 +76,8 @@ describe("UnsysCanvasEventCollector", () => {
       "latex:render",
       "undo",
       "redo",
+      "bookmark:save",
+      "bookmark:jump",
     ]);
     expect(events[0]?.payload.args).toMatchObject({ prompt: "make it plain" });
     expect(events[0]?.payload.inputs).toMatchObject({

@@ -26,7 +26,7 @@ describe("right-click command menu", () => {
     expect(entries.map((entry) => entry.id)).toEqual(
       unsysCanvasCommandsFor(null, extras).map((command) => command.id),
     );
-    for (const id of ["simplify", "draw", "refactor", "pretty", "host-note"]) {
+    for (const id of ["simplify", "draw", "refactor", "pretty", "connect", "host-note"]) {
       expect(entries.map((entry) => entry.id)).toContain(id);
     }
     const host = entries.find((entry) => entry.id === "host-note");

@@ -25,6 +25,11 @@ import {
 } from "@/lib/work-canvas/work-canvas-scene";
 import { withUnsysCanvasAutoLayout } from "@/lib/work-canvas/work-canvas-chrome";
 import {
+  UNSYS_CANVAS_CONNECT_NOTICE,
+  UNSYS_CANVAS_CONNECT_PROMPT,
+  unsysCanvasConnectTargets,
+} from "@/lib/work-canvas/work-canvas-connect";
+import {
   unsysCanvasEmptyNearbyOriginWithReserved,
   unsysCanvasXaiNoteElements,
   placeTurn,
@@ -104,6 +109,18 @@ export const UNSYS_CANVAS_COMMANDS = [
     boardOnly: false,
     replacesSelection: false,
   },
+  {
+    id: "connect",
+    label: "Connect",
+    tooltip:
+      "Say how two pieces relate. Drag one onto another and hover a moment (Shift skips the wait), or select two and run Connect.",
+    shortcut: "",
+    gesture: "drop",
+    gestureHint: "Drag a text or reply piece onto another and hover a moment. Hold Shift to connect as soon as they overlap.",
+    needsSelection: true,
+    boardOnly: false,
+    replacesSelection: false,
+  },
 ] as const;
 
 export type UnsysCanvasCommandId = (typeof UNSYS_CANVAS_COMMANDS)[number]["id"] | (string & {});
@@ -139,7 +156,8 @@ export type UnsysCanvasAskKind =
   | "pretty"
   | "suggest-insight"
   | "clear-overlaps"
-  | "declutter";
+  | "declutter"
+  | "connect";
 
 export const UNSYS_CANVAS_AUTO_LAYOUT_SHORTCUT = "l";
 export const UNSYS_CANVAS_AUTO_LAYOUT_LABEL = "Auto layout";
@@ -813,6 +831,7 @@ function unsysCanvasCommandPrompt(action: UnsysCanvasCommandId): string {
   if (action === "breakdown") return "Subdivide";
   if (action === "concepts") return "Concepts";
   if (action === "pretty") return "Pretty";
+  if (action === "connect") return UNSYS_CANVAS_CONNECT_PROMPT;
   return action;
 }
 
@@ -1020,6 +1039,13 @@ export function runUnsysCanvasCommand(input: {
   }
   if (input.action === "pretty") {
     return idle(null, { kind: "pretty", prompt });
+  }
+  if (input.action === "connect") {
+    const hosts = unsysCanvasConnectTargets(current, selected);
+    if (hosts.length < 2) {
+      return idle(UNSYS_CANVAS_CONNECT_NOTICE);
+    }
+    return idle(null, { kind: "connect", prompt: UNSYS_CANVAS_CONNECT_PROMPT });
   }
   return idle(null);
 }

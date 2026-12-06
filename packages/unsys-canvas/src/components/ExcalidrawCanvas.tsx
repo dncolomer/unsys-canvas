@@ -84,6 +84,10 @@ import { useWorkCanvasCommands } from "@/components/excalidraw-canvas/use-work-c
 import { useWorkCanvasLaser } from "@/components/excalidraw-canvas/use-work-canvas-laser";
 import { useWorkCanvasLatex } from "@/components/excalidraw-canvas/use-work-canvas-latex";
 import { useWorkCanvasFragments } from "@/components/excalidraw-canvas/use-work-canvas-fragments";
+import { useWorkCanvasBookmarks } from "@/components/excalidraw-canvas/use-work-canvas-bookmarks";
+import { useWorkCanvasConnect } from "@/components/excalidraw-canvas/use-work-canvas-connect";
+import { WorkCanvasMinimapChrome } from "@/components/excalidraw-canvas/work-canvas-minimap-chrome";
+import type { UnsysCanvasPaletteActions } from "@/components/excalidraw-canvas/work-canvas-command-palette";
 import { WorkCanvasLatexLayer } from "@/components/excalidraw-canvas/work-canvas-latex-layer";
 import {
   UNSYS_CANVAS_LIVE_VIEW_BACKGROUND,
@@ -277,6 +281,16 @@ export function ExcalidrawCanvas({
     branchQuestions.length > 0 ? branchQuestions : markQuestions;
   const extraCommandsRef = useRef(extraCommands);
   extraCommandsRef.current = extraCommands;
+  const bookmarksListRef = useRef<import("@/lib/work-canvas/work-canvas-bookmarks").UnsysCanvasBookmark[]>([]);
+  const paletteActionsRef = useRef<UnsysCanvasPaletteActions>({
+    runCommand: () => {},
+    askSelection: () => {},
+    jumpToElements: () => {},
+    jumpBookmark: () => {},
+    saveBookmark: () => {},
+    jumpBack: () => {},
+    toggleMinimap: () => {},
+  });
   const runModelRef = useRef(runModel);
   runModelRef.current = runModel;
   const hostAskRef = useRef(onAsk);
@@ -706,6 +720,55 @@ export function ExcalidrawCanvas({
     writeDictatedText,
     submitCommand,
   } = commands;
+  const bookmarks = useWorkCanvasBookmarks({
+    apiRef: excalidrawAPIRef,
+    applyingRemoteRef,
+    canvasEventCollectorRef,
+    emitCanvasEvents: (events) => emitCanvasEventsRef.current(events),
+    sceneRef: sceneDataRef,
+    boardId,
+    disabled: viewModeEnabled,
+  });
+  bookmarksListRef.current = bookmarks.bookmarks;
+  const [minimapEnabled, setMinimapEnabled] = useState(false);
+  const toggleMinimap = useCallback(() => {
+    const api = excalidrawAPIRef.current;
+    const next = !minimapEnabled;
+    setMinimapEnabled(next);
+    if (api) {
+      commitScene(api, { appState: { minimapEnabled: next } as never }, { remote: false });
+    }
+  }, [minimapEnabled]);
+  useWorkCanvasConnect({
+    hostRef: canvasHostRef,
+    apiRef: excalidrawAPIRef,
+    applyingRemoteRef,
+    disabled: viewModeEnabled,
+    onConnect: (source, target) => {
+      handleQuickActionRef.current("connect", [source, target]);
+    },
+  });
+  paletteActionsRef.current = {
+    runCommand: (id) => handleQuickActionRef.current(id),
+    askSelection: () => handleQuickActionRef.current("ask"),
+    jumpToElements: (ids) => {
+      const api = excalidrawAPIRef.current;
+      if (!api) return;
+      const target = (api.getSceneElements() ?? []).filter((el) => ids.includes(el.id) && !el.isDeleted);
+      followViewport(api, target, { fit: "scale-down", animation: { duration: 280 } });
+    },
+    jumpBookmark: (slot) => {
+      bookmarks.jumpSlot(slot);
+    },
+    saveBookmark: (slot) => {
+      if (slot) bookmarks.saveSlot(slot as 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9);
+      else bookmarks.saveNext();
+    },
+    jumpBack: () => {
+      bookmarks.jumpBack();
+    },
+    toggleMinimap,
+  };
   const applyRemoteCollabScene = useCallback(
     (remote: { elements: UnsysCanvasElement[]; files: UnsysCanvasFiles }) => {
       const api = excalidrawAPIRef.current;
@@ -770,13 +833,30 @@ export function ExcalidrawCanvas({
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement | null;
+      const key = String(event.key || "").toLowerCase();
+      const isModK =
+        (event.metaKey || event.ctrlKey) &&
+        !event.altKey &&
+        !event.shiftKey &&
+        (key === "k" || event.code === "KeyK");
+      if (isModK) {
+        event.preventDefault();
+        event.stopPropagation();
+        const api = excalidrawAPIRef.current;
+        const open = api?.getAppState?.()?.openDialog;
+        const next =
+          open && typeof open === "object" && (open as { name?: string }).name === "commandPalette"
+            ? null
+            : { name: "commandPalette" };
+        api?.updateScene({ appState: { openDialog: next } as never });
+        return;
+      }
       const typingInField =
         target?.tagName === "INPUT" ||
         target?.tagName === "TEXTAREA" ||
         Boolean(target?.isContentEditable);
       if (typingInField) return;
       const letter = unsysCanvasCommandShortcutKeyFromEvent(event);
-      const key = String(event.key || "").toLowerCase();
       const history = (event.metaKey || event.ctrlKey) && key === "z";
       if (history) {
         const kind = event.shiftKey ? "redo" : "undo";
@@ -791,8 +871,8 @@ export function ExcalidrawCanvas({
         }
       }
     };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
   }, [extraCommands, handleQuickActionRef]);
 
   // Registry commands live in Excalidraw's own right-click menu.
@@ -940,10 +1020,16 @@ export function ExcalidrawCanvas({
       files: UnsysCanvasFiles,
     ) => {
       const previous = sceneDataRef.current;
-      const sceneData = sanitizeSceneData(
-        { elements: [...elements], appState, files },
-        { chrome: canvasChromeRef.current },
+      const sceneData = bookmarks.ensureOnScene(
+        sanitizeSceneData(
+          { elements: [...elements], appState, files },
+          { chrome: canvasChromeRef.current },
+        ),
       );
+      if (typeof appState.minimapEnabled === "boolean") {
+        setMinimapEnabled((prev) => (prev === appState.minimapEnabled ? prev : Boolean(appState.minimapEnabled)));
+      }
+      bookmarks.syncFromScene(sceneData);
       const prevLive = unsysCanvasHasLiveElements(previous);
       const nextLive = unsysCanvasHasLiveElements(sceneData);
       const deletedSnapshot = (sceneData.elements ?? []).some((el) => el.isDeleted);
@@ -1015,6 +1101,8 @@ export function ExcalidrawCanvas({
       setLaserToolActive((prev) => (prev === laserOn ? prev : laserOn));
     },
     [
+      bookmarks.ensureOnScene,
+      bookmarks.syncFromScene,
       broadcastScene,
       debouncedExportPNG,
       detachCopiedPieces,
@@ -1180,6 +1268,7 @@ export function ExcalidrawCanvas({
         ref={canvasHostRef}
         className="relative min-h-0 flex-1"
         data-unsys-canvas-host
+        data-unsys-canvas-minimap={minimapEnabled ? "true" : undefined}
         style={{ backgroundColor: sidebarStyle.canvas.background }}
       >
         {isLoaded && (
@@ -1191,6 +1280,9 @@ export function ExcalidrawCanvas({
               initialData={initialSceneDataRef.current}
               viewModeEnabled={viewModeEnabled}
               isCollaborating={isCollaborating}
+              extrasRef={extraCommandsRef}
+              bookmarksRef={bookmarksListRef}
+              paletteActionsRef={paletteActionsRef}
             />
           </UnsysExcalidrawErrorBoundary>
         )}
@@ -1215,6 +1307,15 @@ export function ExcalidrawCanvas({
           apiRef={excalidrawAPIRef}
           active={laserToolActive}
           onToggle={toggleLaserTool}
+        />
+        <WorkCanvasMinimapChrome
+          hostRef={canvasHostRef}
+          apiRef={excalidrawAPIRef}
+          enabled={minimapEnabled}
+          onToggle={toggleMinimap}
+          bookmarks={bookmarks.bookmarks}
+          onJump={(slot) => bookmarks.jumpSlot(slot)}
+          onSave={(slot) => bookmarks.saveSlot(slot as 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9)}
         />
         <WorkCanvasLatexLayer
           items={latexItems}

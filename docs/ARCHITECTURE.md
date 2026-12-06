@@ -35,7 +35,7 @@ The `unsys-canvas` package owns **all command behavior**. A host supplies a thin
 | `parseResponse` | Validate / salvage the model string |
 | `run` | Optional local host handler (no model) |
 
-Built-in catalog: Simplify, Subdivide, Concepts, Do/run, Refactor, Pretty. Hidden model kinds (`ask`, `check`, `selective-compress`, …) live in the same registry so a host API route cannot invent prompts.
+Built-in catalog: Simplify, Subdivide, Concepts, Do/run, Refactor, Pretty, Connect. Hidden model kinds (`ask`, `check`, `selective-compress`, …) live in the same registry so a host API route cannot invent prompts.
 
 Host extras use **the same definition shape** via the `commands` prop (and the same object passed into `handleCanvasModelRequest({ extras })` on the server).
 
@@ -163,3 +163,15 @@ Excalidraw keeps an Alt-drag copy inside the group being edited. After each user
 Drag-out (`use-work-canvas-fragments.ts`): a capture `dragstart` on the editor textarea writes `application/x-unsys-canvas-fragment` (source id + highlighted text) and forces `effectAllowed = "copy"`, so the browser never removes the text from the source. Capture `dragover` / `drop` on the board host handle only that type, so Excalidraw's own file, image and library drops are untouched. The drop point is converted with `unsysCanvasClientToScene` (same math as Excalidraw: `(client - offset) / zoom - scroll`), and `buildUnsysCanvasFragment` creates the text plus a dashed, 40% opacity arrow from the source's edge (`customData.unsysCanvasFragmentLink`). Dropping back inside the editor stays normal text editing.
 
 LaTeX terms: hit-testing KaTeX's DOM per term is not reliable (the overlay sits under the canvases and is pointer-transparent), so term pull-out is a right-click **Pull out term** section instead of hover outlines. `unsysCanvasLatexTopLevelTerms` tokenises the TeX and splits at depth 0 (outside braces, brackets and `\left…\right`) on relations, then on binary `+` / `−` / `\pm` (subtraction keeps its sign). `unsysCanvasLatexTermsForText` lists those terms per math span, plus whole spans when the text also has prose. The term is placed beside the source with `unsysCanvasEmptyNearbyOrigin` and wrapped in its original delimiters so it renders.
+
+## Search, mini-map, bookmarks, Connect
+
+Excalidraw 0.18.0-c0a0ca3 already ships a command palette (`CommandPalette` child, Cmd/Ctrl+Shift+P or Cmd/Ctrl+/), canvas text search (`searchMenu`, Cmd/Ctrl+F), zen/view modes, `setViewport` / `scrollToContent`, frames, element links, the library sidebar, and a minimap (`minimapEnabled`, `.minimap`, footer toggle). This package does not rebuild those.
+
+**Search.** `<CommandPalette customCommandPaletteItems={…} />` is mounted inside Excalidraw. Cmd/Ctrl+K also opens it (Excalidraw's own shortcut stays). Custom rows are rebuilt when the palette opens: `unsysCanvasCommandsFor` (host extras included), board text and reply pieces (jump via `setViewport`), bookmarks, **Ask about selection** (runs Ask with “What is this?”), plus Bookmark this view / Jump back / Toggle mini-map.
+
+**Connect.** Registry id `connect`, model command, `command:run` / `command:complete` with that id. Prompt: how the two marks relate, short. Placement: a Connect note between them and an arrow from each. Gesture: drag one text/reply piece onto another and hover ~480ms (highlight uses Excalidraw `elementsToHighlight`); Shift skips the wait. A quick drop is still a move; Alt-drag copy is unchanged. The dragged piece is restored to its start before the model runs. Two selected pieces can also run Connect from the palette, rail, or right-click menu.
+
+**Mini-map.** Toggles Excalidraw `minimapEnabled`. A self-contained **Map** button sits above the zoom island (bottom-left of the board, not the top-right menu and not Excalidraw's "Exit zen mode" link). Zen mode normally hides the footer map; with Map on, CSS keeps Excalidraw's `.minimap` visible. Click/drag on Excalidraw's map pans. Bookmark chips sit above the Map button.
+
+**Bookmarks.** Stored on the scene as `appState.unsysCanvasBookmarks` so they save with the board. Shift+1–9 saves scroll+zoom (and a selected element/frame when present). 1–9 jumps with `setViewport` animation. 0 jumps back to the view before the last jump. Events: `bookmark:save`, `bookmark:jump`.

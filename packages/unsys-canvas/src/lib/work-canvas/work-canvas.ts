@@ -114,6 +114,7 @@ export {
   buildUnsysCanvasConceptsUserMessage,
   buildUnsysCanvasSimplifyUserMessage,
   buildUnsysCanvasPrettyUserMessage,
+  buildUnsysCanvasConnectUserMessage,
   buildUnsysCanvasSuggestInsightUserMessage,
   unsysCanvasDomainContextBlock,
   unsysCanvasSelectionSummary,
@@ -357,6 +358,53 @@ export {
   replaceUnsysCanvasSelection,
   runUnsysCanvasCommand,
 } from "@/lib/work-canvas/work-canvas-commands";
+export {
+  UNSYS_CANVAS_BOOKMARKS_APP_STATE_KEY,
+  UNSYS_CANVAS_BOOKMARK_SLOTS,
+  emptyUnsysCanvasBookmarksState,
+  jumpBackUnsysCanvasBookmark,
+  jumpUnsysCanvasBookmark,
+  mergeUnsysCanvasBookmarksIntoScene,
+  readUnsysCanvasBookmarks,
+  saveUnsysCanvasBookmark,
+  unsysCanvasBookmarkBySlot,
+  unsysCanvasBookmarkDigitFromEvent,
+  unsysCanvasViewportSceneRect,
+  unsysCanvasViewportSnapshot,
+  writeUnsysCanvasBookmarks,
+} from "@/lib/work-canvas/work-canvas-bookmarks";
+export type {
+  UnsysCanvasBookmark,
+  UnsysCanvasBookmarkJumpFrom,
+  UnsysCanvasBookmarkSlot,
+  UnsysCanvasBookmarksState,
+} from "@/lib/work-canvas/work-canvas-bookmarks";
+export {
+  UNSYS_CANVAS_ASK_SELECTION_ID,
+  UNSYS_CANVAS_ASK_SELECTION_LABEL,
+  UNSYS_CANVAS_ASK_SELECTION_PROMPT,
+  UNSYS_CANVAS_SEARCH_SHORTCUT,
+  unsysCanvasBoardTextEntries,
+  unsysCanvasElementSearchText,
+  unsysCanvasSearchEntries,
+  unsysCanvasSearchScore,
+} from "@/lib/work-canvas/work-canvas-search";
+export type { UnsysCanvasSearchEntry, UnsysCanvasSearchKind } from "@/lib/work-canvas/work-canvas-search";
+export {
+  UNSYS_CANVAS_CONNECT_COMMAND_ID,
+  UNSYS_CANVAS_CONNECT_CUSTOM_DATA_KEY,
+  UNSYS_CANVAS_CONNECT_DWELL_MS,
+  UNSYS_CANVAS_CONNECT_NOTICE,
+  UNSYS_CANVAS_CONNECT_PROMPT,
+  placeUnsysCanvasConnectReply,
+  restoreUnsysCanvasOrigins,
+  snapshotUnsysCanvasOrigins,
+  unsysCanvasConnectHost,
+  unsysCanvasConnectTargetAt,
+  unsysCanvasConnectTargets,
+  unsysCanvasConnectablePiece,
+} from "@/lib/work-canvas/work-canvas-connect";
+export type { UnsysCanvasElementOrigin } from "@/lib/work-canvas/work-canvas-connect";
 export type {
   UnsysCanvasCommandAsk,
   UnsysCanvasCommandRun,

@@ -1,0 +1,271 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState, type MutableRefObject } from "react";
+import {
+  emptyUnsysCanvasBookmarksState,
+  jumpBackUnsysCanvasBookmark,
+  jumpUnsysCanvasBookmark,
+  readUnsysCanvasBookmarks,
+  saveUnsysCanvasBookmark,
+  unsysCanvasBookmarkBySlot,
+  unsysCanvasBookmarkDigitFromEvent,
+  unsysCanvasViewportSceneRect,
+  unsysCanvasViewportSnapshot,
+  type UnsysCanvasBookmark,
+  type UnsysCanvasBookmarkSlot,
+  type UnsysCanvasBookmarksState,
+  type UnsysCanvasScene,
+} from "@/lib/work-canvas/work-canvas";
+import {
+  commitScene,
+  followViewport,
+  type LiveExcalidrawAPI,
+} from "@/components/excalidraw-canvas/excalidraw-api";
+import type { UnsysCanvasEvent, UnsysCanvasEventCollector } from "@/lib/events";
+
+const JUMP_ANIMATION = { duration: 320 } as const;
+
+export function useWorkCanvasBookmarks(input: {
+  apiRef: MutableRefObject<LiveExcalidrawAPI | null>;
+  applyingRemoteRef: MutableRefObject<boolean>;
+  canvasEventCollectorRef: MutableRefObject<UnsysCanvasEventCollector>;
+  emitCanvasEvents: (events: UnsysCanvasEvent[]) => void;
+  sceneRef: MutableRefObject<UnsysCanvasScene | null>;
+  boardId?: string | null;
+  disabled?: boolean;
+}) {
+  const {
+    apiRef,
+    applyingRemoteRef,
+    canvasEventCollectorRef,
+    emitCanvasEvents,
+    sceneRef,
+    boardId,
+    disabled = false,
+  } = input;
+  const [state, setState] = useState<UnsysCanvasBookmarksState>(() =>
+    readUnsysCanvasBookmarks(sceneRef.current?.appState),
+  );
+  const stateRef = useRef(state);
+  stateRef.current = state;
+
+  useEffect(() => {
+    setState(readUnsysCanvasBookmarks(sceneRef.current?.appState));
+  }, [boardId, sceneRef]);
+
+  const persist = useCallback(
+    (next: UnsysCanvasBookmarksState) => {
+      stateRef.current = next;
+      setState(next);
+      const api = apiRef.current;
+      if (!api) return;
+      commitScene(
+        api,
+        {
+          appState: {
+            unsysCanvasBookmarks: {
+              items: next.items,
+              lastView: next.lastView,
+            },
+          },
+        },
+        { remote: false, applyingRemote: applyingRemoteRef },
+      );
+    },
+    [apiRef, applyingRemoteRef],
+  );
+
+  const applyView = useCallback(
+    (view: { scrollX: number; scrollY: number; zoom: number }, elementId?: string) => {
+      const api = apiRef.current;
+      if (!api) return;
+      if (elementId) {
+        const target = (api.getSceneElements() ?? []).filter((el) => el.id === elementId && !el.isDeleted);
+        if (target.length) {
+          followViewport(api, target, { fit: "scale-down", animation: JUMP_ANIMATION });
+          return;
+        }
+      }
+      const appState = api.getAppState() ?? {};
+      const width = Number(appState.width) || 0;
+      const height = Number(appState.height) || 0;
+      const zoom = view.zoom || 1;
+      if (width > 0 && height > 0 && typeof api.setViewport === "function") {
+        const offsetLeft = Number(appState.offsetLeft) || 0;
+        const offsetTop = Number(appState.offsetTop) || 0;
+        api.setViewport({
+          target: {
+            x: (0 - offsetLeft) / zoom - view.scrollX,
+            y: (0 - offsetTop) / zoom - view.scrollY,
+            width: width / zoom,
+            height: height / zoom,
+          },
+          fit: "contain",
+          animation: JUMP_ANIMATION,
+        });
+        return;
+      }
+      commitScene(
+        api,
+        { appState: { zoom: { value: zoom }, scrollX: view.scrollX, scrollY: view.scrollY } },
+        { remote: false },
+      );
+    },
+    [apiRef],
+  );
+
+  const saveSlot = useCallback(
+    (slot: UnsysCanvasBookmarkSlot, name?: string | null) => {
+      const api = apiRef.current;
+      if (!api || disabled) return null;
+      const appState = api.getAppState() ?? {};
+      const selectedIds = Object.keys(appState.selectedElementIds ?? {}).filter(
+        (id) => appState.selectedElementIds?.[id],
+      );
+      const selected = (api.getSceneElements() ?? []).filter(
+        (el) => selectedIds.includes(el.id) && !el.isDeleted,
+      );
+      const frame = selected.find((el) => el.type === "frame");
+      const result = saveUnsysCanvasBookmark(stateRef.current, {
+        slot,
+        view: unsysCanvasViewportSnapshot(appState),
+        name,
+        elementId: selected[0]?.id ?? null,
+        frameId: frame?.id ?? null,
+      });
+      persist(result.state);
+      emitCanvasEvents(
+        canvasEventCollectorRef.current.bookmarkSave({
+          id: result.bookmark.id,
+          slot: result.bookmark.slot,
+          name: result.bookmark.name,
+          zoom: result.bookmark.zoom,
+          scrollX: result.bookmark.scrollX,
+          scrollY: result.bookmark.scrollY,
+          elementId: result.bookmark.elementId ?? null,
+        }),
+      );
+      return result.bookmark;
+    },
+    [apiRef, canvasEventCollectorRef, disabled, emitCanvasEvents, persist],
+  );
+
+  const jumpSlot = useCallback(
+    (slot: number) => {
+      const api = apiRef.current;
+      if (!api || disabled) return false;
+      const bookmark = unsysCanvasBookmarkBySlot(stateRef.current, slot);
+      if (!bookmark) return false;
+      const from = unsysCanvasViewportSnapshot(api.getAppState() ?? {});
+      persist(jumpUnsysCanvasBookmark(stateRef.current, bookmark, from));
+      applyView(bookmark, bookmark.elementId);
+      emitCanvasEvents(
+        canvasEventCollectorRef.current.bookmarkJump({
+          id: bookmark.id,
+          slot: bookmark.slot,
+          name: bookmark.name,
+          from,
+          to: {
+            scrollX: bookmark.scrollX,
+            scrollY: bookmark.scrollY,
+            zoom: bookmark.zoom,
+            elementId: bookmark.elementId ?? null,
+          },
+        }),
+      );
+      return true;
+    },
+    [apiRef, applyView, canvasEventCollectorRef, disabled, emitCanvasEvents, persist],
+  );
+
+  const jumpBack = useCallback(() => {
+    const api = apiRef.current;
+    if (!api || disabled) return false;
+    const from = unsysCanvasViewportSnapshot(api.getAppState() ?? {});
+    const result = jumpBackUnsysCanvasBookmark(stateRef.current, from);
+    if (!result) return false;
+    persist(result.state);
+    applyView(result.target);
+    emitCanvasEvents(
+      canvasEventCollectorRef.current.bookmarkJump({
+        id: "back",
+        slot: 0,
+        from,
+        to: result.target,
+      }),
+    );
+    return true;
+  }, [apiRef, applyView, canvasEventCollectorRef, disabled, emitCanvasEvents, persist],
+  );
+
+  const saveNext = useCallback(() => {
+    const taken = new Set(stateRef.current.items.map((row) => row.slot));
+    const slot = ([1, 2, 3, 4, 5, 6, 7, 8, 9] as UnsysCanvasBookmarkSlot[]).find((n) => !taken.has(n)) ?? 1;
+    return saveSlot(slot);
+  }, [saveSlot]);
+
+  useEffect(() => {
+    if (disabled) return;
+    const onKey = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null;
+      const typing =
+        target?.tagName === "INPUT" ||
+        target?.tagName === "TEXTAREA" ||
+        Boolean(target?.isContentEditable);
+      if (typing) return;
+      const digit = unsysCanvasBookmarkDigitFromEvent(event);
+      if (!digit) return;
+      if (digit.slot === 0) {
+        event.preventDefault();
+        jumpBack();
+        return;
+      }
+      event.preventDefault();
+      if (digit.shift) saveSlot(digit.slot);
+      else jumpSlot(digit.slot);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [disabled, jumpBack, jumpSlot, saveSlot]);
+
+  const syncFromScene = useCallback((scene: UnsysCanvasScene | null | undefined) => {
+    const next = readUnsysCanvasBookmarks(scene?.appState);
+    const prev = stateRef.current;
+    if (!next.items.length && !next.lastView && (prev.items.length || prev.lastView)) {
+      return prev;
+    }
+    if (JSON.stringify(prev) === JSON.stringify(next)) return next;
+    stateRef.current = next;
+    setState(next);
+    return next;
+  }, []);
+
+  const ensureOnScene = useCallback(
+    (scene: UnsysCanvasScene): UnsysCanvasScene => {
+      const current = readUnsysCanvasBookmarks(scene.appState);
+      if (current.items.length || current.lastView) return scene;
+      const held = stateRef.current;
+      if (!held.items.length && !held.lastView) return scene;
+      return {
+        ...scene,
+        appState: {
+          ...scene.appState,
+          unsysCanvasBookmarks: { items: held.items, lastView: held.lastView },
+        },
+      };
+    },
+    [],
+  );
+
+  return {
+    bookmarks: state.items as UnsysCanvasBookmark[],
+    bookmarksState: state,
+    saveSlot,
+    saveNext,
+    jumpSlot,
+    jumpBack,
+    syncFromScene,
+    ensureOnScene,
+    viewportRect: unsysCanvasViewportSceneRect,
+  };
+}

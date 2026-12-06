@@ -50,6 +50,7 @@ const ICON_PATHS: Record<string, string> = {
   draw: "M10.5 2.5l3 3-8 8H2.5v-3zM9 4l3 3",
   refactor: "M4 3h5v2H6.5A4.5 4.5 0 1 1 3 10M12 13H7v-2h2.5A4.5 4.5 0 1 1 13 6",
   pretty: "M2.5 2.5h11v11H2.5zM5 6h6M5 8.5h6M5 11h4",
+  connect: "M2.5 3h4v4h-4zM9.5 9h4v4h-4zM6.5 5.5l3 3",
   picker: "M3 4.5h10M3 8h7M3 11.5h4",
   dictate: "M8 2.5a2 2 0 0 1 2 2V8a2 2 0 1 1-4 0V4.5a2 2 0 0 1 2-2zM5 8.5a3 3 0 0 0 6 0M8 11.5V14",
   pointer: "M4.2 8.2a3.6 3.6 0 1 1 3.6-3.6l5.8 5.8a2.2 2.2 0 0 1-3.1 3.1zM9.4 9.4l2.1 2.1M7 7.2l1.3 1.3M4.8 4.8l1.8 1.8",
