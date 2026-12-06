@@ -90,14 +90,14 @@ export function WorkCanvasMinimapChrome({
         aria-label={enabled ? "Hide mini-map" : "Show mini-map"}
         title={enabled ? "Hide mini-map" : "Show mini-map"}
         onClick={onToggle}
-        className="absolute bottom-16 left-3 z-30 border border-white/45 bg-black px-2 py-1 font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.35)] hover:border-white"
+        className="absolute bottom-3 left-56 z-30 border border-white/45 bg-black px-2 py-1 font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.35)] hover:border-white"
       >
         Map
       </button>
       {enabled && bookmarks.length ? (
         <div
           data-unsys-canvas-minimap-bookmarks
-          className="pointer-events-none absolute bottom-28 left-3 z-30 flex max-w-[12rem] flex-col items-start gap-1"
+          className="pointer-events-none absolute bottom-14 left-56 z-30 flex max-w-[12rem] flex-col items-start gap-1"
         >
           {bookmarks.map((bookmark) => (
             <button
