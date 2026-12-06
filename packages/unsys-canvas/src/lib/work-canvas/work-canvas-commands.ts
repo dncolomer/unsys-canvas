@@ -146,10 +146,10 @@ export const UNSYS_CANVAS_AUTO_LAYOUT_LABEL = "Auto layout";
 export const UNSYS_CANVAS_AUTO_LAYOUT_TOOLTIP =
   "Toggle: after each command or reply, space loose notes so they do not overlap. Drawings, groups, and linked diagrams stay together.";
 export const UNSYS_CANVAS_CHEATSHEET_LABEL = "Command cheat sheet";
-export const UNSYS_CANVAS_COMMAND_PICKER_LABEL = "Command picker";
-export const UNSYS_CANVAS_COMMAND_PICKER_SHORTCUT = "/";
-export const UNSYS_CANVAS_COMMAND_PICKER_TOOLTIP =
-  "Type to filter commands, then Enter to run one on the current selection. Escape closes. Shortcut / while something is selected. Also right-click or the / control near the selection.";
+export const UNSYS_CANVAS_CONTEXT_MENU_ROW_LABEL = "Right-click menu";
+export const UNSYS_CANVAS_CONTEXT_MENU_ROW_HINT = "Right-click";
+export const UNSYS_CANVAS_CONTEXT_MENU_ROW_TOOLTIP =
+  "Right-click a selection. Every command is listed in the Commands section at the top of the board menu, with its shortcut. Click one to run it on that selection. On touch, press and hold.";
 
 export type UnsysCanvasCommandDef = {
   id: string;

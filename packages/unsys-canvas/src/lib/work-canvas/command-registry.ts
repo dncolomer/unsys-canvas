@@ -3,7 +3,7 @@
  * prompt construction, parse/validation, and board placement policy.
  *
  * Host extras use the same definition shape. A Pretty command, extra laser
- * gestures, or a picker should add a row here (or via `commands`) rather than
+ * gestures, or the right-click menu should add a row here (or via `commands`) rather than
  * forking prompt files in the host.
  */
 import {
@@ -114,7 +114,7 @@ export type UnsysCanvasCommandEventPayload = {
 export type UnsysCanvasCommandDefinition = UnsysCanvasCommandDef & {
   gesture?: string | null;
   gestureHint?: string | null;
-  /** Sidebar / slash / picker. Hidden model kinds (ask, check, …) are false. */
+  /** Sidebar / right-click menu. Hidden model kinds (ask, check, …) are false. */
   catalog?: boolean;
   needsModel?: boolean;
   placement?: UnsysCanvasPlacementMode;
@@ -471,7 +471,7 @@ export function unsysCanvasCommandEventInputs(input: {
   return prompt ? { selectedElementIds, prompt } : { selectedElementIds };
 }
 
-/** UI catalog (sidebar, slash, cheat sheet) — extras included. */
+/** UI catalog (sidebar, right-click menu, cheat sheet) — extras included. */
 export function unsysCanvasCatalogCommands(
   extras: readonly UnsysCanvasHostCommand[] = [],
 ): UnsysCanvasCommandDef[] {

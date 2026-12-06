@@ -31,7 +31,6 @@ export function CanvasPromptBar({
   askInFlight: number;
   canvasSelectionActive: boolean;
   submitCommand: () => void;
-  slashBarOpen: boolean;
   commandText: string;
   setCommandText: (value: string) => void;
   handleQuickAction: (id: UnsysCanvasCommandId, selected?: UnsysCanvasElement[]) => void;

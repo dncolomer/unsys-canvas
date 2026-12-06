@@ -1,5 +1,5 @@
 export const CANVAS_HELP =
-  "Write and draw on the board. Select marks, then run a command. / opens the command picker. Dictate places a Work note from speech. The pointer laser can Simplify, Concepts, Subdivide, Do/run, Refactor, or Pretty.";
+  "Write and draw on the board. Select marks, then run a command from the right-click menu. Dictate places a Work note from speech. The pointer laser can Simplify, Concepts, Subdivide, Do/run, Refactor, or Pretty.";
 
 /** @deprecated Hosts should pass their own help copy via slots. */
 export type SessionGuideId = "board";
