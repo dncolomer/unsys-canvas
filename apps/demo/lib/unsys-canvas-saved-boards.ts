@@ -421,13 +421,3 @@ export function duplicateSavedUnsysCanvasBoard(
   };
   return { board, boards: [board, ...existing] };
 }
-
-/** Case-insensitive title filter for the board switcher. */
-export function filterUnsysCanvasBoards(
-  boards: readonly UnsysCanvasBoard[],
-  query: string,
-): UnsysCanvasBoard[] {
-  const q = String(query || "").trim().toLowerCase();
-  if (!q) return [...boards];
-  return boards.filter((board) => board.title.toLowerCase().includes(q));
-}

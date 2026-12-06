@@ -7,7 +7,7 @@ The package draws the board, holds the scene, shows the sidebar, and **defines e
 - Package: [`packages/unsys-canvas`](packages/unsys-canvas)
 - Demo: [`apps/demo`](apps/demo)
 - Live demo: [https://dncolomer.github.io/unsys-canvas/](https://dncolomer.github.io/unsys-canvas/)
-- Board menu layouts (draft, for comparison): open the demo board with `?layout=a|b|c|d|e` (and `&focus=on|off`). Boards and Save live in a floating top-right menu next to Invite, and the sidebar's minimize control is a small icon at its top. `e` also autosaves, opens a Cmd/Ctrl+K thumbnail board switcher and fades the chrome while you draw.
+- Demo board menu: a floating board chip and Invite at the top right of the board. The chip shows the board name; there is no Save button, because the open board is saved on this device 1.5 s after your last edit (a quiet "Saved" hint confirms it). The chip opens rename, duplicate, new board, and the saved-boards list. The sidebar's minimize control is a small icon at its top.
 
 ## Install
 

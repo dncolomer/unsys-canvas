@@ -40,6 +40,6 @@ describe("unsys-canvas board directory", () => {
     expect(directory).toContain("data-unsys-canvas-directory");
     expect(directory).toContain("unsysCanvasBoardHref");
     expect(directory).toContain("listUnsysCanvasDirectoryBoards");
-    expect(menu).toContain("data-unsys-canvas-save-board");
+    expect(menu).toContain("data-unsys-canvas-duplicate-board");
   });
 });

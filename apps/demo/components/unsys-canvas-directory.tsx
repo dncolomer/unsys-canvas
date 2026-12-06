@@ -56,7 +56,7 @@ export function UnsysCanvasDirectory() {
           <p className="max-w-2xl font-mono text-[13px] leading-relaxed text-white/70">
             Open a saved board to continue from that snapshot. The live canvas stays in
             the URL hash, so you can bookmark a tab or copy the address bar to share.
-            Save board on the canvas keeps a copy in this list on this device. API keys
+            The board you are working on is saved to this list on this device as you go. API keys
             stay in the browser and never go into these links.
           </p>
           <a
@@ -104,7 +104,7 @@ export function UnsysCanvasDirectory() {
           ))}
         </ul>
         <p className="font-mono text-[11px] leading-relaxed text-white/45">
-          Save board on the canvas adds a snapshot to this list on this device. Sharing is
+          The board you are working on is saved to this list on this device as you go. Sharing is
           still the board URL. Catalog boards ship with the app in{" "}
           <code className="text-white/70">lib/unsys-canvas-boards.ts</code>. Delete removes a
           saved snapshot, or hides a catalog board on this device.

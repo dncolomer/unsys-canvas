@@ -1,8 +1,8 @@
 /**
  * Shipped Unsys Canvas boards for the directory (GitHub Pages catalog).
  *
- * Use Save board on the canvas to keep a snapshot on this device. That does
- * not replace this catalog. To ship a board with the app, paste a `#tc1…`
+ * The canvas saves the open board on this device by itself (board chip, top
+ * right). That does not replace this catalog. To ship a board with the app, paste a `#tc1…`
  * hash into a new entry here. Newest catalog boards go at the top.
  * Keep API keys out of hashes and out of this file.
  *

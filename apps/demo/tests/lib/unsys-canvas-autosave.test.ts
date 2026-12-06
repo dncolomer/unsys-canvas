@@ -3,7 +3,6 @@ import { UNSYS_CANVAS_HASH_PREFIX } from "unsys-canvas/core";
 import {
   autosaveUnsysCanvasBoard,
   duplicateSavedUnsysCanvasBoard,
-  filterUnsysCanvasBoards,
   findSavedUnsysCanvasBoardByHash,
   parseSavedUnsysCanvasBoards,
   renameSavedUnsysCanvasBoard,
@@ -52,16 +51,6 @@ describe("autosave keeps one entry per open board", () => {
     const reloaded = parseSavedUnsysCanvasBoards(JSON.stringify(copy?.boards));
     expect(reloaded).toHaveLength(2);
     expect(findSavedUnsysCanvasBoardByHash(reloaded, hash("x"))?.title).toBe("Limits copy");
-  });
-
-  it("filters the switcher by title, ignoring case", () => {
-    const boards = [
-      { id: "1", title: "Fractions warm-up", added: "", hash: hash("a") },
-      { id: "2", title: "Limits sketch", added: "", hash: hash("b") },
-    ];
-    expect(filterUnsysCanvasBoards(boards, "LIM").map((b) => b.id)).toEqual(["2"]);
-    expect(filterUnsysCanvasBoards(boards, "").length).toBe(2);
-    expect(filterUnsysCanvasBoards(boards, "zzz")).toEqual([]);
   });
 
   it("fingerprints only live elements so opening a board is not an edit", () => {
