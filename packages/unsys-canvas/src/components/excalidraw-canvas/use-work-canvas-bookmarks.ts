@@ -8,7 +8,7 @@ import {
   readUnsysCanvasBookmarks,
   saveUnsysCanvasBookmark,
   unsysCanvasBookmarkBySlot,
-  unsysCanvasBookmarkDigitFromEvent,
+  unsysCanvasBookmarkKeyAction,
   unsysCanvasViewportSceneRect,
   unsysCanvasViewportSnapshot,
   type UnsysCanvasBookmark,
@@ -91,12 +91,12 @@ export function useWorkCanvasBookmarks(input: {
       const height = Number(appState.height) || 0;
       const zoom = view.zoom || 1;
       if (width > 0 && height > 0 && typeof api.setViewport === "function") {
-        const offsetLeft = Number(appState.offsetLeft) || 0;
-        const offsetTop = Number(appState.offsetTop) || 0;
         api.setViewport({
           target: {
-            x: (0 - offsetLeft) / zoom - view.scrollX,
-            y: (0 - offsetTop) / zoom - view.scrollY,
+            // Scene point at the canvas top-left corner is (-scrollX, -scrollY); offsetLeft/Top are page offsets
+            // and must not be subtracted (that shifted jumps by the sidebar width).
+            x: -view.scrollX,
+            y: -view.scrollY,
             width: width / zoom,
             height: height / zoom,
           },
@@ -206,26 +206,18 @@ export function useWorkCanvasBookmarks(input: {
 
   useEffect(() => {
     if (disabled) return;
+    // Capture phase on window: Excalidraw handles keydown on `document` and stops digit keys while the board has
+    // focus, so a bubble listener never sees them. Only Alt combinations are claimed; plain digits go to Excalidraw.
     const onKey = (event: KeyboardEvent) => {
-      const target = event.target as HTMLElement | null;
-      const typing =
-        target?.tagName === "INPUT" ||
-        target?.tagName === "TEXTAREA" ||
-        Boolean(target?.isContentEditable);
-      if (typing) return;
-      const digit = unsysCanvasBookmarkDigitFromEvent(event);
-      if (!digit) return;
-      if (digit.slot === 0) {
-        event.preventDefault();
-        jumpBack();
-        return;
-      }
+      const action = unsysCanvasBookmarkKeyAction(event, event.target as HTMLElement | null);
+      if (!action) return;
       event.preventDefault();
-      if (digit.shift) saveSlot(digit.slot);
-      else jumpSlot(digit.slot);
+      if (action.kind === "back") jumpBack();
+      else if (action.kind === "save") saveSlot(action.slot);
+      else jumpSlot(action.slot);
     };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
   }, [disabled, jumpBack, jumpSlot, saveSlot]);
 
   const syncFromScene = useCallback((scene: UnsysCanvasScene | null | undefined) => {

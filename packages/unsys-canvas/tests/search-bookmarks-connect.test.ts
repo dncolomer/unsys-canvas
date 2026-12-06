@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   applyUnsysCanvasAskReply,
@@ -17,6 +19,7 @@ import {
   serializeUnsysCanvasScene,
   snapshotUnsysCanvasOrigins,
   unsysCanvasBookmarkDigitFromEvent,
+  unsysCanvasBookmarkKeyAction,
   unsysCanvasConnectTargetAt,
   unsysCanvasConnectablePiece,
   unsysCanvasSearchEntries,
@@ -113,14 +116,57 @@ describe("bookmarks", () => {
     expect(back?.target).toMatchObject({ scrollX: 0, zoom: 1 });
   });
 
-  it("reads digit shortcuts from event.code so Shift+1 is slot 1", () => {
-    expect(unsysCanvasBookmarkDigitFromEvent({ code: "Digit3" })).toEqual({ slot: 3, shift: false });
-    expect(unsysCanvasBookmarkDigitFromEvent({ code: "Digit1", shiftKey: true })).toEqual({
+  it("reads Alt digit shortcuts from event.code (Option+digit gives special characters on macOS)", () => {
+    expect(unsysCanvasBookmarkDigitFromEvent({ code: "Digit3", altKey: true })).toEqual({ slot: 3, shift: false });
+    expect(unsysCanvasBookmarkDigitFromEvent({ code: "Digit1", altKey: true, shiftKey: true })).toEqual({
       slot: 1,
       shift: true,
     });
-    expect(unsysCanvasBookmarkDigitFromEvent({ code: "Digit0" })).toEqual({ slot: 0, shift: false });
-    expect(unsysCanvasBookmarkDigitFromEvent({ code: "Digit2", metaKey: true })).toBeNull();
+    expect(unsysCanvasBookmarkDigitFromEvent({ code: "Digit0", altKey: true })).toEqual({ slot: 0, shift: false });
+    expect(unsysCanvasBookmarkDigitFromEvent({ code: "Digit2", altKey: true, metaKey: true })).toBeNull();
+    expect(unsysCanvasBookmarkDigitFromEvent({ code: "Digit2", altKey: true, ctrlKey: true })).toBeNull();
+    // event.key is ignored: on macOS Alt+2 reports "™".
+    expect(unsysCanvasBookmarkDigitFromEvent({ code: "Digit2", altKey: true, key: "™" } as never)).toEqual({
+      slot: 2,
+      shift: false,
+    });
+  });
+
+  it("never intercepts plain digits or Shift+digit, so Excalidraw tool switching is untouched", () => {
+    for (let d = 0; d <= 9; d++) {
+      expect(unsysCanvasBookmarkKeyAction({ code: `Digit${d}` })).toBeNull();
+      expect(unsysCanvasBookmarkKeyAction({ code: `Digit${d}`, shiftKey: true })).toBeNull();
+    }
+  });
+
+  it("maps Alt+1..9 to jump, Alt+Shift+1..9 to save, Alt+0 to jump back", () => {
+    expect(unsysCanvasBookmarkKeyAction({ code: "Digit2", altKey: true })).toEqual({ kind: "jump", slot: 2 });
+    expect(unsysCanvasBookmarkKeyAction({ code: "Digit2", altKey: true, shiftKey: true })).toEqual({
+      kind: "save",
+      slot: 2,
+    });
+    expect(unsysCanvasBookmarkKeyAction({ code: "Digit0", altKey: true })).toEqual({ kind: "back" });
+    expect(unsysCanvasBookmarkKeyAction({ code: "KeyS", altKey: true })).toBeNull();
+  });
+
+  it("stays out of text fields and IME composition", () => {
+    const event = { code: "Digit2", altKey: true };
+    expect(unsysCanvasBookmarkKeyAction(event, { tagName: "INPUT" })).toBeNull();
+    expect(unsysCanvasBookmarkKeyAction(event, { tagName: "textarea" })).toBeNull();
+    expect(unsysCanvasBookmarkKeyAction(event, { tagName: "DIV", isContentEditable: true })).toBeNull();
+    expect(unsysCanvasBookmarkKeyAction({ ...event, isComposing: true }, { tagName: "DIV" })).toBeNull();
+    expect(unsysCanvasBookmarkKeyAction(event, { tagName: "DIV" })).toEqual({ kind: "jump", slot: 2 });
+  });
+
+  it("registers the listener in the capture phase and only prevents default for the Alt combos", () => {
+    const source = readFileSync(
+      path.resolve(__dirname, "../src/components/excalidraw-canvas/use-work-canvas-bookmarks.ts"),
+      "utf8",
+    );
+    expect(source).toContain('window.addEventListener("keydown", onKey, true)');
+    expect(source).toContain('window.removeEventListener("keydown", onKey, true)');
+    const preventAt = source.indexOf("event.preventDefault()");
+    expect(preventAt).toBeGreaterThan(source.indexOf("if (!action) return;"));
   });
 });
 

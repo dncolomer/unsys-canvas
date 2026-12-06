@@ -225,11 +225,11 @@ export function CanvasCommandCheatsheet({
               <div className="flex items-baseline justify-between gap-2">
                 <span className="font-mono text-[12px] font-semibold">Bookmarks</span>
                 <span className="shrink-0 font-mono text-[10px] text-white/55">
-                  <kbd>⇧1–9 / 1–9 / 0</kbd>
+                  <kbd>⌥⇧1–9 / ⌥1–9 / ⌥0</kbd>
                 </span>
               </div>
               <p className="mt-1 font-mono text-[11px] leading-snug text-white/70">
-                Shift+1–9 saves this view (scroll, zoom, and a selected mark if there is one). 1–9 jumps there. 0 returns to where you were before the last jump. They save with the board.
+                Alt+Shift+1–9 saves this view (scroll, zoom, and a selected mark if there is one). Alt+1–9 jumps there. Alt+0 returns to where you were before the last jump. Plain number keys keep switching tools. They save with the board.
               </p>
             </div>
           </li>

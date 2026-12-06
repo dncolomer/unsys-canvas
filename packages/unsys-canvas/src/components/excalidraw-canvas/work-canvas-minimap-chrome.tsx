@@ -104,7 +104,7 @@ export function WorkCanvasMinimapChrome({
               key={bookmark.id}
               type="button"
               data-unsys-canvas-minimap-bookmark={bookmark.slot}
-              title={`${bookmark.name} — ${bookmark.slot} to jump, Shift+${bookmark.slot} to save`}
+              title={`${bookmark.name} — Alt+${bookmark.slot} to jump, Alt+Shift+${bookmark.slot} to save`}
               onClick={() => onJump(bookmark.slot)}
               onContextMenu={(event) => {
                 event.preventDefault();
