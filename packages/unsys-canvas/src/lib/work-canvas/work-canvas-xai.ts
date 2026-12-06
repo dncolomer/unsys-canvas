@@ -16,6 +16,7 @@ import {
   replaceUnsysCanvasSelection,
   type UnsysCanvasAskKind,
 } from "@/lib/work-canvas/work-canvas-commands";
+import { placeUnsysCanvasConnectReply } from "@/lib/work-canvas/work-canvas-connect";
 import {
   buildUnsysCanvasClearOverlapsUserMessage,
   unsysCanvasSelectionSummary,
@@ -147,6 +148,7 @@ export function unsysCanvasXaiNeedsBoardContext(kind?: string | null): boolean {
 
 export function unsysCanvasXaiMaxTokens(kind?: string | null): number {
   if (kind === "concepts") return 220;
+  if (kind === "connect") return 180;
   if (kind === "simplify") return 280;
   if (kind === "pretty") return 1600;
   if (kind === "refactor" || kind === "check" || kind === "suggest-insight") return 400;
@@ -664,6 +666,14 @@ export function applyUnsysCanvasAskReply(input: {
       // convert them. Use the generic merge so a drawn note is not followed
       // by a "Pretty failed" card.
       next = merge(text);
+    }
+  } else if (kind === "connect") {
+    const text = stripLearnerFacingWrappers(String(input.payload.text || "").trim());
+    if (text) {
+      next = placeUnsysCanvasConnectReply(live, selected, {
+        text,
+        turnId: input.payload.turnId,
+      });
     }
   } else if (kind === "concepts") {
     const labels = unsysCanvasConceptLabels(source, {

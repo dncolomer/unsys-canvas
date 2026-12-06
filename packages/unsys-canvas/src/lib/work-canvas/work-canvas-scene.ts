@@ -979,6 +979,8 @@ export function unsysCanvasNoteLabel(kind?: string | null): string {
       return "Subdivide";
     case "dictate":
       return "Dictate";
+    case "connect":
+      return "Connect";
     default:
       return BOARD_INSTRUCTION_NOTE_LABEL;
   }

@@ -25,6 +25,8 @@ export const UNSYS_CANVAS_EVENT_TYPES = [
   "fragment:extract",
   "undo",
   "redo",
+  "bookmark:save",
+  "bookmark:jump",
 ] as const;
 
 export type UnsysCanvasEventType = (typeof UNSYS_CANVAS_EVENT_TYPES)[number];
@@ -345,6 +347,14 @@ export class UnsysCanvasEventCollector {
 
   history(kind: "undo" | "redo", meta?: unknown): UnsysCanvasEvent[] {
     return [this.push(kind, asRecord(meta))];
+  }
+
+  bookmarkSave(meta?: unknown): UnsysCanvasEvent[] {
+    return [this.push("bookmark:save", asRecord(meta))];
+  }
+
+  bookmarkJump(meta?: unknown): UnsysCanvasEvent[] {
+    return [this.push("bookmark:jump", asRecord(meta))];
   }
 
   markGestureBusy(_busy?: boolean) {}

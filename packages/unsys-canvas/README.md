@@ -13,7 +13,7 @@ import { UnsysCanvas } from "unsys-canvas";
 import "unsys-canvas/styles.css";
 ```
 
-The package owns the command registry (prompts, parse, placement) and emits raw board changes. Theming is a `style` prop. There is no default LLM. Live collaboration is an opt-in `collaboration` transport plus Invite. Long replies are placed in pieces you can pick, copy, and drag parts out of. See the [repository README](https://github.com/dncolomer/unsys-canvas) and [docs/ARCHITECTURE.md](../../docs/ARCHITECTURE.md).
+The package owns the command registry (prompts, parse, placement) and emits raw board changes. Theming is a `style` prop. There is no default LLM. Live collaboration is an opt-in `collaboration` transport plus Invite. Long replies are placed in pieces you can pick, copy, and drag parts out of. Cmd/Ctrl+K searches commands, board text, and bookmarks via Excalidraw's command palette. Connect drops one piece onto another; the mini-map and bookmarks use Excalidraw's overview plus scene-persisted views. See the [repository README](https://github.com/dncolomer/unsys-canvas) and [docs/ARCHITECTURE.md](../../docs/ARCHITECTURE.md).
 
 ## License
 

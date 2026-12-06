@@ -26,12 +26,17 @@ export type LiveExcalidrawAppState = UnsysCanvasAppState & {
   isRotating?: boolean;
   draggingElement?: unknown;
   editingElement?: unknown;
+  minimapEnabled?: boolean;
+  openDialog?: { name?: string } | null;
+  elementsToHighlight?: unknown;
 };
 
 export type LiveViewportTarget =
   | UnsysCanvasElement
   | readonly UnsysCanvasElement[]
-  | UnsysCanvasElement[];
+  | UnsysCanvasElement[]
+  | { x: number; y: number; width?: number; height?: number }
+  | string;
 
 export type LiveViewportOpts = {
   target: LiveViewportTarget;

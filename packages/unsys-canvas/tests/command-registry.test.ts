@@ -34,6 +34,9 @@ describe("command registry", () => {
     expect(getUnsysCanvasCommand("pretty")?.needsModel).toBe(true);
     expect(getUnsysCanvasCommand("pretty")?.catalog).toBe(true);
     expect(unsysCanvasCommandPlacement("pretty")).toBe("beside");
+    expect(getUnsysCanvasCommand("connect")?.label).toBe("Connect");
+    expect(getUnsysCanvasCommand("connect")?.needsModel).toBe(true);
+    expect(unsysCanvasGestureCommandId("drop")).toBe("connect");
     expect(isUnsysCanvasKnownCommandId("ask")).toBe(true);
     expect(isUnsysCanvasKnownCommandId("not-a-command")).toBe(false);
   });
