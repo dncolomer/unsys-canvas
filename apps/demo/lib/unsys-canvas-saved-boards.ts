@@ -80,8 +80,8 @@ export function parseSavedUnsysCanvasBoards(raw: string | null | undefined): Uns
     for (const item of parsed) {
       const board = coerceSavedBoard(item);
       if (!board) continue;
-      if (seen.has(board.hash)) continue;
-      seen.add(board.hash);
+      if (seen.has(board.id)) continue;
+      seen.add(board.id);
       boards.push(board);
     }
     return boards;
@@ -338,4 +338,96 @@ function windowBoardStorage(): UnsysCanvasBoardStorage | null {
   } catch {
     return null;
   }
+}
+
+/* ---------------- autosave: one living entry per board ---------------- */
+
+export function findSavedUnsysCanvasBoardByHash(
+  boards: readonly UnsysCanvasBoard[],
+  hash: string,
+): UnsysCanvasBoard | null {
+  const key = unsysCanvasBoardHash(hash);
+  if (!key) return null;
+  return boards.find((board) => unsysCanvasBoardHash(board.hash) === key) ?? null;
+}
+
+export function writeSavedUnsysCanvasBoards(
+  boards: readonly UnsysCanvasBoard[],
+  storage: UnsysCanvasBoardStorage | null = windowBoardStorage(),
+): boolean {
+  if (!storage) return false;
+  try {
+    storage.setItem(UNSYS_CANVAS_SAVED_BOARDS_STORAGE, JSON.stringify(boards));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Keep one entry per open board. With an `id` that already exists the entry gets
+ * the new hash (and moves to the front); otherwise a new entry is created. The
+ * title is kept unless one is passed.
+ */
+export function autosaveUnsysCanvasBoard(
+  existing: readonly UnsysCanvasBoard[],
+  input: { id?: string | null; hash: string; title?: string; now?: Date },
+): SaveUnsysCanvasBoardResult {
+  const hash = unsysCanvasBoardHash(input.hash);
+  if (!hash) return { ok: false, reason: "empty-hash" };
+  if (!hash.startsWith(UNSYS_CANVAS_HASH_PREFIX) || hash.length <= UNSYS_CANVAS_HASH_PREFIX.length) {
+    return { ok: false, reason: "invalid-hash" };
+  }
+  const previous = input.id ? existing.find((board) => board.id === input.id) : undefined;
+  const title =
+    String(input.title || "").trim() ||
+    previous?.title ||
+    defaultUnsysCanvasBoardTitle({ now: input.now });
+  const board: UnsysCanvasBoard = {
+    id: previous?.id || input.id || newSavedBoardId(input.now),
+    title,
+    added: unsysCanvasBoardAddedStamp(input.now),
+    note: previous?.note || "Saved on this device.",
+    hash,
+    origin: "local",
+  };
+  return { ok: true, board, boards: [board, ...existing.filter((item) => item.id !== board.id)] };
+}
+
+export function renameSavedUnsysCanvasBoard(
+  existing: readonly UnsysCanvasBoard[],
+  id: string,
+  title: string,
+): UnsysCanvasBoard[] | null {
+  const name = String(title || "").trim();
+  if (!name || !existing.some((board) => board.id === id)) return null;
+  return existing.map((board) => (board.id === id ? { ...board, title: name.slice(0, 80) } : board));
+}
+
+/** A copy that starts from the same hash and gets its own id. */
+export function duplicateSavedUnsysCanvasBoard(
+  existing: readonly UnsysCanvasBoard[],
+  id: string,
+  now = new Date(),
+): { board: UnsysCanvasBoard; boards: UnsysCanvasBoard[] } | null {
+  const source = existing.find((board) => board.id === id);
+  if (!source) return null;
+  const board: UnsysCanvasBoard = {
+    ...source,
+    id: `${newSavedBoardId(now)}-copy`,
+    title: `${source.title} copy`.slice(0, 80),
+    added: unsysCanvasBoardAddedStamp(now),
+    origin: "local",
+  };
+  return { board, boards: [board, ...existing] };
+}
+
+/** Case-insensitive title filter for the board switcher. */
+export function filterUnsysCanvasBoards(
+  boards: readonly UnsysCanvasBoard[],
+  query: string,
+): UnsysCanvasBoard[] {
+  const q = String(query || "").trim().toLowerCase();
+  if (!q) return [...boards];
+  return boards.filter((board) => board.title.toLowerCase().includes(q));
 }

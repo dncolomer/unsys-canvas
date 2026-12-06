@@ -16,3 +16,22 @@ body {
   color: var(--foreground);
   font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
 }
+
+/* Focus mode: the sidebar and the top-right menu fade while drawing or typing. */
+[data-unsys-canvas-host] [data-unsys-canvas-sidebar],
+[data-unsys-canvas-host] [data-unsys-canvas-top-right] {
+  transition: opacity 320ms ease;
+}
+
+[data-unsys-canvas-host][data-unsys-canvas-focus="on"] [data-unsys-canvas-sidebar],
+[data-unsys-canvas-host][data-unsys-canvas-focus="on"] [data-unsys-canvas-top-right] {
+  opacity: 0;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-unsys-canvas-host] [data-unsys-canvas-sidebar],
+  [data-unsys-canvas-host] [data-unsys-canvas-top-right] {
+    transition: none;
+  }
+}

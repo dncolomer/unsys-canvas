@@ -143,23 +143,19 @@ describe("unsys-canvas saved boards", () => {
 
   it("wires Save board on the canvas and reads saved boards in the directory", () => {
     const app = readRepo("components/unsys-canvas-app.tsx");
-    expect(app).toContain("UnsysCanvasSaveBoard");
-    expect(app).toContain("UnsysCanvasBoardsMenu");
+    expect(app).toContain("UnsysCanvasBoardMenu");
     expect(app).toContain("flushHash");
     expect(app).toContain("encodeUnsysCanvasHash");
     expect(app).toContain("replaceUnsysCanvasLocationHash");
     expect(app).not.toContain("data-unsys-canvas-copy-link");
-    const save = readRepo("components/unsys-canvas-save-board.tsx");
-    expect(save).toContain("data-unsys-canvas-save-board");
-    expect(save).toContain("saveUnsysCanvasBoard");
-    expect(save).toContain("fixed bottom-2");
-    expect(save).not.toContain("flex-col-reverse");
+    const menu = readRepo("components/unsys-canvas-board-menu.tsx");
+    expect(menu).toContain("data-unsys-canvas-save-board");
+    expect(menu).toContain("saveUnsysCanvasBoard");
     const directory = readRepo("components/unsys-canvas-directory.tsx");
     expect(directory).toContain("listUnsysCanvasDirectoryBoards");
     expect(directory).toContain("data-unsys-canvas-board-origin");
     expect(directory).toContain("data-unsys-canvas-delete-board");
     expect(directory).toContain("confirmDeleteUnsysCanvasBoard");
-    const menu = readRepo("components/unsys-canvas-boards-menu.tsx");
     expect(menu).toContain("data-unsys-canvas-boards-menu");
     expect(menu).toContain("data-unsys-canvas-delete-board");
     expect(menu).toContain("confirmDeleteUnsysCanvasBoard");

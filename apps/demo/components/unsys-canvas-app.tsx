@@ -3,11 +3,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   CanvasCommandRail,
+  CanvasRailToggle,
   CanvasTopicCard,
-  CommandMark,
   UnsysCanvas,
-  UNSYS_CANVAS_COMMAND_STRIPE_CLASS,
-  UNSYS_CANVAS_COMMAND_STRIPE_MARK_CLASS,
   createUnsysCanvasWebsocketTransport,
   emptyUnsysCanvasScene,
   encodeUnsysCanvasHash,
@@ -18,8 +16,11 @@ import {
   type UnsysCanvasModelRequest,
   type UnsysCanvasScene,
 } from "unsys-canvas";
-import { UnsysCanvasBoardsMenu } from "@/components/unsys-canvas-boards-menu";
-import { UnsysCanvasSaveBoard } from "@/components/unsys-canvas-save-board";
+import { UnsysCanvasBoardMenu } from "@/components/unsys-canvas-board-menu";
+import { UnsysCanvasBoardSwitcher } from "@/components/unsys-canvas-board-switcher";
+import { confirmDeleteUnsysCanvasBoard } from "@/lib/unsys-canvas-saved-boards";
+import { useUnsysCanvasAutosave } from "@/lib/use-unsys-canvas-autosave";
+import { useUnsysCanvasFocusMode } from "@/lib/use-unsys-canvas-focus-mode";
 import { UnsysCanvasSettings } from "@/components/unsys-canvas-settings";
 import {
   readUnsysCanvasCollabRelay,
@@ -31,6 +32,14 @@ import { createDemoCanvasRunModel } from "@/lib/canvas-chat-client";
 import { useUnsysCanvasSpeech } from "@/lib/unsys-canvas-speech";
 import { SYSTEM_AESTHETIC_IMAGES } from "@/lib/aesthetics";
 import { withPublicBase } from "@/lib/public-path";
+import {
+  DEFAULT_UNSYS_CANVAS_LAYOUT,
+  parseUnsysCanvasLayout,
+  unsysCanvasLayoutAutosaves,
+  unsysCanvasLayoutFocusMode,
+  unsysCanvasLayoutHasSwitcher,
+  type UnsysCanvasLayout,
+} from "@/lib/unsys-canvas-layout";
 
 const HASH_WRITE_MS = 400;
 
@@ -41,6 +50,9 @@ export function UnsysCanvasApp() {
   const [busy, setBusy] = useState(false);
   const [railCollapsed, setRailCollapsed] = useState(false);
   const [collabRelay, setCollabRelay] = useState("");
+  const [layout, setLayout] = useState<UnsysCanvasLayout>(DEFAULT_UNSYS_CANVAS_LAYOUT);
+  const [layoutSearch, setLayoutSearch] = useState("");
+  const [switcherOpen, setSwitcherOpen] = useState(false);
   const collaboration = useMemo(
     () =>
       isUnsysCanvasRelayUrl(collabRelay)
@@ -85,6 +97,8 @@ export function UnsysCanvasApp() {
   useEffect(() => {
     setRailCollapsed(readUnsysCanvasRailCollapsed());
     setCollabRelay(readUnsysCanvasCollabRelay());
+    setLayout(parseUnsysCanvasLayout(window.location.search));
+    setLayoutSearch(window.location.search);
   }, []);
 
   const toggleRailCollapsed = useCallback(() => {
@@ -150,6 +164,30 @@ export function UnsysCanvasApp() {
     return () => window.removeEventListener("hashchange", onHashChange);
   }, []);
 
+  const autosave = useUnsysCanvasAutosave({
+    scene,
+    flushHash,
+    enabled: boardReady && unsysCanvasLayoutAutosaves(layout),
+  });
+  const hasSwitcher = unsysCanvasLayoutHasSwitcher(layout);
+  const focusMode = useUnsysCanvasFocusMode(unsysCanvasLayoutFocusMode(layout, layoutSearch));
+
+  // Cmd/Ctrl+K opens the board switcher. It takes the shortcut from Excalidraw's
+  // "Add link"; that action stays in the right-click menu.
+  useEffect(() => {
+    if (!hasSwitcher) return;
+    const onKey = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && !event.altKey && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        event.stopPropagation();
+        autosave.refresh();
+        setSwitcherOpen((open) => !open);
+      }
+    };
+    document.addEventListener("keydown", onKey, true);
+    return () => document.removeEventListener("keydown", onKey, true);
+  }, [hasSwitcher, autosave]);
+
   if (!boardReady) return null;
 
   const rail = (
@@ -161,6 +199,7 @@ export function UnsysCanvasApp() {
         railCollapsed ? "w-12 items-center pb-2 pt-1" : "w-64"
       }`}
     >
+      <CanvasRailToggle collapsed={railCollapsed} onToggle={toggleRailCollapsed} />
       {railCollapsed ? (
         <CanvasCommandRail collapsed dictateListening={speech.listening} />
       ) : (
@@ -178,46 +217,15 @@ export function UnsysCanvasApp() {
           </div>
         </>
       )}
-      <div
-        data-unsys-canvas-rail-actions
-        className={
-          railCollapsed
-            ? "mt-auto flex w-full flex-col items-center gap-0.5 px-1 pb-0.5 pt-1"
-            : "mt-auto flex w-full shrink-0 flex-col border-t border-white/20"
-        }
-      >
-        <button
-          type="button"
-          data-unsys-canvas-rail-toggle
-          aria-pressed={railCollapsed}
-          aria-label={railCollapsed ? "Expand sidebar" : "Minimize sidebar"}
-          title={railCollapsed ? "Expand sidebar" : "Minimize sidebar"}
-          onClick={toggleRailCollapsed}
-          className={
-            railCollapsed
-              ? UNSYS_CANVAS_COMMAND_STRIPE_CLASS
-              : "flex w-full shrink-0 items-center gap-2 border-b border-white/20 px-3 py-2 text-left font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-white/80 hover:text-white"
-          }
-        >
-          <CommandMark
-            id={railCollapsed ? "rail-expand" : "rail-collapse"}
-            label={railCollapsed ? "Expand sidebar" : "Minimize sidebar"}
-            className={railCollapsed ? UNSYS_CANVAS_COMMAND_STRIPE_MARK_CLASS : "h-3.5 w-3.5 shrink-0"}
-          />
-          {railCollapsed ? null : <span>Minimize</span>}
-        </button>
-        <UnsysCanvasBoardsMenu railCollapsed={railCollapsed} />
-        <UnsysCanvasSaveBoard
-          scene={scene}
-          railCollapsed={railCollapsed}
-          flushHash={flushHash}
-        />
-      </div>
     </aside>
   );
 
   return (
-    <div data-unsys-canvas-host className="h-screen min-h-0 w-full">
+    <div
+      data-unsys-canvas-host
+      data-unsys-canvas-focus={focusMode ? "on" : "off"}
+      className="h-screen min-h-0 w-full"
+    >
       <UnsysCanvas
         boardId={`unsys-canvas-${boardEpoch}`}
         scene={scene}
@@ -231,9 +239,34 @@ export function UnsysCanvasApp() {
         onDictateActive={speech.onDictateActive}
         collaboration={collaboration}
         invite
+        topRight={(context) => (
+          <UnsysCanvasBoardMenu
+            layout={layout}
+            scene={scene}
+            flushHash={flushHash}
+            context={context}
+            autosave={autosave}
+            onOpenSwitcher={() => {
+              autosave.refresh();
+              setSwitcherOpen(true);
+            }}
+          />
+        )}
         inviteHint="Invite uses the hosted collaboration relay by default. Override the URL in Settings if you want to use your own."
         slots={{ rail }}
       />
+      {hasSwitcher ? (
+        <UnsysCanvasBoardSwitcher
+          open={switcherOpen}
+          onClose={() => setSwitcherOpen(false)}
+          boards={autosave.boards}
+          currentId={autosave.currentId}
+          search={layoutSearch}
+          onDelete={(board) => {
+            if (confirmDeleteUnsysCanvasBoard(board.title)) autosave.remove(board);
+          }}
+        />
+      ) : null}
     </div>
   );
 }
