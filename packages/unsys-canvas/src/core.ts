@@ -46,6 +46,19 @@ export {
 } from "@/lib/work-canvas/work-canvas";
 
 export {
+  UNSYS_CANVAS_PIECE_CUSTOM_DATA_KEY,
+  UNSYS_CANVAS_FRAGMENT_CUSTOM_DATA_KEY,
+  UNSYS_CANVAS_FRAGMENT_LINK_CUSTOM_DATA_KEY,
+  unsysCanvasReplyPieces,
+  unsysCanvasLatexTopLevelTerms,
+  unsysCanvasLatexTermsForText,
+  unsysCanvasClientToScene,
+  buildUnsysCanvasFragment,
+  type UnsysCanvasFragmentExtractEvent,
+  type UnsysCanvasPieceData,
+} from "@/lib/work-canvas/work-canvas-fragments";
+
+export {
   encodeUnsysCanvasHash,
   decodeUnsysCanvasHash,
   readUnsysCanvasHashFromLocation,

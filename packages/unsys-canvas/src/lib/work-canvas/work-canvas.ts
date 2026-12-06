@@ -384,3 +384,34 @@ export type {
   LaserStroke,
   LaserStrokeKind,
 } from "@/lib/work-canvas/work-canvas-laser-gestures";
+
+export {
+  UNSYS_CANVAS_FRAGMENT_CUSTOM_DATA_KEY,
+  UNSYS_CANVAS_FRAGMENT_HINTS,
+  UNSYS_CANVAS_FRAGMENT_LINK_CUSTOM_DATA_KEY,
+  UNSYS_CANVAS_FRAGMENT_MIME,
+  UNSYS_CANVAS_PIECE_CUSTOM_DATA_KEY,
+  UNSYS_CANVAS_PIECE_MAX,
+  UNSYS_CANVAS_PIECE_MIN_CHARS,
+  buildUnsysCanvasFragment,
+  unsysCanvasBoxEdgePoint,
+  unsysCanvasClientToScene,
+  unsysCanvasDetachCopiedPieces,
+  unsysCanvasFragmentHost,
+  unsysCanvasFragmentKind,
+  unsysCanvasFragmentWidth,
+  unsysCanvasLatexTermSource,
+  unsysCanvasLatexTermsForText,
+  unsysCanvasLatexTopLevelTerms,
+  unsysCanvasPieceData,
+  unsysCanvasReplyPieces,
+  unsysCanvasTermSourceFromSelection,
+} from "@/lib/work-canvas/work-canvas-fragments";
+export type {
+  UnsysCanvasFragmentData,
+  UnsysCanvasFragmentExtractEvent,
+  UnsysCanvasFragmentKind,
+  UnsysCanvasLatexTermEntry,
+  UnsysCanvasPieceData,
+  UnsysCanvasViewportState,
+} from "@/lib/work-canvas/work-canvas-fragments";

@@ -83,6 +83,7 @@ import { useWorkCanvasThinking } from "@/components/excalidraw-canvas/use-work-c
 import { useWorkCanvasCommands } from "@/components/excalidraw-canvas/use-work-canvas-commands";
 import { useWorkCanvasLaser } from "@/components/excalidraw-canvas/use-work-canvas-laser";
 import { useWorkCanvasLatex } from "@/components/excalidraw-canvas/use-work-canvas-latex";
+import { useWorkCanvasFragments } from "@/components/excalidraw-canvas/use-work-canvas-fragments";
 import { WorkCanvasLatexLayer } from "@/components/excalidraw-canvas/work-canvas-latex-layer";
 import {
   UNSYS_CANVAS_LIVE_VIEW_BACKGROUND,
@@ -749,6 +750,15 @@ export function ExcalidrawCanvas({
       { applyingRemote: applyingRemoteRef },
     );
   }, [canvasApiReady, collaborators, isCollaborating]);
+  const { getTermEntries, pullOutTerm, detachCopiedPieces } = useWorkCanvasFragments({
+    hostRef: canvasHostRef,
+    apiRef: excalidrawAPIRef,
+    isLoaded,
+    disabled: viewModeEnabled,
+    onExtract: (event) => {
+      emitCanvasEventsRef.current(canvasEventCollectorRef.current.fragment(event));
+    },
+  });
   const { onLaserPointerUpdate } = useWorkCanvasLaser({
     apiRef: excalidrawAPIRef,
     handleQuickActionRef,
@@ -809,8 +819,10 @@ export function ExcalidrawCanvas({
       closeMenu: () => {
         excalidrawAPIRef.current?.updateScene({ appState: { contextMenu: null } as never });
       },
+      getTermEntries,
+      onTerm: pullOutTerm,
     });
-  }, [handleQuickActionRef, isLoaded, selectedCanvasElements]);
+  }, [getTermEntries, handleQuickActionRef, isLoaded, pullOutTerm, selectedCanvasElements]);
 
   useEffect(() => {
     if (applyElementsNonce == null || applyElementsNonce === lastApplyNonceRef.current) return;
@@ -959,6 +971,18 @@ export function ExcalidrawCanvas({
           remoteWrite = true;
         }
       }
+      if (!remoteWrite && appState?.cursorButton !== "down") {
+        // Alt-drag copy of a reply piece: take the copy out of the reply group.
+        detachCopiedPieces(sceneData.elements, (next) => {
+          commitScene(
+            excalidrawAPIRef.current,
+            { elements: next },
+            { applyingRemote: applyingRemoteRef },
+          );
+          sceneData.elements = next;
+          sceneDataRef.current = sceneData;
+        });
+      }
       if (remoteWrite) {
         canvasEventCollectorRef.current.syncWithoutEmit(sceneData);
       } else {
@@ -990,7 +1014,14 @@ export function ExcalidrawCanvas({
       const laserOn = unsysCanvasPointerToolActive(appState.activeTool);
       setLaserToolActive((prev) => (prev === laserOn ? prev : laserOn));
     },
-    [broadcastScene, debouncedExportPNG, syncCanvasSelection, syncLatexOverlay, syncThinkingOverlay],
+    [
+      broadcastScene,
+      debouncedExportPNG,
+      detachCopiedPieces,
+      syncCanvasSelection,
+      syncLatexOverlay,
+      syncThinkingOverlay,
+    ],
   );
 
   const handlePointerUpdate = useCallback(

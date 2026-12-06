@@ -23,6 +23,8 @@ import {
  * the installed build so an upgrade fails loudly.
  */
 export const UNSYS_CANVAS_CONTEXT_MENU_LABEL = "Commands";
+/** Second block, shown when the selection is one text with LaTeX in it. */
+export const UNSYS_CANVAS_CONTEXT_MENU_TERMS_LABEL = "Pull out term";
 
 export const UNSYS_CANVAS_CONTEXT_MENU_SELECTORS = {
   list: "ul.context-menu",
@@ -68,19 +70,20 @@ function buildSection(
   doc: Document,
   entries: readonly UnsysCanvasContextMenuEntry[],
   onRun: (id: string) => void,
+  options?: { label?: string; separator?: boolean; testIdPrefix?: string },
 ): HTMLElement[] {
   const S = UNSYS_CANVAS_CONTEXT_MENU_SELECTORS;
   const nodes: HTMLElement[] = [];
   const header = doc.createElement("li");
   header.setAttribute(SECTION_ATTR, "header");
-  header.textContent = UNSYS_CANVAS_CONTEXT_MENU_LABEL;
+  header.textContent = options?.label ?? UNSYS_CANVAS_CONTEXT_MENU_LABEL;
   header.style.cssText =
     "padding:0.25rem 1.25rem;font-size:0.65rem;letter-spacing:0.08em;text-transform:uppercase;opacity:0.55;pointer-events:none;";
   nodes.push(header);
   for (const entry of entries) {
     const li = doc.createElement("li");
     li.setAttribute(SECTION_ATTR, "item");
-    li.setAttribute("data-testid", `unsys-canvas-command-${entry.id}`);
+    li.setAttribute("data-testid", `${options?.testIdPrefix ?? "unsys-canvas-command-"}${entry.id}`);
     const button = doc.createElement("button");
     button.type = "button";
     button.className = S.item;
@@ -101,6 +104,7 @@ function buildSection(
     });
     nodes.push(li);
   }
+  if (options?.separator === false) return nodes;
   // Native Excalidraw divider, with extra vertical space so Commands
   // don't sit flush against Cut / Copy / Paste. The mid-gray rule
   // (#adb5bd) is visible on both light and dark popup backgrounds.
@@ -147,6 +151,10 @@ export type UnsysCanvasContextMenuOptions = {
   onRun: (id: string) => void;
   /** Close Excalidraw's menu after a command is chosen. */
   closeMenu: () => void;
+  /** LaTeX terms of the selected text; read each time a menu opens. */
+  getTermEntries?: () => readonly UnsysCanvasContextMenuEntry[];
+  /** Pull the chosen term out as its own element. */
+  onTerm?: (id: string) => void;
 };
 
 /** Install the observer. Returns a disposer. */
@@ -159,13 +167,37 @@ export function installUnsysCanvasContextMenu(options: UnsysCanvasContextMenuOpt
     const lists = host.querySelectorAll<HTMLElement>(UNSYS_CANVAS_CONTEXT_MENU_SELECTORS.list);
     for (const list of lists) {
       if (list.querySelector(`[${SECTION_ATTR}]`)) continue;
-      if (!options.canRun() || !unsysCanvasContextMenuIsForSelection(list)) continue;
-      const entries = options.getEntries();
-      if (!entries.length) continue;
-      const nodes = buildSection(doc, entries, (id) => {
-        options.closeMenu();
-        options.onRun(id);
-      });
+      if (!unsysCanvasContextMenuIsForSelection(list)) continue;
+      const entries = options.canRun() ? options.getEntries() : [];
+      const terms = options.getTermEntries && options.onTerm ? options.getTermEntries() : [];
+      if (!entries.length && !terms.length) continue;
+      const nodes: HTMLElement[] = [];
+      if (entries.length) {
+        nodes.push(
+          ...buildSection(
+            doc,
+            entries,
+            (id) => {
+              options.closeMenu();
+              options.onRun(id);
+            },
+            { separator: !terms.length },
+          ),
+        );
+      }
+      if (terms.length) {
+        nodes.push(
+          ...buildSection(
+            doc,
+            terms,
+            (id) => {
+              options.closeMenu();
+              options.onTerm?.(id);
+            },
+            { label: UNSYS_CANVAS_CONTEXT_MENU_TERMS_LABEL, testIdPrefix: "unsys-canvas-term-" },
+          ),
+        );
+      }
       list.prepend(...nodes);
       refitPopover(list, host);
     }

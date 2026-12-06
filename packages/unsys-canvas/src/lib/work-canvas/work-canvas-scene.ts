@@ -16,6 +16,7 @@ import {
   UNSYS_CANVAS_CANVAS_SHAPE_TYPES,
   type UnsysCanvasCanvasShapeType,
 } from "@/lib/work-canvas/work-canvas-prompts";
+import { unsysCanvasTextHasLatex } from "@/lib/work-canvas/work-canvas-latex";
 
 export const UNSYS_CANVAS_CANVAS_CUSTOM_DATA_KEY = "unsysCanvasTurn" as const;
 export const UNSYS_CANVAS_LOADING_CUSTOM_DATA_KEY = "unsysCanvasLoading" as const;
@@ -1033,9 +1034,17 @@ export function boardInstructionNoteElements(input: {
   elementIds?: UnsysCanvasNoteElementIds | null;
   /** Empty body still draws the card (live dictate). */
   allowEmpty?: boolean;
+  /**
+   * Two or more pieces: the body is a stack of piece rectangles, each with
+   * its own bound text, all in the card's group. Each piece keeps its source
+   * in customData so a copy renders and edits like the original.
+   */
+  pieces?: readonly string[] | null;
 }): { elements: UnsysCanvasElement[]; width: number; height: number } {
   const text = String(input.text || "").trim();
   if (!text && !input.allowEmpty) return { elements: [], width: 0, height: 0 };
+  const pieces = (input.pieces ?? []).map((piece) => String(piece || "").trim()).filter(Boolean);
+  if (pieces.length >= 2) return boardInstructionPieceNoteElements({ ...input, pieces });
   const title = String(input.label || "").trim() || BOARD_INSTRUCTION_NOTE_LABEL;
   const fontSize = Number(input.fontSize) || DEFAULT_FONT_SIZE;
   const textWidth = Math.max(96, Number(input.textWidth) || UNSYS_CANVAS_TEXT_BOX_WIDTH);
@@ -1069,7 +1078,7 @@ export function boardInstructionNoteElements(input: {
         width,
         height: bodyHeight,
         strokeColor: UNSYS_CANVAS_STROKE_COLOR,
-        backgroundColor: BOARD_INSTRUCTION_NOTE_BODY_FILL,
+        backgroundColor: boardNoteBodyFill(text),
         fillStyle: "solid",
         strokeWidth: 2,
         roughness: 0,
@@ -1149,6 +1158,153 @@ export function boardInstructionNoteElements(input: {
     bodyText.originalText = "";
   }
   return { elements: converted, width, height };
+}
+
+/** A piece that is one display-math block renders taller than a text line. */
+const BOARD_NOTE_DISPLAY_MATH = /^\s*(?:\$\$[\s\S]+\$\$|\\\[[\s\S]+\\\])\s*$/;
+
+/**
+ * KaTeX paints under Excalidraw's canvases, so a solid body fill would hide
+ * it. Bodies whose text has math stay unfilled.
+ */
+function boardNoteBodyFill(text: string): string {
+  return unsysCanvasTextHasLatex(text) ? "transparent" : BOARD_INSTRUCTION_NOTE_BODY_FILL;
+}
+
+/** customData key on each piece of a split reply. Mirrors work-canvas-fragments. */
+const BOARD_NOTE_PIECE_KEY = "unsysCanvasPiece";
+
+/** Card whose body is a stack of pieces (see `pieces` on boardInstructionNoteElements). */
+function boardInstructionPieceNoteElements(input: {
+  x: number;
+  y: number;
+  textWidth: number;
+  label?: string | null;
+  fontSize?: number;
+  textCustomData?: Record<string, unknown> | null;
+  bodyCustomData?: Record<string, unknown> | null;
+  headerCustomData?: Record<string, unknown> | null;
+  locked?: boolean;
+  pieces: readonly string[];
+}): { elements: UnsysCanvasElement[]; width: number; height: number } {
+  const title = String(input.label || "").trim() || BOARD_INSTRUCTION_NOTE_LABEL;
+  const fontSize = Number(input.fontSize) || DEFAULT_FONT_SIZE;
+  const textWidth = Math.max(96, Number(input.textWidth) || UNSYS_CANVAS_TEXT_BOX_WIDTH);
+  const wraps = input.pieces.map((piece) => wrapUnsysCanvasText(piece, textWidth, fontSize));
+  const innerWidth = Math.max(...wraps.map((wrap) => wrap.width));
+  const width = innerWidth + BOARD_NOTE_PAD_X * 2;
+  const locked = input.locked === true;
+  const groupId = nextElementId("grp");
+  const kind = (
+    data: Record<string, unknown> | null | undefined,
+    part: "body" | "header" | "text" | "label",
+  ) => ({
+    ...(data ?? {}),
+    [BOARD_INSTRUCTION_NOTE_KEY]: part,
+  });
+  const headerSource = input.headerCustomData ?? input.bodyCustomData;
+  const skeletons: UnsysCanvasSkeleton[] = [];
+  let cursorY = input.y + BOARD_NOTE_HEADER_HEIGHT;
+  wraps.forEach((wrap, index) => {
+    const piece = input.pieces[index]!;
+    const textHeight = BOARD_NOTE_DISPLAY_MATH.test(piece)
+      ? Math.max(wrap.height, Math.ceil(fontSize * 2.8))
+      : wrap.height;
+    const pieceHeight = BOARD_NOTE_PAD_Y + textHeight + BOARD_NOTE_PAD_Y;
+    skeletons.push(
+      {
+        type: "rectangle",
+        x: input.x,
+        y: cursorY,
+        width,
+        height: pieceHeight,
+        strokeColor: UNSYS_CANVAS_STROKE_COLOR,
+        backgroundColor: boardNoteBodyFill(piece),
+        fillStyle: "solid",
+        strokeWidth: 2,
+        roughness: 0,
+        locked,
+        groupIds: [groupId],
+        customData: kind(input.bodyCustomData, "body"),
+      },
+      {
+        type: "text",
+        text: piece,
+        x: input.x + BOARD_NOTE_PAD_X,
+        y: cursorY + BOARD_NOTE_PAD_Y,
+        width: innerWidth,
+        height: textHeight,
+        fontSize,
+        textAlign: "left",
+        verticalAlign: "top",
+        strokeColor: UNSYS_CANVAS_STROKE_COLOR,
+        autoResize: false,
+        locked,
+        groupIds: [groupId],
+        customData: kind(input.textCustomData ?? input.bodyCustomData, "text"),
+      },
+    );
+    cursorY += pieceHeight;
+  });
+  skeletons.push(
+    {
+      type: "rectangle",
+      x: input.x,
+      y: input.y,
+      width,
+      height: BOARD_NOTE_HEADER_HEIGHT,
+      strokeColor: UNSYS_CANVAS_STROKE_COLOR,
+      backgroundColor: BOARD_INSTRUCTION_NOTE_HEADER_FILL,
+      fillStyle: "solid",
+      strokeWidth: 1,
+      roughness: 0,
+      locked,
+      groupIds: [groupId],
+      customData: kind(headerSource, "header"),
+    },
+    {
+      type: "text",
+      text: title,
+      x: input.x + BOARD_NOTE_PAD_X,
+      y: input.y + 8,
+      width: innerWidth,
+      fontSize: BOARD_NOTE_HEADER_FONT,
+      textAlign: "left",
+      verticalAlign: "middle",
+      strokeColor: UNSYS_CANVAS_STROKE_COLOR,
+      autoResize: false,
+      locked,
+      groupIds: [groupId],
+      customData: kind(headerSource, "label"),
+    },
+  );
+  const converted = convertToExcalidrawElements(skeletons, { regenerateIds: true });
+  const count = input.pieces.length;
+  for (let index = 0; index < count; index += 1) {
+    const body = converted[index * 2];
+    const bodyText = converted[index * 2 + 1];
+    if (!body || !bodyText) continue;
+    bodyText.containerId = body.id;
+    bodyText.verticalAlign = "top";
+    bodyText.textAlign = "left";
+    body.boundElements = [{ type: "text", id: bodyText.id }];
+    const source = input.pieces[index]!;
+    for (const el of [body, bodyText]) {
+      el.customData = {
+        ...(el.customData ?? {}),
+        [BOARD_NOTE_PIECE_KEY]: { source, index, count, origin: el.id },
+      };
+    }
+  }
+  const header = converted[count * 2];
+  const label = converted[count * 2 + 1];
+  if (header && label) {
+    label.containerId = header.id;
+    label.verticalAlign = "middle";
+    label.textAlign = "left";
+    header.boundElements = [{ type: "text", id: label.id }];
+  }
+  return { elements: converted, width, height: cursorY - input.y };
 }
 
 /**
