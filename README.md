@@ -1,6 +1,6 @@
 # Unsys Canvas
 
-MIT **React package** (`unsys-canvas` on npm, currently 0.4.1) for thinking on an [Excalidraw](https://docs.excalidraw.com/) board, plus a public demo on GitHub Pages.
+MIT **React package** (`unsys-canvas` on npm, currently 0.4.2) for thinking on an [Excalidraw](https://docs.excalidraw.com/) board, plus a public demo on GitHub Pages.
 
 The package draws the board, holds the scene, shows the sidebar, and **defines every command** (prompts, parse, placement). It emits raw, detailed board changes. Every host supplies a thin model runner through **`runModel`** (or the older **`onAsk`**); there is no default LLM. Theming is a `style` prop only (CSS variables `--unsys-canvas-sidebar-*`). The package knows nothing about Uncertain Systems sessions, proof of work, the uncertainty model, or the embeddings service. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the host boundary and migration notes.
 
