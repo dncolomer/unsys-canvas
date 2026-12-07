@@ -45,7 +45,9 @@ Server-safe scene helpers, prompt builders, and the event collector live at `uns
 
 Built-in commands: **Simplify**, **Subdivide**, **Concepts**, **Do/run**, **Refactor**, **Pretty**, **Connect**. Right-click a selection to run any command (built-ins and host `commands`) from the **Commands** section at the top of Excalidraw's own context menu; the selection is kept. Option/Alt + letter shortcuts and the command rail still work. Pointer gestures: `?` Simplify, line Concepts, two lines Subdivide, loop Do/run, zigzag Refactor, check Pretty. **Pretty** tidies what is selected into a neat copy to its right: shapes, their text and arrows are kept (text stays inside its shape, arrows keep their source and target) and only the layout gets neater; the model, when there is text, may only fix typos and write math as LaTeX, and nothing is ever added. **Connect:** drag one text or reply piece onto another and hover a moment (hold Shift to skip the wait); a short relation is placed between them with arrows from both. Ordinary drags stay moves.
 
-**Search (⌘K / Ctrl+K)** opens Excalidraw's command palette with this board's commands (including host `commands`), board text and reply pieces (jump/zoom), bookmarks, and **Ask about selection**. Canvas text search remains Excalidraw's Cmd/Ctrl+F. **Mini-map** is Excalidraw's own overview (`Map` toggle, click/drag to pan). **Bookmarks:** Alt+Shift+1–9 (Option on macOS) saves this view (scroll, zoom, and a selected mark if there is one), Alt+1–9 jumps with a short animation, Alt+0 returns to where you were before the last jump. Plain number keys stay with Excalidraw's tools. The **Bookmarks** button next to Map does the same without keys (save to the next free slot with an optional name, jump, rename, delete, back). The listener runs in the capture phase and matches `event.code`, so it fires while the board has focus and ignores text fields. They persist in the scene with the board.
+A **prompt box** stays docked at the bottom of the board. Type or dictate into it; Run sends the question. It carries the current selection as a chip (or the whole board when nothing is selected). **Keep question on canvas** (on by default, remembered on this device) places the question next to the selection and binds the answer to it. With that off, only the answer is placed. Answers sit to the right of the selection when there is room, otherwise below, or at the viewport center with no selection.
+
+**Search (⌘K / Ctrl+K)** opens Excalidraw's command palette with this board's commands (including host `commands`), board text and reply pieces (jump/zoom), bookmarks, and **Ask about selection** (focuses the prompt box). Canvas text search remains Excalidraw's Cmd/Ctrl+F. **Mini-map** is Excalidraw's own overview (`Map` toggle, click/drag to pan). **Bookmarks:** Alt+Shift+1–9 (Option on macOS) saves this view (scroll, zoom, and a selected mark if there is one), Alt+1–9 jumps with a short animation, Alt+0 returns to where you were before the last jump. Plain number keys stay with Excalidraw's tools. The **Bookmarks** button next to Map does the same without keys (save to the next free slot with an optional name, jump, rename, delete, back). The listener runs in the capture phase and matches `event.code`, so it fires while the board has focus and ignores text fields. They persist in the scene with the board.
 
 ### Keyboard shortcuts and gestures
 
@@ -54,7 +56,9 @@ The in-app cheat sheet shows the same list.
 | Keys | What it does |
 | --- | --- |
 | Alt+S / B / C / D / R / P (Option on a Mac) | Run Simplify, Subdivide, Concepts, Do/run, Refactor or Pretty on the selection. Connect has no letter; use right-click or drag. |
-| Cmd+K / Ctrl+K | Open or close search: commands, board text, reply pieces, bookmarks, Ask about selection. |
+| / | Focus the prompt box at the bottom of the board. |
+| Alt+M (Option on a Mac) | Start or stop dictation in the prompt box. |
+| Cmd+K / Ctrl+K | Open or close search: commands, board text, reply pieces, bookmarks, Ask about selection (focuses the prompt box). |
 | Alt+Shift+1–9 | Save the current view in that bookmark slot. |
 | Alt+1–9 | Jump to that bookmark. |
 | Alt+0 | Go back to where you were before the last jump. |
@@ -67,7 +71,7 @@ The in-app cheat sheet shows the same list.
 | Alt-drag | Copy a picked piece out of its reply. |
 | Edit, highlight, drag | Drag part of a text onto the board as its own text. The original stays. |
 | Right-click | Commands for the selection, and Pull out term on math pieces. Press and hold on touch. |
-| Esc | Close search, menus, the bookmark list and this sheet. While editing text it ends the edit; otherwise it clears the tool or selection. |
+| Esc | Blur the prompt box, or close search, menus, the bookmark list and this sheet. While editing text it ends the edit; otherwise it clears the tool or selection. |
 | Typing in a text box or field | Our shortcuts stay out of the way while you type. Cmd/Ctrl+K still opens search. |
 
 Excalidraw's own shortcuts still apply. Plain number keys pick tools (1 select, 2 rectangle, 3 diamond, 4 ellipse, 5 arrow, 6 line, 7 draw, 8 text, 9 image, 0 eraser), Cmd/Ctrl+F finds text, Cmd/Ctrl+Z undoes and Cmd/Ctrl+Shift+Z redoes. Excalidraw's Help (?) has the full list.

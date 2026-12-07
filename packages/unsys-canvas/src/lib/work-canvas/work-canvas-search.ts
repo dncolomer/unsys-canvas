@@ -19,8 +19,12 @@ export const UNSYS_CANVAS_SEARCH_SHORTCUT = "Mod+K";
 export const UNSYS_CANVAS_ASK_SELECTION_ID = "ask-selection";
 export const UNSYS_CANVAS_ASK_SELECTION_LABEL = "Ask about selection";
 export const UNSYS_CANVAS_ASK_SELECTION_PROMPT = "What is this?";
+export const UNSYS_CANVAS_ASK_SELECTION_HINT = "Focus the prompt box with the current selection as context.";
 
-export type UnsysCanvasSearchKind = "command" | "text" | "bookmark" | "ask";
+export const UNSYS_CANVAS_DICTATE_PROMPT_ID = "dictate-prompt";
+export const UNSYS_CANVAS_DICTATE_PROMPT_LABEL = "Dictate";
+
+export type UnsysCanvasSearchKind = "command" | "text" | "bookmark" | "ask" | "dictate";
 
 export type UnsysCanvasSearchEntry = {
   id: string;
@@ -175,11 +179,26 @@ export function unsysCanvasSearchEntries(input: {
         kind: "ask",
         label: UNSYS_CANVAS_ASK_SELECTION_LABEL,
         hint: input.hasSelection
-          ? "Ask about the marks you have selected."
-          : "Select something on the board, then Ask.",
-        keywords: ["ask", "selection", "question"],
+          ? UNSYS_CANVAS_ASK_SELECTION_HINT
+          : "Focus the prompt box. With no selection it asks about the board.",
+        keywords: ["ask", "selection", "question", "prompt"],
         score: query ? score + 5 : 1.2,
         commandId: "ask",
+      });
+    }
+  }
+
+  {
+    const score = query ? bestScore(["dictate", "mic", "microphone", "speech", "voice"], query) : 1;
+    if (score > 0) {
+      rows.push({
+        id: UNSYS_CANVAS_DICTATE_PROMPT_ID,
+        kind: "dictate",
+        label: UNSYS_CANVAS_DICTATE_PROMPT_LABEL,
+        hint: "Focus the prompt box and start the microphone.",
+        keywords: ["dictate", "mic", "speech"],
+        score: query ? score : 1.1,
+        shortcut: "⌥M",
       });
     }
   }

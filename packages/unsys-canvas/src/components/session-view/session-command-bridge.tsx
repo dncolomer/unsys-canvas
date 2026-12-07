@@ -6,16 +6,23 @@ import type { UnsysCanvasCommandId } from "@/lib/work-canvas/work-canvas-command
 export type CanvasDictateApi = {
   transcript: string;
   getLiveTranscript?: () => string;
-  write: (text: string, commit: boolean) => void;
-  /** Stop recording and run Do/run on the dictate note. */
-  run: (text: string) => void;
   onActive?: (active: boolean) => void;
+  /** Focus the prompt box and start or stop the microphone. */
+  start?: () => void;
+};
+
+export type CanvasPromptApi = {
+  focus: () => void;
+  blur: () => void;
+  toggleMic: () => void;
+  isFocused: () => boolean;
 };
 
 export type CanvasCommandApi = {
   selectionActive: boolean;
   run: (id: UnsysCanvasCommandId) => void;
   dictate: CanvasDictateApi | null;
+  prompt: CanvasPromptApi | null;
   /** Laser pointer mode. Click on, click again off. */
   pointer: { active: boolean; toggle: () => void } | null;
   /** Craft insight is unmounted. Always empty. */

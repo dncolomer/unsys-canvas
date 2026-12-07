@@ -8,7 +8,6 @@ import {
   UNSYS_CANVAS_COMMAND_STRIPE_CLASS,
   UNSYS_CANVAS_COMMAND_STRIPE_MARK_CLASS,
 } from "@/components/excalidraw-canvas/command-plate";
-import { UnsysCanvasDictateButton } from "@/components/session-view/work-canvas-dictate-button";
 import { UnsysCanvasPointerButton } from "@/components/session-view/work-canvas-pointer-button";
 import { CanvasCommandCheatsheet } from "@/components/session-view/session-command-cheatsheet";
 import { useCanvasCommandApi } from "@/components/session-view/session-command-bridge";
@@ -45,12 +44,13 @@ export function CanvasCommandRail({
   inertCommands?: boolean;
   /** Icon-only command stripe. */
   collapsed?: boolean;
+  /** Unused. Dictation lives in the prompt box. Kept so hosts can keep passing it. */
   dictateListening?: boolean;
 }) {
+  void dictateListening;
   const canvasCommands = true;
   const [tab, setTab] = useState<GuideTab>("commands");
   const [cheatsheetOpen, setCheatsheetOpen] = useState(false);
-  const dictating = dictateListening;
   const bridge = useCanvasCommandApi();
   const commandsOpen = tab === "commands";
   const text = SESSION_INSTRUCTIONS[guide] ?? CANVAS_HELP;
@@ -67,11 +67,7 @@ export function CanvasCommandRail({
       {catalog.map((command) => {
         const needsSelection = unsysCanvasCommandNeedsSelection(command.id);
         const ready =
-          inertCommands ||
-          (Boolean(bridge) &&
-            (!needsSelection ||
-              bridge?.selectionActive ||
-              (command.id === "draw" && dictating)));
+          inertCommands || (Boolean(bridge) && (!needsSelection || bridge?.selectionActive));
         return (
           <button
             key={command.id}
@@ -95,19 +91,6 @@ export function CanvasCommandRail({
           </button>
         );
       })}
-      <UnsysCanvasDictateButton
-        plate={!collapsed}
-        iconOnly={collapsed}
-        listening={dictateListening}
-        transcript={bridge?.dictate?.transcript ?? ""}
-        getLiveTranscript={bridge?.dictate?.getLiveTranscript}
-        onLiveText={(text) => bridge?.dictate?.write(text, false)}
-        onCommit={(text) => bridge?.dictate?.write(text, true)}
-        onRun={(text) => bridge?.dictate?.run(text)}
-        onActiveChange={(active) => {
-          bridge?.dictate?.onActive?.(active);
-        }}
-      />
       <UnsysCanvasPointerButton
         plate={!collapsed}
         iconOnly={collapsed}

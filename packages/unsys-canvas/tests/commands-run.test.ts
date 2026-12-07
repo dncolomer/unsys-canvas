@@ -74,10 +74,11 @@ describe("work-canvas command buttons actually mutate the board", () => {
     expect(applyLocal).not.toContain("scrollToContent");
     const guide = readFileSync(join(ROOT, "components/session-view/session-guide-panel.tsx"), "utf8");
     expect(guide).toContain("bridge.run(command.id)");
-    expect(guide).toContain('command.id === "draw" && dictating');
+    expect(guide).not.toContain("UnsysCanvasDictateButton");
     const commandsHook = readFileSync(join(ROOT, "components/excalidraw-canvas/use-work-canvas-commands.ts"), "utf8");
-    expect(commandsHook).toContain('action === "draw"');
-    expect(commandsHook).toContain("commitLiveDictateRef");
+    expect(commandsHook).toContain("submitPrompt");
+    expect(commandsHook).toContain("placeUnsysCanvasPromptAnswer");
+    expect(commandsHook).not.toContain("commitLiveDictateRef");
     for (const _command of UNSYS_CANVAS_COMMANDS) {
       expect(guide).toContain(`data-unsys-canvas-command={command.id}`);
     }

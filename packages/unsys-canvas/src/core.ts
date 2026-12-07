@@ -14,6 +14,7 @@ export {
   UNSYS_CANVAS_COMMANDS,
   unsysCanvasCommandsFor,
   convertToExcalidrawElements,
+  placeUnsysCanvasPromptTurn,
   normalizeUnsysCanvasLinearElement,
   UNSYS_CANVAS_COMMAND_SYSTEM_PROMPT,
   extractUnsysCanvasCommandContext,
