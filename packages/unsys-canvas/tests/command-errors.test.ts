@@ -53,17 +53,18 @@ describe("command model errors", () => {
     );
   });
 
-  it("Pretty success places the note and does not add a failure message", async () => {
+  it("Pretty success keeps the marks, applies a wording fix, and adds no failure message", async () => {
     const source = convertToExcalidrawElements([
-      { type: "text", text: "force gravity distance inverse square", x: 40, y: 80 },
+      { type: "text", text: "force gravity distnce inverse square", x: 40, y: 80 },
     ]);
     const live = sceneOf(source);
     const runModel: UnsysCanvasRunModel = async (request) => {
       expect(request.commandId).toBe("pretty");
       expect(request.messages.some((message) => message.role === "system")).toBe(true);
+      expect(request.messages.map((message) => message.content).join("\n")).toContain(source[0]!.id);
       return {
         text: JSON.stringify({
-          text: "Inverse square\n\nForce falls with distance squared.",
+          marks: [{ id: source[0]!.id, text: "force gravity distance inverse square" }],
         }),
       };
     };
@@ -80,12 +81,9 @@ describe("command model errors", () => {
       payload: reply,
     });
     expect(placed.elements.some((el) => el.id === source[0]!.id && !el.isDeleted)).toBe(true);
-    expect(
-      placed.elements.some(
-        (el) => el.customData?.ilePretty && el.customData?.[BOARD_INSTRUCTION_NOTE_KEY] === "body",
-      ),
-    ).toBe(true);
-    expect(liveText(placed).join(" ")).toMatch(/Inverse square/i);
+    const copies = placed.elements.filter((el) => el.customData?.ilePretty && el.type === "text");
+    expect(copies).toHaveLength(1);
+    expect(copies[0]!.originalText).toBe("force gravity distance inverse square");
     expect(liveText(placed).join(" ")).not.toMatch(/couldn't run|wasn't valid|failed\. Try again/i);
   });
 
@@ -125,18 +123,17 @@ describe("command model errors", () => {
       selectedElements: source,
       payload: unparsed,
     });
-    // Prose-only unparsed replies are still usable Pretty content when text exists.
-    // A truly empty / unusable reply must not say "pretty failed. Try again."
+    // Pretty tidies in code, so an unusable model reply still gives a faithful copy
+    // of the marks. It never shows a failure box and never adds wording of its own.
     const blank = applyUnsysCanvasAskReply({
       kind: "pretty",
       live,
       selectedElements: source,
       payload: { text: "", elements: [], raw: "{not json" },
     });
-    expect(liveText(blank).some((line) => line.includes(formatUnsysCanvasUnparseableReply("pretty")))).toBe(
-      true,
-    );
-    expect(blank.elements.some((el) => el.customData?.ilePretty)).toBe(false);
+    const tidied = blank.elements.filter((el) => el.customData?.ilePretty && el.type === "text");
+    expect(tidied.map((el) => el.originalText)).toEqual(["a messy note"]);
+    expect(liveText(blank).join(" ")).not.toContain(formatUnsysCanvasUnparseableReply("pretty"));
     expect(liveText(blank).join(" ")).not.toMatch(/failed\. Try again/i);
     expect(liveText(noticed).join(" ")).not.toMatch(/failed\. Try again/i);
   });

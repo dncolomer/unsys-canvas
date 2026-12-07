@@ -21,6 +21,7 @@ import {
   unsysCanvasRevealScroll,
   unsysCanvasThinkingOverlayStyle,
   applyUnsysCanvasAskReply,
+  expandUnsysCanvasCommandSelection,
   layoutUnsysCanvasBoard,
   mergeUnsysCanvasTurnOntoLiveWorkCanvas,
   runUnsysCanvasCommand,
@@ -229,12 +230,39 @@ export function useWorkCanvasCommands(input: {
       };
       try {
         const scene = liveWorkCanvasScene(api);
-        const reply = await ask({
-          prompt,
-          selectedElements: askInput.selectedElements,
-          scene,
-          kind: askInput.kind,
-        });
+        // Pretty tidies in code. The model only proofreads wording, so it is
+        // skipped when there is no text, and a model failure never blocks the tidy.
+        const prettyNeedsModel =
+          askInput.kind === "pretty" &&
+          expandUnsysCanvasCommandSelection(scene, askInput.selectedElements).some(
+            (el) => el.type === "text" && String(el.originalText || el.text || "").trim(),
+          );
+        let reply: Awaited<ReturnType<typeof ask>> | undefined;
+        if (askInput.kind === "pretty" && !prettyNeedsModel) {
+          reply = { text: "", raw: "", elements: null, origin: null };
+        } else if (askInput.kind === "pretty") {
+          try {
+            reply = await ask({
+              prompt,
+              selectedElements: askInput.selectedElements,
+              scene,
+              kind: askInput.kind,
+            });
+          } catch (err) {
+            console.warn(
+              "[ExcalidrawCanvas] Pretty proofreading skipped:",
+              err instanceof Error ? err.message : String(err),
+            );
+            reply = { text: "", raw: "", elements: null, origin: null };
+          }
+        } else {
+          reply = await ask({
+            prompt,
+            selectedElements: askInput.selectedElements,
+            scene,
+            kind: askInput.kind,
+          });
+        }
         await enqueueCanvasAskApply(() => {
           applyReply({
             text: reply?.text || (askInput.kind && askInput.kind !== "ask" ? "" : "No reply"),

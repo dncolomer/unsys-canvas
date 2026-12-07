@@ -5,8 +5,10 @@
 import { stripLearnerFacingWrappers } from "@/lib/session-format-wrapper";
 import {
   UNSYS_CANVAS_OVERLAP_GAP,
+  unsysCanvasMarkRect,
   unsysCanvasNormalizedRect,
 } from "@/lib/work-canvas/work-canvas-geometry";
+import { tidyUnsysCanvasSelection } from "@/lib/work-canvas/work-canvas-pretty";
 import {
   BOARD_INSTRUCTION_NOTE_KEY,
   unsysCanvasNoteLabel,
@@ -709,90 +711,80 @@ export function fanUnsysCanvasLabeledNodes(
 }
 
 /**
- * Place a Pretty composition to the right of the selection and link it with
- * one arrow, the same way Simplify does. Extra JSON elements win; otherwise
- * the reply text becomes a Pretty note.
+ * Pretty: a faithful tidy-up of the selection, placed to the right of it and
+ * linked with one arrow, the same way Simplify does. The structure comes from
+ * the marks themselves (see work-canvas-pretty.ts). `payload.edits` may carry
+ * corrected wording per mark id. `text` and `elements` from older replies are
+ * ignored: Pretty never adds content.
  */
 export function placeUnsysCanvasPrettyReply(
   scene: UnsysCanvasScene | null | undefined,
   selectedElements: readonly UnsysCanvasElement[] | null | undefined,
-  payload: { text?: string | null; elements?: UnsysCanvasSkeleton[] | null },
+  payload: {
+    text?: string | null;
+    elements?: UnsysCanvasSkeleton[] | null;
+    edits?: Record<string, string> | null;
+  } = {},
 ): { scene: UnsysCanvasScene; placed: boolean; parts: UnsysCanvasElement[] } {
   const current = serializeUnsysCanvasScene(scene);
-  const extra = normalizeExtraSkeletons(payload.elements);
-  const text = String(payload.text || "").trim();
-  if (extra.length) {
-    const found = unsysCanvasFanHost(current, selectedElements);
-    if (!found) return { scene: current, placed: false, parts: [] };
-    const { host, expanded } = found;
+  const expanded = expandUnsysCanvasCommandSelection(current, selectedElements);
+  const tidy = tidyUnsysCanvasSelection(current.elements, expanded, { edits: payload.edits });
+  if (!tidy || !tidy.elements.length) return { scene: current, placed: false, parts: [] };
+  const sourceRects = expanded
+    .map((el) => unsysCanvasMarkRect(el))
+    .filter((r): r is NonNullable<typeof r> => r != null);
+  const resultRects = tidy.elements
+    .map((el) => unsysCanvasMarkRect(el))
+    .filter((r): r is NonNullable<typeof r> => r != null);
+  if (!sourceRects.length || !resultRects.length) return { scene: current, placed: false, parts: [] };
+  const source = {
+    minX: Math.min(...sourceRects.map((r) => r.minX)),
+    minY: Math.min(...sourceRects.map((r) => r.minY)),
+    maxX: Math.max(...sourceRects.map((r) => r.maxX)),
+  };
+  const result = {
+    minX: Math.min(...resultRects.map((r) => r.minX)),
+    minY: Math.min(...resultRects.map((r) => r.minY)),
+  };
+  const dx = Math.round(source.maxX + UNSYS_CANVAS_OVERLAP_GAP + 48 - result.minX);
+  const dy = Math.round(source.minY - result.minY);
+  const moved = tidy.elements.map((el) => ({ ...el, x: el.x + dx, y: el.y + dy }));
+  const settled = settleUnsysCanvasIncoming(
+    moved,
+    current.elements.filter((el) => !el.isDeleted),
+  );
+  const host = current.elements.find((el) => el.id === tidy.hostId && !el.isDeleted) ?? null;
+  const lead = settled.find((el) => el.id === tidy.leadId) ?? null;
+  let parts = settled;
+  let hostNext: UnsysCanvasElement | null = null;
+  if (host && lead) {
     const hostRect = unsysCanvasNormalizedRect(host) ?? {
       minX: Number(host.x) || 0,
       minY: Number(host.y) || 0,
       maxX: (Number(host.x) || 0) + Math.max(1, Number(host.width) || 0),
       maxY: (Number(host.y) || 0) + Math.max(1, Number(host.height) || 0),
     };
-    const created: UnsysCanvasElement[] = [];
-    for (const item of extra) {
-      const converted = convertToExcalidrawElements([
-        {
-          ...item,
-          customData: { ...(item.customData ?? {}), ilePretty: true },
-        },
-      ]);
-      created.push(...converted);
-    }
-    if (!created.length) return { scene: current, placed: false, parts: [] };
-    const box = unsysCanvasContentBounds(created);
-    const gapX = UNSYS_CANVAS_OVERLAP_GAP + 48;
-    const dx = hostRect.maxX + gapX - (box?.minX ?? 0);
-    const dy = hostRect.minY - (box?.minY ?? 0);
-    for (const el of created) {
-      el.x = Number(el.x) + dx;
-      el.y = Number(el.y) + dy;
-    }
-    const settledNodes = settleUnsysCanvasIncoming(
-      created,
-      current.elements.filter((el) => !el.isDeleted),
-    );
-    const bind =
-      settledNodes.find((el) => el.type === "frame" || el.type === "rectangle") ??
-      settledNodes.find((el) => el.type !== "arrow" && el.type !== "line") ??
-      settledNodes[0];
-    const nodeHosts = bind ? [bind] : [];
-    const { connectors, hostBounds } = unsysCanvasFanConnectors(
-      host,
-      hostRect,
-      settledNodes,
-      nodeHosts,
-      "ilePretty",
-    );
-    const hostNext = {
-      ...host,
-      boundElements: hostBounds,
-      version: (Number(host.version) || 1) + 1,
-    };
-    const parts = [...settledNodes, ...connectors];
-    return {
-      scene: {
-        ...current,
-        elements: [
-          ...current.elements.map((el) => (el.id === host.id ? hostNext : el)),
-          ...parts,
-        ],
-        appState: {
-          ...current.appState,
-          selectedElementIds: Object.fromEntries(
-            expanded.filter((el) => el.id && !el.isDeleted).map((el) => [el.id, true]),
-          ),
-        },
-      },
-      placed: true,
-      parts,
-    };
+    const { connectors, hostBounds } = unsysCanvasFanConnectors(host, hostRect, settled, [lead], "ilePretty");
+    hostNext = { ...host, boundElements: hostBounds, version: (Number(host.version) || 1) + 1 };
+    parts = [...settled, ...connectors];
   }
-  if (!text) return { scene: current, placed: false, parts: [] };
-  const fanned = fanUnsysCanvasLabeledNodes(current, selectedElements, [text], "ilePretty");
-  return { scene: fanned.scene, placed: fanned.split, parts: fanned.parts };
+  return {
+    scene: {
+      ...current,
+      elements: [
+        ...current.elements.map((el) => (hostNext && el.id === hostNext.id ? hostNext : el)),
+        ...parts,
+      ],
+      appState: {
+        ...current.appState,
+        selectedElementIds: Object.fromEntries(
+          expanded.filter((el) => el.id && !el.isDeleted).map((el) => [el.id, true]),
+        ),
+      },
+    },
+    placed: true,
+    parts,
+  };
 }
 
 export function breakdownUnsysCanvasSelection(
