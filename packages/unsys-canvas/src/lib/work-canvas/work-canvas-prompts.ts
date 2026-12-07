@@ -193,7 +193,16 @@ function unsysCanvasCommandSelectionListing(
     .map((el) => {
       const text = String(el.originalText || el.text || "").replace(/\s+/g, " ").trim();
       const head = `id=${el.id} type=${el.type} x=${Math.round(Number(el.x) || 0)} y=${Math.round(Number(el.y) || 0)}`;
-      return text ? `${head} text=${JSON.stringify(text)}` : head;
+      const rec = el as Record<string, unknown>;
+      const rel = [
+        typeof rec.containerId === "string" && rec.containerId ? `inside=${rec.containerId}` : "",
+        typeof rec.startId === "string" && rec.startId ? `from=${rec.startId}` : "",
+        typeof rec.endId === "string" && rec.endId ? `to=${rec.endId}` : "",
+      ]
+        .filter(Boolean)
+        .join(" ");
+      const lead = rel ? `${head} ${rel}` : head;
+      return text ? `${lead} text=${JSON.stringify(text)}` : lead;
     })
     .join("\n");
 }
@@ -317,22 +326,30 @@ export function buildUnsysCanvasSimplifyUserMessage(input: {
   return unsysCanvasWithDomainPrefix(body, input.workspace);
 }
 
+/** System text for Pretty. The layout is done in code; the model only fixes wording. */
+export const UNSYS_CANVAS_PRETTY_SYSTEM_PROMPT = [
+  "You proofread the wording of marks on a work canvas. The shapes, arrows and layout are tidied elsewhere.",
+  "You only fix typos, spacing, capitalisation and punctuation inside marks that already exist, and you write mathematics as LaTeX: $...$ inline and $$...$$ on its own line.",
+  "Keep the same meaning, the same language and about the same length. Never add, remove, merge or invent marks, titles, labels or placeholder text.",
+  "If a mark is already fine, or you cannot tell what it should say, leave it out of your reply.",
+  'Reply as JSON only: {"marks":[{"id":"<id of the mark>","text":"<corrected text>"}]}. Use {"marks":[]} when nothing needs fixing.',
+].join(" ");
+
 export function buildUnsysCanvasPrettyUserMessage(input: {
   selectedElements?: readonly UnsysCanvasElement[] | null;
   workspace?: PromptWorkspaceContextInput | PromptWorkspaceContext | null;
 }): string {
   const live = (input.selectedElements ?? []).filter((el) => el && !el.isDeleted);
+  const texts = live.filter((el) => el.type === "text" && String(el.originalText || el.text || "").trim());
   const body = [
-    "Pretty the selected marks into a tidied, well-made Excalidraw note.",
-    "Keep the same meaning. Do not drop claims. The original marks stay; your result is placed beside them.",
-    "Give the note a clear title or header. Group related bits, align them, and use even spacing.",
-    "Wrap the composition in a container or frame. Use bullets when the content is a list of points.",
-    "Use the board palette: stroke #1e1e1e, header fill #ffffff, body fill #f4f4f5. Tasteful, not noisy.",
-    'Prefer JSON "elements" (frame or rectangle, title text, body text or bullets). If a diagram is unnecessary, put the formatted note in "text" with a title on the first line, then a blank line, then the body.',
-    "Do not mention commands or placement.",
+    "Tidy the wording of the selected marks.",
+    "Only the text marks below can be corrected. Reply with the id and corrected text of each mark that needs it.",
+    "Do not add marks, titles, labels or notes. Do not change meaning. Leave a mark out of the reply when it is fine.",
     "",
-    "Selected elements:",
+    "Selected marks:",
     unsysCanvasCommandSelectionListing(live),
+    "",
+    texts.length ? `Text marks that may be corrected: ${texts.length}.` : "There is no text to correct. Reply {\"marks\":[]}.",
   ].join("\n");
   return unsysCanvasWithDomainPrefix(body, input.workspace);
 }

@@ -346,6 +346,13 @@ export type {
   UnsysCanvasClearOverlapsResult,
 } from "@/lib/work-canvas/work-canvas-xai";
 export {
+  UNSYS_CANVAS_PRETTY_KEY,
+  UNSYS_CANVAS_PRETTY_SOURCE_KEY,
+  acceptUnsysCanvasPrettyEdit,
+  parseUnsysCanvasPrettyEdits,
+  tidyUnsysCanvasSelection,
+} from "@/lib/work-canvas/work-canvas-pretty";
+export {
   unsysCanvasSplitTextChunks,
   unsysCanvasSplitTextTarget,
   expandUnsysCanvasCommandSelection,

@@ -16,6 +16,7 @@ import {
 } from "@/lib/work-canvas/work-canvas-commands";
 import {
   buildUnsysCanvasCommandUserMessage,
+  UNSYS_CANVAS_PRETTY_SYSTEM_PROMPT,
   unsysCanvasXaiToolsInstruction,
   type UnsysCanvasWorkspaceInput,
 } from "@/lib/work-canvas/work-canvas-prompts";
@@ -66,6 +67,11 @@ export type UnsysCanvasContextElement = {
   width?: number;
   height?: number;
   text?: string;
+  /** Shape this text sits in (a caption), when it has one. */
+  containerId?: string;
+  /** Arrow ends: the marks an arrow starts from and points to. */
+  startId?: string;
+  endId?: string;
 };
 
 export type UnsysCanvasCommandContextPayload = {
@@ -196,6 +202,18 @@ export function compactUnsysCanvasContextElement(
   if (el.width != null) compact.width = finiteNumber(el.width);
   if (el.height != null) compact.height = finiteNumber(el.height);
   if (text) compact.text = text;
+  const rec = el as Record<string, unknown>;
+  const containerId = typeof rec.containerId === "string" ? rec.containerId.trim().slice(0, CONTEXT_ID_MAX) : "";
+  if (containerId) compact.containerId = containerId;
+  const edge = (key: "startBinding" | "endBinding"): string => {
+    const value = rec[key];
+    const id = value && typeof value === "object" ? (value as { elementId?: unknown }).elementId : null;
+    return typeof id === "string" ? id.trim().slice(0, CONTEXT_ID_MAX) : "";
+  };
+  const startId = typeof rec.startId === "string" ? rec.startId.trim().slice(0, CONTEXT_ID_MAX) : edge("startBinding");
+  const endId = typeof rec.endId === "string" ? rec.endId.trim().slice(0, CONTEXT_ID_MAX) : edge("endBinding");
+  if (startId) compact.startId = startId;
+  if (endId) compact.endId = endId;
   return compact;
 }
 
@@ -286,9 +304,13 @@ function defaultBuildPrompt(
   ]
     .filter(Boolean)
     .join("\n\n");
+  const system =
+    kind === "pretty"
+      ? UNSYS_CANVAS_PRETTY_SYSTEM_PROMPT
+      : `${UNSYS_CANVAS_COMMAND_SYSTEM_PROMPT} ${unsysCanvasXaiToolsInstruction()}`;
   return {
     messages: [
-      { role: "system", content: `${UNSYS_CANVAS_COMMAND_SYSTEM_PROMPT} ${unsysCanvasXaiToolsInstruction()}` },
+      { role: "system", content: system },
       { role: "user", content: userText },
     ],
     responseFormat: "json",

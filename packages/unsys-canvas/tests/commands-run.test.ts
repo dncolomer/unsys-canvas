@@ -416,7 +416,7 @@ describe("work-canvas command buttons actually mutate the board", () => {
     expect(simplify.ask?.kind).toBe("simplify");
   });
 
-  it("Pretty keeps the original marks and places a tidied note beside them", () => {
+  it("Pretty keeps the original marks and places a tidied copy beside them", () => {
     const source = "force gravity distance inverse square";
     const free = convertToExcalidrawElements([{ type: "text", text: source, x: 40, y: 80 }]);
     const originalId = free[0]!.id;
@@ -432,25 +432,23 @@ describe("work-canvas command buttons actually mutate the board", () => {
       kind: "pretty",
       live: asked.scene,
       selectedElements: asked.selected,
+      // Prose and shapes from a model are ignored: Pretty never adds content.
       payload: {
         text: "Inverse square\n\n- Force falls with distance squared\n- Gravity is the example",
       },
     });
     expect(placed.elements.some((el) => el.id === originalId && !el.isDeleted)).toBe(true);
-    expect(
-      placed.elements.filter(
-        (el) => el.customData?.ilePretty && el.customData?.[BOARD_INSTRUCTION_NOTE_KEY] === "body",
-      ).length,
-    ).toBe(1);
+    const copies = placed.elements.filter((el) => el.customData?.ilePretty && el.type === "text");
+    expect(copies.map((el) => el.originalText)).toEqual([source]);
+    expect(liveText(placed).join(" ")).not.toMatch(/Inverse square|Force falls/);
     expect(placed.elements.some((el) => el.type === "arrow" && el.customData?.ilePretty)).toBe(true);
     const original = placed.elements.find((el) => el.id === originalId)!;
-    const rewrite = placed.elements.find(
-      (el) => el.customData?.ilePretty && el.customData?.[BOARD_INSTRUCTION_NOTE_KEY] === "body",
-    )!;
+    const rewrite = copies[0]!;
     expect(Number(rewrite.x)).toBeGreaterThan(Number(original.x) + Number(original.width || 0));
     const prompt = buildUnsysCanvasPrettyUserMessage({ selectedElements: free });
-    expect(prompt).toMatch(/tidied, well-made Excalidraw note/i);
-    expect(prompt).toMatch(/container or frame/i);
+    expect(prompt).toMatch(/Tidy the wording/i);
+    expect(prompt).toMatch(/Do not add marks, titles, labels or notes/i);
+    expect(prompt).not.toMatch(/container or frame/i);
     expect(prompt).not.toMatch(/deleted and replaced/i);
   });
 });
