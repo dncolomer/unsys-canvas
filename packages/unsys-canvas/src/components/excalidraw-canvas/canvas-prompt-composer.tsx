@@ -186,44 +186,27 @@ export function CanvasPromptComposer({
           submit();
         }}
       >
-        {chip ? (
-          <div className="flex min-w-0 items-center gap-1">
-            <span
-              data-unsys-canvas-prompt-chip
-              className="inline-flex min-w-0 max-w-full items-center gap-1 border border-white/35 bg-neutral-950 px-1.5 py-0.5 text-[11px] text-white/85"
-            >
-              <span className="min-w-0 truncate">{chip.label}</span>
-              <button
-                type="button"
-                data-unsys-canvas-prompt-chip-clear
-                aria-label="Clear prompt context"
-                title="Clear prompt context"
-                className="shrink-0 px-0.5 text-white/55 hover:text-white"
-                onClick={() => setChipDismissed(true)}
+        <div className="relative w-full border border-white/35 bg-neutral-950 focus-within:border-white">
+          {chip ? (
+            <div className="flex min-w-0 px-1.5 pt-1.5">
+              <span
+                data-unsys-canvas-prompt-chip
+                className="inline-flex min-w-0 max-w-full items-center gap-1 border border-white/35 bg-black px-1.5 py-0.5 text-[11px] text-white/85"
               >
-                ×
-              </button>
-            </span>
-          </div>
-        ) : null}
-        <div className="flex min-h-0 items-end gap-1">
-          <button
-            type="button"
-            data-unsys-canvas-prompt-mic
-            data-unsys-canvas-command="dictate"
-            aria-pressed={dictating}
-            aria-label={dictating ? UNSYS_CANVAS_DICTATE_STOP_LABEL : UNSYS_CANVAS_DICTATE_LABEL}
-            title={dictating ? UNSYS_CANVAS_DICTATE_STOP_LABEL : UNSYS_CANVAS_DICTATE_LABEL}
-            disabled={disabled}
-            onClick={toggleMic}
-            className={`flex h-9 w-9 shrink-0 items-center justify-center border ${
-              dictating
-                ? "border-white bg-white text-neutral-950"
-                : "border-white/45 bg-black text-white hover:border-white"
-            } disabled:cursor-not-allowed disabled:border-neutral-800 disabled:text-neutral-600`}
-          >
-            <CommandMark id="dictate" className="h-3.5 w-3.5" />
-          </button>
+                <span className="min-w-0 truncate">{chip.label}</span>
+                <button
+                  type="button"
+                  data-unsys-canvas-prompt-chip-clear
+                  aria-label="Clear prompt context"
+                  title="Clear prompt context"
+                  className="shrink-0 px-0.5 text-white/55 hover:text-white"
+                  onClick={() => setChipDismissed(true)}
+                >
+                  ×
+                </button>
+              </span>
+            </div>
+          ) : null}
           <textarea
             ref={inputRef}
             data-unsys-canvas-prompt-input
@@ -233,37 +216,54 @@ export function CanvasPromptComposer({
             placeholder={UNSYS_CANVAS_PROMPT_PLACEHOLDER}
             onChange={(event) => setText(event.target.value)}
             onKeyDown={onKeyDown}
-            className="min-h-9 min-w-0 flex-1 resize-none border border-white/35 bg-neutral-950 px-2 py-1.5 text-[12px] leading-snug text-white placeholder:text-white/35 focus:border-white focus:outline-none disabled:text-neutral-600"
+            className="block min-h-9 w-full resize-none border-0 bg-transparent py-1.5 pl-10 pr-[4.5rem] text-[12px] leading-snug text-white placeholder:text-white/35 focus:outline-none disabled:text-neutral-600"
           />
-          <label
-            data-unsys-canvas-prompt-keep
-            className="flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap px-1 text-[11px] text-white/75"
+          <button
+            type="button"
+            data-unsys-canvas-prompt-mic
+            data-unsys-canvas-command="dictate"
+            aria-pressed={dictating}
+            aria-label={dictating ? UNSYS_CANVAS_DICTATE_STOP_LABEL : UNSYS_CANVAS_DICTATE_LABEL}
+            title={dictating ? UNSYS_CANVAS_DICTATE_STOP_LABEL : UNSYS_CANVAS_DICTATE_LABEL}
+            disabled={disabled}
+            onClick={toggleMic}
+            className={`absolute bottom-1 left-1 flex h-7 w-7 items-center justify-center border ${
+              dictating
+                ? "border-white bg-white text-neutral-950"
+                : "border-white/45 bg-black text-white hover:border-white"
+            } disabled:cursor-not-allowed disabled:border-neutral-800 disabled:text-neutral-600`}
           >
-            <input
-              type="checkbox"
-              data-unsys-canvas-prompt-keep-input
-              checked={keepQuestion}
-              onChange={(event) => {
-                const next = event.target.checked;
-                setKeepQuestion(next);
-                writeUnsysCanvasKeepQuestionOnCanvas(next);
-              }}
-              className="h-3 w-3 accent-white"
-            />
-            {UNSYS_CANVAS_KEEP_QUESTION_LABEL}
-          </label>
+            <CommandMark id="dictate" className="h-3.5 w-3.5" />
+          </button>
           <button
             type="submit"
             data-unsys-canvas-prompt-run
             aria-label={UNSYS_CANVAS_PROMPT_RUN_LABEL}
             title={UNSYS_CANVAS_PROMPT_RUN_LABEL}
             disabled={!canRun}
-            className="flex h-9 shrink-0 items-center gap-1 border border-white bg-white px-2.5 text-[11px] font-semibold uppercase tracking-wider text-neutral-950 hover:bg-neutral-200 disabled:cursor-not-allowed disabled:border-neutral-800 disabled:bg-neutral-950 disabled:text-neutral-600"
+            className="absolute bottom-1 right-1 flex h-7 items-center gap-1 border border-white bg-white px-2 text-[11px] font-semibold uppercase tracking-wider text-neutral-950 hover:bg-neutral-200 disabled:cursor-not-allowed disabled:border-neutral-800 disabled:bg-neutral-950 disabled:text-neutral-600"
           >
             <CommandMark id="commit" className="h-3.5 w-3.5" />
             {UNSYS_CANVAS_PROMPT_RUN_LABEL}
           </button>
         </div>
+        <label
+          data-unsys-canvas-prompt-keep
+          className="flex items-center gap-1.5 whitespace-nowrap text-[11px] text-white/75"
+        >
+          <input
+            type="checkbox"
+            data-unsys-canvas-prompt-keep-input
+            checked={keepQuestion}
+            onChange={(event) => {
+              const next = event.target.checked;
+              setKeepQuestion(next);
+              writeUnsysCanvasKeepQuestionOnCanvas(next);
+            }}
+            className="h-3 w-3 accent-white"
+          />
+          {UNSYS_CANVAS_KEEP_QUESTION_LABEL}
+        </label>
       </form>
     </div>
   );

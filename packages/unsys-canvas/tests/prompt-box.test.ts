@@ -172,9 +172,12 @@ describe("prompt box chrome", () => {
     expect(composer).not.toContain("data-unsys-canvas-canvas-dictate-run");
     expect(composer).toContain("UNSYS_CANVAS_PROMPT_RUN_LABEL");
     expect(composer).toContain("data-unsys-canvas-prompt-keep");
-    const keepAt = composer.indexOf("data-unsys-canvas-prompt-keep");
+    const inputAt = composer.indexOf("data-unsys-canvas-prompt-input");
     const runAt = composer.indexOf("data-unsys-canvas-prompt-run");
-    expect(keepAt).toBeGreaterThan(-1);
-    expect(runAt).toBeGreaterThan(keepAt);
+    const keepAt = composer.indexOf("data-unsys-canvas-prompt-keep");
+    expect(inputAt).toBeGreaterThan(-1);
+    expect(runAt).toBeGreaterThan(inputAt);
+    expect(keepAt).toBeGreaterThan(runAt);
+    expect(composer).toContain("block min-h-9 w-full");
   });
 });
