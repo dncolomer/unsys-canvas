@@ -179,34 +179,33 @@ export function CanvasPromptComposer({
       data-unsys-canvas-prompt
       className="pointer-events-none absolute inset-x-0 bottom-14 z-40 flex justify-center px-3"
     >
-      <form
-        className="pointer-events-auto flex w-full max-w-2xl flex-col gap-1.5 border border-white/45 bg-black p-2 font-mono text-white"
-        onSubmit={(event) => {
-          event.preventDefault();
-          submit();
-        }}
-      >
+      <div className="relative w-full max-w-2xl font-mono text-white">
+        {chip ? (
+          <span
+            data-unsys-canvas-prompt-chip
+            className="pointer-events-auto absolute bottom-full left-0 mb-1 inline-flex max-w-full items-center gap-1 border border-white/45 bg-black px-1.5 py-0.5 text-[11px] text-white/85"
+          >
+            <span className="min-w-0 truncate">{chip.label}</span>
+            <button
+              type="button"
+              data-unsys-canvas-prompt-chip-clear
+              aria-label="Clear prompt context"
+              title="Clear prompt context"
+              className="shrink-0 px-0.5 text-white/55 hover:text-white"
+              onClick={() => setChipDismissed(true)}
+            >
+              ×
+            </button>
+          </span>
+        ) : null}
+        <form
+          className="pointer-events-auto flex w-full flex-col gap-1.5 border border-white/45 bg-black p-2"
+          onSubmit={(event) => {
+            event.preventDefault();
+            submit();
+          }}
+        >
         <div className="relative w-full border border-white/35 bg-neutral-950 focus-within:border-white">
-          {chip ? (
-            <div className="flex min-w-0 px-1.5 pt-1.5">
-              <span
-                data-unsys-canvas-prompt-chip
-                className="inline-flex min-w-0 max-w-full items-center gap-1 border border-white/35 bg-black px-1.5 py-0.5 text-[11px] text-white/85"
-              >
-                <span className="min-w-0 truncate">{chip.label}</span>
-                <button
-                  type="button"
-                  data-unsys-canvas-prompt-chip-clear
-                  aria-label="Clear prompt context"
-                  title="Clear prompt context"
-                  className="shrink-0 px-0.5 text-white/55 hover:text-white"
-                  onClick={() => setChipDismissed(true)}
-                >
-                  ×
-                </button>
-              </span>
-            </div>
-          ) : null}
           <textarea
             ref={inputRef}
             data-unsys-canvas-prompt-input
@@ -265,6 +264,7 @@ export function CanvasPromptComposer({
           {UNSYS_CANVAS_KEEP_QUESTION_LABEL}
         </label>
       </form>
+      </div>
     </div>
   );
 }
