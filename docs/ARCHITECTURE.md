@@ -9,6 +9,8 @@ The `unsys-canvas` package owns **all command behavior**. A host supplies a thin
 │            context extract, prompt, parse, placement    │
 │  board: apply reply next to selection (Refactor only    │
 │         replaces)                                       │
+│  prompt box: docked composer; Keep question on canvas   │
+│  (default on) places Q then A next to the selection     │
 │  events: command:run / command:complete                 │
 └──────────────┬──────────────────────────▲───────────────┘
                │ runModel({ commandId,    │ { text }

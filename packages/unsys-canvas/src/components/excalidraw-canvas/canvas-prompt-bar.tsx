@@ -1,6 +1,10 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import {
+  CanvasPromptComposer,
+  type CanvasPromptComposerHandle,
+} from "@/components/excalidraw-canvas/canvas-prompt-composer";
 import { usePublishCanvasCommandApi } from "@/components/session-view/session-command-bridge";
 import { usePublishMarkDraft } from "@/components/session-view/session-policy-context";
 import type { MarkMode } from "@/lib/session-marks";
@@ -8,8 +12,8 @@ import type { UnsysCanvasCommandId } from "@/lib/work-canvas/work-canvas-command
 import type { UnsysCanvasElement } from "@/lib/work-canvas/work-canvas";
 
 /**
- * Headless host for the sidebar command bridge.
- * The old floating, dockable command plate is gone — commands live on the rail.
+ * Persistent prompt composer plus the sidebar command bridge.
+ * Dictation and typing share this box; it is not a canvas element.
  */
 export function CanvasPromptBar({
   canvasSelectionActive,
@@ -18,7 +22,6 @@ export function CanvasPromptBar({
   dictateTranscript,
   getLiveTranscript,
   viewModeEnabled,
-  writeDictatedText,
   onDictateActive,
   pointerActive = false,
   onTogglePointer,
@@ -27,6 +30,10 @@ export function CanvasPromptBar({
   markListKey,
   selectedMarkTexts,
   markSpeech,
+  selectedElements,
+  askInFlight,
+  onSubmitPrompt,
+  dictateListening = false,
 }: {
   askInFlight: number;
   canvasSelectionActive: boolean;
@@ -38,7 +45,6 @@ export function CanvasPromptBar({
   dictateListening?: boolean;
   getLiveTranscript?: () => string;
   viewModeEnabled?: boolean;
-  writeDictatedText: (text: string, commit: boolean) => UnsysCanvasElement[];
   onDictateActive?: (active: boolean) => void;
   pointerActive?: boolean;
   onTogglePointer?: () => void;
@@ -47,16 +53,20 @@ export function CanvasPromptBar({
   markListKey?: string | null;
   selectedMarkTexts: string[];
   markSpeech: string;
+  selectedElements: UnsysCanvasElement[];
+  onSubmitPrompt: (
+    text: string,
+    opts: { selected: UnsysCanvasElement[]; keepQuestion: boolean },
+  ) => void;
 }) {
   const publishDraft = usePublishMarkDraft();
   const publishCommands = usePublishCanvasCommandApi();
   const runCommandRef = useRef(handleQuickAction);
   const clearCommandRef = useRef(setCommandText);
-  const writeDictatedRef = useRef(writeDictatedText);
   const dictateActiveRef = useRef(onDictateActive);
+  const composerHandle = useRef<CanvasPromptComposerHandle | null>(null);
   runCommandRef.current = handleQuickAction;
   clearCommandRef.current = setCommandText;
-  writeDictatedRef.current = writeDictatedText;
   dictateActiveRef.current = onDictateActive;
   const questionKey = (markQuestions ?? [])
     .map((question) => `${question.id || ""}:${question.text || ""}`)
@@ -100,17 +110,16 @@ export function CanvasPromptBar({
         ? {
             transcript: dictateTranscript ?? "",
             getLiveTranscript,
-            write: (text, commit) => {
-              writeDictatedRef.current(text, commit);
-            },
-            run: (text) => {
-              const selected = writeDictatedRef.current(text, true);
-              if (!selected.length) return;
-              runCommandRef.current("draw", selected);
-            },
             onActive: (active) => dictateActiveRef.current?.(active),
+            start: () => composerHandle.current?.toggleMic(),
           }
         : null,
+      prompt: {
+        focus: () => composerHandle.current?.focus(),
+        blur: () => composerHandle.current?.blur(),
+        toggleMic: () => composerHandle.current?.toggleMic(),
+        isFocused: () => Boolean(composerHandle.current?.isFocused()),
+      },
       pointer: togglePointerRef.current
         ? {
             active: pointerActive,
@@ -129,5 +138,17 @@ export function CanvasPromptBar({
     publishCommands,
   ]);
   useEffect(() => () => publishCommands(null), [publishCommands]);
-  return null;
+  if (viewModeEnabled) return null;
+  return (
+    <CanvasPromptComposer
+      selectedElements={selectedElements}
+      dictateTranscript={dictateTranscript}
+      dictateListening={dictateListening}
+      getLiveTranscript={getLiveTranscript}
+      onDictateActive={onDictateActive}
+      askInFlight={askInFlight}
+      onSubmit={onSubmitPrompt}
+      handleRef={composerHandle}
+    />
+  );
 }

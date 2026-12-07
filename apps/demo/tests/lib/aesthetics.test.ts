@@ -62,8 +62,8 @@ describe("ported aesthetic stills", () => {
     expect(guide).toContain("UNSYS_CANVAS_COMMAND_STRIPE_CLASS");
     expect(guide).not.toContain("auto-rows-fr");
     expect(guide).not.toContain("AutoLayoutToggle");
-    expect(guide).toContain('command.id === "draw" && dictating');
-    expect(guide).not.toContain("!(dictating && command.id === \"draw\")");
+    expect(guide).not.toContain("UnsysCanvasDictateButton");
+    expect(guide).not.toContain('command.id === "draw" && dictating');
     const plates = readRepo("../../packages/unsys-canvas/src/components/excalidraw-canvas/command-plate.tsx");
     expect(plates).toContain("UNSYS_CANVAS_COMMAND_SIDEBAR_CLASS");
     expect(plates).toContain("UNSYS_CANVAS_COMMAND_STRIPE_CLASS");

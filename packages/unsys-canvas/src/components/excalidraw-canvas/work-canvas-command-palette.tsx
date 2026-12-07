@@ -12,6 +12,8 @@ import type { LiveExcalidrawAPI } from "@/components/excalidraw-canvas/excalidra
 export type UnsysCanvasPaletteActions = {
   runCommand: (id: string) => void;
   askSelection: () => void;
+  focusPrompt: () => void;
+  startDictate: () => void;
   jumpToElements: (ids: string[]) => void;
   jumpBookmark: (slot: number) => void;
   saveBookmark: (slot?: number) => void;
@@ -84,7 +86,8 @@ export function UnsysCommandPalette({
       perform: () => {
         const actions = actionsRef.current;
         if (entry.kind === "command" && entry.commandId) actions.runCommand(entry.commandId);
-        else if (entry.kind === "ask") actions.askSelection();
+        else if (entry.kind === "dictate") actions.startDictate();
+        else if (entry.kind === "ask") actions.focusPrompt();
         else if (entry.kind === "text" && entry.elementIds?.length) actions.jumpToElements(entry.elementIds);
         else if (entry.kind === "bookmark" && entry.bookmarkSlot) actions.jumpBookmark(entry.bookmarkSlot);
       },

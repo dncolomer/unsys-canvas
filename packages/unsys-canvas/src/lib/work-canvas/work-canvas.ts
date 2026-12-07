@@ -237,6 +237,25 @@ export {
   acknowledgeUnsysCanvasXaiNotes,
 } from "@/lib/work-canvas/work-canvas-place";
 export type { UnsysCanvasPlacementOptions } from "@/lib/work-canvas/work-canvas-place";
+export {
+  UNSYS_CANVAS_KEEP_QUESTION_LABEL,
+  UNSYS_CANVAS_KEEP_QUESTION_STORAGE_KEY,
+  UNSYS_CANVAS_PROMPT_BOARD_CHIP,
+  UNSYS_CANVAS_PROMPT_CUSTOM_DATA_KEY,
+  UNSYS_CANVAS_PROMPT_GAP,
+  UNSYS_CANVAS_PROMPT_RUN_LABEL,
+  placeUnsysCanvasPromptAnswer,
+  placeUnsysCanvasPromptQuestion,
+  placeUnsysCanvasPromptTurn,
+  readUnsysCanvasKeepQuestionOnCanvas,
+  unsysCanvasPromptContext,
+  unsysCanvasPromptPlacement,
+  writeUnsysCanvasKeepQuestionOnCanvas,
+} from "@/lib/work-canvas/work-canvas-prompt";
+export type {
+  UnsysCanvasPromptContext,
+  UnsysCanvasPromptSlot,
+} from "@/lib/work-canvas/work-canvas-prompt";
 
 export {
   UNSYS_CANVAS_VIEWPORT_OPTS,
@@ -396,7 +415,10 @@ export type {
 export {
   UNSYS_CANVAS_ASK_SELECTION_ID,
   UNSYS_CANVAS_ASK_SELECTION_LABEL,
+  UNSYS_CANVAS_ASK_SELECTION_HINT,
   UNSYS_CANVAS_ASK_SELECTION_PROMPT,
+  UNSYS_CANVAS_DICTATE_PROMPT_ID,
+  UNSYS_CANVAS_DICTATE_PROMPT_LABEL,
   UNSYS_CANVAS_SEARCH_SHORTCUT,
   unsysCanvasBoardTextEntries,
   unsysCanvasElementSearchText,

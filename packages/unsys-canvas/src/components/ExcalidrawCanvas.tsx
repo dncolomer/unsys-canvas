@@ -17,6 +17,7 @@ import {
   type UnsysCanvasHostCommand,
 } from "@/lib/work-canvas/work-canvas-commands";
 import { CanvasPromptBar } from "@/components/excalidraw-canvas/canvas-prompt-bar";
+import { useCanvasCommandApi } from "@/components/session-view/session-command-bridge";
 import {
   installUnsysCanvasContextMenu,
   unsysCanvasContextMenuEntries,
@@ -158,18 +159,17 @@ export interface ExcalidrawCanvasProps {
    */
   onLearnerWaitChange?: (wait: { canvasLoading: boolean; waitingForAskReply: boolean }) => void;
   /**
-   * Live speech-bar text. Pass it (even when empty) to show Dictate.
-   * Omit it on boards with no microphone. Speech after the click is written
-   * onto the canvas as it arrives.
+   * Live speech-bar text. Pass it (even when empty) to show the mic in the
+   * prompt box. Omit it on boards with no microphone.
    */
   dictateTranscript?: string;
-  /** True while the microphone is live. Do/run uses this to stop dictate. */
+  /** True while the microphone is live. */
   dictateListening?: boolean;
   /** Live think-aloud text without re-rendering the board on every speech tick. */
   getLiveTranscript?: () => string;
   /**
-   * Fires when Dictate is turned on or off. Omitted callers keep the
-   * existing transcript feed and do not start a recognizer from this button.
+   * Fires when the prompt-box microphone is turned on or off. Omitted callers
+   * keep the existing transcript feed and do not start a recognizer.
    */
   onDictateActive?: (active: boolean) => void;
   /** When nonce changes, replace the live board (timer expiry reset). */
@@ -291,12 +291,15 @@ export function ExcalidrawCanvas({
   const branchQuestions = questionsFromBranch(sessionBranchRef.current);
   const markQuestionsForBar =
     branchQuestions.length > 0 ? branchQuestions : markQuestions;
+  const commandBridge = useCanvasCommandApi();
   const extraCommandsRef = useRef(extraCommands);
   extraCommandsRef.current = extraCommands;
   const bookmarksListRef = useRef<import("@/lib/work-canvas/work-canvas-bookmarks").UnsysCanvasBookmark[]>([]);
   const paletteActionsRef = useRef<UnsysCanvasPaletteActions>({
     runCommand: () => {},
     askSelection: () => {},
+    focusPrompt: () => {},
+    startDictate: () => {},
     jumpToElements: () => {},
     jumpBookmark: () => {},
     saveBookmark: () => {},
@@ -355,6 +358,15 @@ export function ExcalidrawCanvas({
     publishSessionProofRef.current(powEvents);
   };
   const canvasEventCollectorRef = useRef(new UnsysCanvasEventCollector({ batchMs: 32 }));
+  const handleDictateActive = useCallback(
+    (active: boolean) => {
+      emitCanvasEventsRef.current(
+        canvasEventCollectorRef.current.dictate({ phase: active ? "start" : "stop" }),
+      );
+      onDictateActive?.(active);
+    },
+    [onDictateActive],
+  );
   const lastApplyNonceRef = useRef<string | number | null>(null);
   const pendingApplyRef = useRef<{
     nonce: string | number;
@@ -694,9 +706,6 @@ export function ExcalidrawCanvas({
     const active =
       Boolean(onAskRef.current) &&
       unsysCanvasPromptMode(appState?.selectedElementIds ?? {}) === "commands";
-    if (selectionWasActiveRef.current && !active) {
-      setCommandText("");
-    }
     selectionWasActiveRef.current = active;
     setCanvasSelectionActive((prev) => (prev === active ? prev : active));
   }, []);
@@ -721,15 +730,13 @@ export function ExcalidrawCanvas({
     setAutoLayoutEnabled,
     setAskInFlight,
     askInFlightRef,
-    getLiveTranscript,
-    onDictateActive,
     extraCommands,
   });
   const {
     selectedCanvasElements,
     handleQuickAction,
     handleQuickActionRef,
-    writeDictatedText,
+    submitPrompt,
     submitCommand,
   } = commands;
   const bookmarks = useWorkCanvasBookmarks({
@@ -763,7 +770,12 @@ export function ExcalidrawCanvas({
   });
   paletteActionsRef.current = {
     runCommand: (id) => handleQuickActionRef.current(id),
-    askSelection: () => handleQuickActionRef.current("ask"),
+    askSelection: () => commandBridge?.prompt?.focus(),
+    focusPrompt: () => commandBridge?.prompt?.focus(),
+    startDictate: () => {
+      commandBridge?.prompt?.focus();
+      commandBridge?.prompt?.toggleMic();
+    },
     jumpToElements: (ids) => {
       const api = excalidrawAPIRef.current;
       if (!api) return;
@@ -868,8 +880,19 @@ export function ExcalidrawCanvas({
         target?.tagName === "INPUT" ||
         target?.tagName === "TEXTAREA" ||
         Boolean(target?.isContentEditable);
-      if (typingInField) return;
+      if (!typingInField && key === "/" && !event.metaKey && !event.ctrlKey && !event.altKey) {
+        event.preventDefault();
+        event.stopPropagation();
+        commandBridge?.prompt?.focus();
+        return;
+      }
       const letter = unsysCanvasCommandShortcutKeyFromEvent(event);
+      if (letter === "m") {
+        event.preventDefault();
+        commandBridge?.prompt?.toggleMic();
+        return;
+      }
+      if (typingInField) return;
       const history = (event.metaKey || event.ctrlKey) && key === "z";
       if (history) {
         const kind = event.shiftKey ? "redo" : "undo";
@@ -886,7 +909,7 @@ export function ExcalidrawCanvas({
     };
     window.addEventListener("keydown", onKey, true);
     return () => window.removeEventListener("keydown", onKey, true);
-  }, [extraCommands, handleQuickActionRef]);
+  }, [commandBridge, extraCommands, handleQuickActionRef]);
 
   // Registry commands live in Excalidraw's own right-click menu.
   const viewModeEnabledRef = useRef(viewModeEnabled);
@@ -1374,13 +1397,14 @@ export function ExcalidrawCanvas({
           dictateListening={dictateListening}
           getLiveTranscript={getLiveTranscript}
           viewModeEnabled={viewModeEnabled}
-          writeDictatedText={writeDictatedText}
           pointerActive={laserToolActive}
           onTogglePointer={toggleLaserTool}
-          onDictateActive={onDictateActive}
+          onDictateActive={handleDictateActive}
+          onSubmitPrompt={submitPrompt}
           markMode={markMode}
           markQuestions={markQuestionsForBar}
           markListKey={markListKey}
+          selectedElements={selectedCanvasElements()}
           selectedMarkTexts={selectedCanvasElements()
             .map((element) => element.text || "")
             .filter((text) => text.trim())}

@@ -11,7 +11,9 @@ export type UnsysCanvasShortcutRow = {
 
 export const UNSYS_CANVAS_SHORTCUT_TABLE: readonly UnsysCanvasShortcutRow[] = [
   { id: "command", keys: "Alt+S / B / C / D / R / P (Option on a Mac)", action: "Run Simplify, Subdivide, Concepts, Do/run, Refactor or Pretty on the selection. Connect has no letter; use right-click or drag." },
-  { id: "palette", keys: "Cmd+K / Ctrl+K", action: "Open or close search: commands, board text, reply pieces, bookmarks, Ask about selection." },
+  { id: "prompt-focus", keys: "/", action: "Focus the prompt box at the bottom of the board." },
+  { id: "prompt-mic", keys: "Alt+M (Option on a Mac)", action: "Start or stop dictation in the prompt box." },
+  { id: "palette", keys: "Cmd+K / Ctrl+K", action: "Open or close search: commands, board text, reply pieces, bookmarks, Ask about selection (focuses the prompt box)." },
   { id: "bookmark-save", keys: "Alt+Shift+1–9", action: "Save the current view in that bookmark slot." },
   { id: "bookmark-jump", keys: "Alt+1–9", action: "Jump to that bookmark." },
   { id: "bookmark-back", keys: "Alt+0", action: "Go back to where you were before the last jump." },
@@ -24,7 +26,7 @@ export const UNSYS_CANVAS_SHORTCUT_TABLE: readonly UnsysCanvasShortcutRow[] = [
   { id: "copy-piece", keys: "Alt-drag", action: "Copy a picked piece out of its reply." },
   { id: "drag-text", keys: "Edit, highlight, drag", action: "Drag part of a text onto the board as its own text. The original stays." },
   { id: "right-click", keys: "Right-click", action: "Commands for the selection, and Pull out term on math pieces. Press and hold on touch." },
-  { id: "escape", keys: "Esc", action: "Close search, menus, the bookmark list and this sheet. While editing text it ends the edit; otherwise it clears the tool or selection." },
+  { id: "escape", keys: "Esc", action: "Blur the prompt box, or close search, menus, the bookmark list and this sheet. While editing text it ends the edit; otherwise it clears the tool or selection." },
   { id: "typing", keys: "Typing in a text box or field", action: "Our shortcuts stay out of the way while you type. Cmd/Ctrl+K still opens search." },
 ] as const;
 

@@ -210,7 +210,7 @@ export function CanvasCommandCheatsheet({
                 </span>
               </div>
               <p className="mt-1 font-mono text-[11px] leading-snug text-white/70">
-                Opens Excalidraw&apos;s command palette with this board&apos;s commands, text and reply pieces, bookmarks, and Ask about selection. Canvas text search remains Cmd/Ctrl+F.
+                Opens Excalidraw&apos;s command palette with this board&apos;s commands, text and reply pieces, bookmarks, and Ask about selection (focuses the prompt box). Canvas text search remains Cmd/Ctrl+F.
               </p>
             </div>
           </li>

@@ -15,8 +15,10 @@ describe("unsys-canvas dictate microphone", () => {
     expect(app).toContain("onDictateActive={speech.onDictateActive}");
     expect(app).toContain("dictateListening={speech.listening}");
     expect(speech).toContain("setListening(false)");
-    const button = readRepo("../../packages/unsys-canvas/src/components/session-view/work-canvas-dictate-button.tsx");
-    expect(button).toContain("onActiveChange?.(true)");
-    expect(button).toContain("onActiveChange?.(false)");
+    const composer = readRepo("../../packages/unsys-canvas/src/components/excalidraw-canvas/canvas-prompt-composer.tsx");
+    expect(composer).toContain("onActiveRef.current?.(true)");
+    expect(composer).toContain("onActiveRef.current?.(false)");
+    expect(composer).toContain("data-unsys-canvas-prompt-mic");
+    expect(composer).not.toContain("data-unsys-canvas-canvas-dictate-run");
   });
 });

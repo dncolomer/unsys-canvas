@@ -36,7 +36,8 @@ describe("command chrome", () => {
     const surface = readRepo("components/ExcalidrawCanvas.tsx");
     const bar = readRepo("components/excalidraw-canvas/canvas-prompt-bar.tsx");
     expect(surface + bar).not.toMatch(/command-dock/);
-    expect(bar).toContain("return null");
+    expect(bar).toContain("CanvasPromptComposer");
+    expect(bar).not.toMatch(/command-dock/);
     expect(readRepo("components/session-view/session-guide-panel.tsx")).toContain(
       "data-unsys-canvas-command=",
     );
