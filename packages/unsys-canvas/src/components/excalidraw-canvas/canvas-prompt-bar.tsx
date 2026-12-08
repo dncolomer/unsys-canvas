@@ -5,9 +5,12 @@ import {
   CanvasPromptComposer,
   type CanvasPromptComposerHandle,
 } from "@/components/excalidraw-canvas/canvas-prompt-composer";
+import { WorkCanvasBookmarkButton } from "@/components/excalidraw-canvas/work-canvas-bookmark-button";
+import { WorkCanvasMinimapToggle } from "@/components/excalidraw-canvas/work-canvas-minimap-chrome";
 import { usePublishCanvasCommandApi } from "@/components/session-view/session-command-bridge";
 import { usePublishMarkDraft } from "@/components/session-view/session-policy-context";
 import type { MarkMode } from "@/lib/session-marks";
+import type { UnsysCanvasBookmark } from "@/lib/work-canvas/work-canvas-bookmarks";
 import type { UnsysCanvasCommandId } from "@/lib/work-canvas/work-canvas-commands";
 import type { UnsysCanvasElement } from "@/lib/work-canvas/work-canvas";
 
@@ -34,6 +37,15 @@ export function CanvasPromptBar({
   askInFlight,
   onSubmitPrompt,
   dictateListening = false,
+  mapEnabled = false,
+  onToggleMap,
+  bookmarks = [],
+  canGoBack = false,
+  onSaveNextBookmark,
+  onJumpBookmark,
+  onRenameBookmark,
+  onDeleteBookmark,
+  onBackBookmark,
 }: {
   askInFlight: number;
   canvasSelectionActive: boolean;
@@ -58,6 +70,15 @@ export function CanvasPromptBar({
     text: string,
     opts: { selected: UnsysCanvasElement[]; keepQuestion: boolean },
   ) => void;
+  mapEnabled?: boolean;
+  onToggleMap?: () => void;
+  bookmarks?: readonly UnsysCanvasBookmark[];
+  canGoBack?: boolean;
+  onSaveNextBookmark?: (name?: string) => unknown;
+  onJumpBookmark?: (slot: number) => void;
+  onRenameBookmark?: (slot: number, name: string) => void;
+  onDeleteBookmark?: (slot: number) => void;
+  onBackBookmark?: () => void;
 }) {
   const publishDraft = usePublishMarkDraft();
   const publishCommands = usePublishCanvasCommandApi();
@@ -149,6 +170,24 @@ export function CanvasPromptBar({
       askInFlight={askInFlight}
       onSubmit={onSubmitPrompt}
       handleRef={composerHandle}
+      dockStart={
+        <>
+          {onToggleMap ? (
+            <WorkCanvasMinimapToggle enabled={mapEnabled} onToggle={onToggleMap} />
+          ) : null}
+          {onSaveNextBookmark && onJumpBookmark && onRenameBookmark && onDeleteBookmark && onBackBookmark ? (
+            <WorkCanvasBookmarkButton
+              bookmarks={bookmarks}
+              canGoBack={canGoBack}
+              onSaveNext={onSaveNextBookmark}
+              onJump={onJumpBookmark}
+              onRename={onRenameBookmark}
+              onDelete={onDeleteBookmark}
+              onBack={onBackBookmark}
+            />
+          ) : null}
+        </>
+      }
     />
   );
 }

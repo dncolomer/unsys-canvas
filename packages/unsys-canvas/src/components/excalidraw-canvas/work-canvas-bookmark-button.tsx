@@ -1,20 +1,24 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { CommandMark } from "@/components/excalidraw-canvas/command-plate";
+import {
+  UNSYS_CANVAS_DOCK_ICON_ACTIVE_CLASS,
+  UNSYS_CANVAS_DOCK_ICON_CLASS,
+} from "@/components/excalidraw-canvas/work-canvas-dock-icons";
 import {
   UNSYS_CANVAS_BOOKMARK_SLOTS,
   unsysCanvasBookmarkShortcutLabels,
   type UnsysCanvasBookmark,
 } from "@/lib/work-canvas/work-canvas-bookmarks";
 
-const BUTTON_CLASS =
-  "border border-white/45 bg-black px-2 py-1 font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.35)] hover:border-white";
 const SMALL_BUTTON_CLASS =
   "border border-white/35 bg-black px-1.5 py-0.5 font-mono text-[10px] text-white/85 hover:border-white hover:text-white disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-white/35";
 
 /**
- * Bookmark button next to Map (bottom-left). Everything the Alt shortcuts do, without key combos:
- * save the current view in the next free slot, jump to a saved one, rename, delete, and go back.
+ * Bookmarks toggle inside the bottom prompt widget. Everything the Alt shortcuts
+ * do, without key combos: save the current view in the next free slot, jump,
+ * rename, delete, and go back. The list opens above the widget.
  */
 export function WorkCanvasBookmarkButton({
   bookmarks,
@@ -78,7 +82,7 @@ export function WorkCanvasBookmarkButton({
   };
 
   return (
-    <div ref={rootRef} data-unsys-canvas-bookmark-root className="absolute bottom-3 left-[17rem] z-30">
+    <div ref={rootRef} data-unsys-canvas-bookmark-root className="relative">
       <button
         type="button"
         data-unsys-canvas-bookmark-button
@@ -87,16 +91,25 @@ export function WorkCanvasBookmarkButton({
         aria-label="Bookmarks"
         title="Bookmarks: save this view, jump to a saved one, or go back"
         onClick={() => setOpen(!open)}
-        className={BUTTON_CLASS}
+        className={open ? UNSYS_CANVAS_DOCK_ICON_ACTIVE_CLASS : UNSYS_CANVAS_DOCK_ICON_CLASS}
       >
-        Bookmarks{bookmarks.length ? ` ${bookmarks.length}` : ""}
+        <CommandMark id="bookmark" className="h-3.5 w-3.5" />
+        {bookmarks.length ? (
+          <span
+            aria-hidden
+            data-unsys-canvas-bookmark-count
+            className="absolute -right-1 -top-1 min-w-3 bg-white px-0.5 text-center font-mono text-[8px] leading-3 text-neutral-950"
+          >
+            {bookmarks.length}
+          </span>
+        ) : null}
       </button>
       {open ? (
         <div
           role="dialog"
           aria-label="Bookmarks"
           data-unsys-canvas-bookmark-popover
-          className="absolute bottom-9 left-0 z-40 w-72 border border-white bg-black p-3 text-white shadow-lg"
+          className="pointer-events-auto absolute bottom-full left-0 z-[60] mb-8 w-72 border border-white bg-black p-3 text-white shadow-lg"
           onKeyDown={(event) => event.stopPropagation()}
         >
           <div className="flex items-stretch gap-1.5">

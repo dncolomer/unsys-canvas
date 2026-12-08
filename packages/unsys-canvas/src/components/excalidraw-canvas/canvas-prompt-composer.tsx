@@ -1,6 +1,12 @@
 "use client";
 
-import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type KeyboardEvent as ReactKeyboardEvent,
+  type ReactNode,
+} from "react";
 import { CommandMark } from "@/components/excalidraw-canvas/command-plate";
 import {
   UNSYS_CANVAS_DICTATE_LABEL,
@@ -39,6 +45,7 @@ export function CanvasPromptComposer({
   disabled = false,
   onSubmit,
   handleRef,
+  dockStart,
 }: {
   selectedElements: readonly UnsysCanvasElement[];
   dictateTranscript?: string;
@@ -49,6 +56,8 @@ export function CanvasPromptComposer({
   disabled?: boolean;
   onSubmit: (text: string, opts: { selected: UnsysCanvasElement[]; keepQuestion: boolean }) => void;
   handleRef?: { current: CanvasPromptComposerHandle | null };
+  /** Map and bookmarks toggles. Stay inside the box so the widget is not wider. */
+  dockStart?: ReactNode;
 }) {
   const [text, setText] = useState("");
   const [keepQuestion, setKeepQuestion] = useState(true);
@@ -177,9 +186,9 @@ export function CanvasPromptComposer({
   return (
     <div
       data-unsys-canvas-prompt
-      className="pointer-events-none absolute inset-x-0 bottom-14 z-40 flex justify-center px-3"
+      className="pointer-events-none absolute inset-x-0 bottom-14 z-40 flex justify-center overflow-visible px-3"
     >
-      <div className="relative w-full max-w-2xl font-mono text-white">
+      <div data-unsys-canvas-prompt-frame className="relative w-full max-w-2xl font-mono text-white">
         {chip ? (
           <span
             data-unsys-canvas-prompt-chip
@@ -199,13 +208,22 @@ export function CanvasPromptComposer({
           </span>
         ) : null}
         <form
-          className="pointer-events-auto flex w-full flex-col gap-1.5 border border-white/45 bg-black p-2"
+          className="pointer-events-auto flex w-full flex-col gap-1.5 overflow-visible border border-white/45 bg-black p-2"
           onSubmit={(event) => {
             event.preventDefault();
             submit();
           }}
         >
-        <div className="relative w-full border border-white/35 bg-neutral-950 focus-within:border-white">
+        <div className="flex w-full items-end gap-1.5">
+        {dockStart ? (
+          <div
+            data-unsys-canvas-prompt-dock
+            className="relative flex shrink-0 items-center gap-1 self-center"
+          >
+            {dockStart}
+          </div>
+        ) : null}
+        <div className="relative min-w-0 flex-1 border border-white/35 bg-neutral-950 focus-within:border-white">
           <textarea
             ref={inputRef}
             data-unsys-canvas-prompt-input
@@ -245,6 +263,7 @@ export function CanvasPromptComposer({
             <CommandMark id="commit" className="h-3.5 w-3.5" />
             {UNSYS_CANVAS_PROMPT_RUN_LABEL}
           </button>
+        </div>
         </div>
         <label
           data-unsys-canvas-prompt-keep

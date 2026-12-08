@@ -142,16 +142,26 @@
   margin: 0.15em 0;
 }
 
-[data-unsys-canvas-host][data-unsys-canvas-minimap="true"] .minimap,
-[data-unsys-canvas-host][data-unsys-canvas-minimap="true"] .minimap-toggle,
+[data-unsys-canvas-host] .minimap-toggle-button {
+  display: none !important;
+}
+
 [data-unsys-canvas-host][data-unsys-canvas-minimap="true"] .layer-ui__wrapper__footer-left,
-[data-unsys-canvas-host][data-unsys-canvas-minimap="true"] .zoom-actions {
+[data-unsys-canvas-host][data-unsys-canvas-minimap="true"] .zoom-actions,
+[data-unsys-canvas-host][data-unsys-canvas-minimap="true"] .minimap-toggle {
   visibility: visible !important;
   opacity: 1 !important;
   transform: none !important;
   pointer-events: auto !important;
 }
 
-[data-unsys-canvas-host] .minimap {
-  z-index: 2;
+/*
+ * Keep Excalidraw's overview painted; left/bottom are set in JS so the map
+ * sits above the prompt widget instead of the footer zoom island.
+ */
+[data-unsys-canvas-host][data-unsys-canvas-minimap="true"] .minimap {
+  visibility: visible !important;
+  opacity: 1 !important;
+  pointer-events: auto !important;
+  z-index: 60 !important;
 }
