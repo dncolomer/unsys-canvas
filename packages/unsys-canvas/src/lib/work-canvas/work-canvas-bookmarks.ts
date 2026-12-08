@@ -106,6 +106,143 @@ export function writeUnsysCanvasBookmarks(
   };
 }
 
+/** Device-local bookmark copies, one key per board. Jump-back stays in memory. */
+export const UNSYS_CANVAS_BOOKMARKS_STORAGE_PREFIX = "unsys-canvas.bookmarks.";
+
+export type UnsysCanvasBookmarkStorage = {
+  getItem(key: string): string | null;
+  setItem(key: string, value: string): void;
+  removeItem(key: string): void;
+};
+
+export function unsysCanvasBookmarkBoardIdentity(input: {
+  id?: string | null;
+  hash?: string | null;
+}): string | null {
+  const id = String(input.id || "").trim();
+  if (id) return id;
+  const hash = String(input.hash || "")
+    .trim()
+    .replace(/^#/, "");
+  return hash || null;
+}
+
+export function unsysCanvasBookmarksStorageKey(boardIdentity: string | null | undefined): string | null {
+  const id = String(boardIdentity || "").trim();
+  if (!id) return null;
+  return `${UNSYS_CANVAS_BOOKMARKS_STORAGE_PREFIX}${id}`;
+}
+
+export function windowUnsysCanvasBookmarkStorage(): UnsysCanvasBookmarkStorage | null {
+  if (typeof window === "undefined") return null;
+  try {
+    return window.localStorage;
+  } catch {
+    return null;
+  }
+}
+
+export function parseStoredUnsysCanvasBookmarks(raw: string | null | undefined): UnsysCanvasBookmark[] {
+  if (!raw) return [];
+  try {
+    const parsed = JSON.parse(raw) as unknown;
+    const rec = asRecord(parsed);
+    const items = Array.isArray(parsed) ? parsed : rec.items;
+    return readUnsysCanvasBookmarks({
+      [UNSYS_CANVAS_BOOKMARKS_APP_STATE_KEY]: { items: Array.isArray(items) ? items : [] },
+    }).items;
+  } catch {
+    return [];
+  }
+}
+
+/** Merge by slot. Prefer a non-empty copy; when both exist, stored (localStorage) wins. */
+export function mergeUnsysCanvasBookmarkItems(
+  appStateItems: readonly UnsysCanvasBookmark[],
+  storedItems: readonly UnsysCanvasBookmark[],
+): UnsysCanvasBookmark[] {
+  if (!storedItems.length) {
+    return [...appStateItems].sort((a, b) => a.slot - b.slot);
+  }
+  if (!appStateItems.length) {
+    return [...storedItems].sort((a, b) => a.slot - b.slot);
+  }
+  const bySlot = new Map<number, UnsysCanvasBookmark>();
+  for (const item of appStateItems) bySlot.set(item.slot, item);
+  for (const item of storedItems) bySlot.set(item.slot, item);
+  return [...bySlot.values()].sort((a, b) => a.slot - b.slot);
+}
+
+export function hydrateUnsysCanvasBookmarks(input: {
+  appState?: UnsysCanvasAppState | null;
+  storedItems?: readonly UnsysCanvasBookmark[] | null;
+}): UnsysCanvasBookmarksState {
+  const fromScene = readUnsysCanvasBookmarks(input.appState);
+  return {
+    items: mergeUnsysCanvasBookmarkItems(fromScene.items, input.storedItems ?? []),
+    lastView: null,
+  };
+}
+
+export function readStoredUnsysCanvasBookmarks(
+  boardIdentity: string | null | undefined,
+  storage: UnsysCanvasBookmarkStorage | null = windowUnsysCanvasBookmarkStorage(),
+): UnsysCanvasBookmark[] {
+  const key = unsysCanvasBookmarksStorageKey(boardIdentity);
+  if (!storage || !key) return [];
+  try {
+    return parseStoredUnsysCanvasBookmarks(storage.getItem(key));
+  } catch {
+    return [];
+  }
+}
+
+export function writeStoredUnsysCanvasBookmarks(
+  boardIdentity: string | null | undefined,
+  items: readonly UnsysCanvasBookmark[],
+  storage: UnsysCanvasBookmarkStorage | null = windowUnsysCanvasBookmarkStorage(),
+): boolean {
+  const key = unsysCanvasBookmarksStorageKey(boardIdentity);
+  if (!storage || !key) return false;
+  try {
+    const persistable = parseStoredUnsysCanvasBookmarks(JSON.stringify({ items }));
+    if (!persistable.length) {
+      storage.removeItem(key);
+      return true;
+    }
+    storage.setItem(key, JSON.stringify({ items: persistable }));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function deleteStoredUnsysCanvasBookmarks(
+  boardIdentity: string | null | undefined,
+  storage: UnsysCanvasBookmarkStorage | null = windowUnsysCanvasBookmarkStorage(),
+): void {
+  const key = unsysCanvasBookmarksStorageKey(boardIdentity);
+  if (!storage || !key) return;
+  try {
+    storage.removeItem(key);
+  } catch {
+    /* private mode / quota */
+  }
+}
+
+export function copyStoredUnsysCanvasBookmarks(
+  fromIdentity: string | null | undefined,
+  toIdentity: string | null | undefined,
+  storage: UnsysCanvasBookmarkStorage | null = windowUnsysCanvasBookmarkStorage(),
+): boolean {
+  const from = String(fromIdentity || "").trim();
+  const to = String(toIdentity || "").trim();
+  if (!from || !to || from === to) return false;
+  const items = readStoredUnsysCanvasBookmarks(from, storage);
+  if (!items.length) return false;
+  return writeStoredUnsysCanvasBookmarks(to, items, storage);
+}
+
 export function mergeUnsysCanvasBookmarksIntoScene(
   scene: UnsysCanvasScene,
   state: UnsysCanvasBookmarksState,

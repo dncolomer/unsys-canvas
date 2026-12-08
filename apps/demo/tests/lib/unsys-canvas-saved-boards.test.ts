@@ -17,7 +17,10 @@ import {
 import type { UnsysCanvasBoard } from "@/lib/unsys-canvas-boards";
 import {
   encodeUnsysCanvasHash,
+  readStoredUnsysCanvasBookmarks,
   serializeUnsysCanvasScene,
+  unsysCanvasBookmarksStorageKey,
+  writeStoredUnsysCanvasBookmarks,
   UNSYS_CANVAS_HASH_PREFIX,
 } from "unsys-canvas/core";
 import { readRepo } from "../helpers/surface-source";
@@ -33,6 +36,9 @@ function memoryStorage(initial: Record<string, string> = {}): UnsysCanvasBoardSt
     },
     setItem(key, value) {
       data[key] = value;
+    },
+    removeItem(key) {
+      delete data[key];
     },
   };
 }
@@ -133,6 +139,7 @@ describe("unsys-canvas saved boards", () => {
       setItem() {
         throw new Error("quota");
       },
+      removeItem() {},
     };
     const result = saveUnsysCanvasBoard(
       { title: "Big", hash: `${UNSYS_CANVAS_HASH_PREFIX}abc` },
@@ -207,6 +214,26 @@ describe("unsys-canvas saved boards", () => {
     if (!deleted.ok) return;
     expect(deleted.boards.map((board) => board.id)).toEqual([saved.board.id]);
     expect(parseSavedUnsysCanvasBoards(storage.getItem("unsys-canvas.savedBoards"))).toHaveLength(1);
+  });
+
+  it("removes the board's bookmark key when a saved board is deleted", () => {
+    const storage = memoryStorage();
+    const saved = saveUnsysCanvasBoard(
+      { title: "Keep", hash: `${UNSYS_CANVAS_HASH_PREFIX}aaa`, now: new Date(2026, 11, 3, 8, 0) },
+      storage,
+    );
+    expect(saved.ok).toBe(true);
+    if (!saved.ok) return;
+    writeStoredUnsysCanvasBookmarks(
+      saved.board.id,
+      [{ id: "bm-1", slot: 1, name: "Home", scrollX: 0, scrollY: 0, zoom: 1 }],
+      storage,
+    );
+    expect(readStoredUnsysCanvasBookmarks(saved.board.id, storage)).toHaveLength(1);
+    const deleted = deleteSavedUnsysCanvasBoard(saved.board.id, storage);
+    expect(deleted.ok).toBe(true);
+    expect(readStoredUnsysCanvasBookmarks(saved.board.id, storage)).toEqual([]);
+    expect(storage.getItem(unsysCanvasBookmarksStorageKey(saved.board.id) as string)).toBeNull();
   });
 
 

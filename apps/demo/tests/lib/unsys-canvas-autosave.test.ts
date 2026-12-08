@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { UNSYS_CANVAS_HASH_PREFIX } from "unsys-canvas/core";
+import {
+  readStoredUnsysCanvasBookmarks,
+  writeStoredUnsysCanvasBookmarks,
+  UNSYS_CANVAS_HASH_PREFIX,
+} from "unsys-canvas/core";
 import {
   autosaveUnsysCanvasBoard,
   duplicateSavedUnsysCanvasBoard,
@@ -44,10 +48,28 @@ describe("autosave keeps one entry per open board", () => {
   it("duplicates into a separate entry that survives a reload with the same hash", () => {
     const made = autosaveUnsysCanvasBoard([], { id: "a", hash: hash("x"), title: "Limits" });
     if (!made.ok) throw new Error("setup");
-    const copy = duplicateSavedUnsysCanvasBoard(made.boards, "a");
+    const storage = {
+      data: {} as Record<string, string>,
+      getItem(key: string) {
+        return Object.prototype.hasOwnProperty.call(this.data, key) ? this.data[key]! : null;
+      },
+      setItem(key: string, value: string) {
+        this.data[key] = value;
+      },
+      removeItem(key: string) {
+        delete this.data[key];
+      },
+    };
+    writeStoredUnsysCanvasBookmarks(
+      "a",
+      [{ id: "bm-1", slot: 1, name: "Home", scrollX: 1, scrollY: 2, zoom: 1.2 }],
+      storage,
+    );
+    const copy = duplicateSavedUnsysCanvasBoard(made.boards, "a", new Date(), storage);
     expect(copy?.board.title).toBe("Limits copy");
     expect(copy?.board.id).not.toBe("a");
     expect(copy?.boards).toHaveLength(2);
+    expect(readStoredUnsysCanvasBookmarks(copy!.board.id, storage)[0]?.name).toBe("Home");
     const reloaded = parseSavedUnsysCanvasBoards(JSON.stringify(copy?.boards));
     expect(reloaded).toHaveLength(2);
     expect(findSavedUnsysCanvasBoardByHash(reloaded, hash("x"))?.title).toBe("Limits copy");
