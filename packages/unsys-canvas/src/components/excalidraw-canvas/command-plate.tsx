@@ -41,6 +41,7 @@ export function unsysCanvasCommandIndex(
 
 const ICON_PATHS: Record<string, string> = {
   focus: "M8 2v2.5M8 11.5V14M2 8h2.5M11.5 8H14M8 5.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5z",
+  "focus-latest": "M8 2v2.5M8 11.5V14M2 8h2.5M11.5 8H14M8 5.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5z",
   next: "M2 8h9M8 4.5l4.5 3.5L8 11.5M13.5 3.5v9",
   simplify: "M3 4h10M3 8h7M3 12h4",
   breakdown: "M2 6.5h4v3H2zM10 2.5h4v3h-4zM10 10.5h4v3h-4zM6 8h4M10 8V4M10 8v6.5",

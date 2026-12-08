@@ -89,6 +89,7 @@ export function useWorkCanvasCommands(input: {
   setAskInFlight: Dispatch<SetStateAction<number>>;
   askInFlightRef: MutableRefObject<number>;
   extraCommands?: readonly UnsysCanvasHostCommand[];
+  onFocusLatest?: () => void;
 }) {
   const {
     apiRef,
@@ -108,7 +109,10 @@ export function useWorkCanvasCommands(input: {
     setAskInFlight,
     askInFlightRef,
     extraCommands = [],
+    onFocusLatest,
   } = input;
+  const onFocusLatestRef = useRef(onFocusLatest);
+  onFocusLatestRef.current = onFocusLatest;
   const extraCommandsRef = useRef(extraCommands);
   extraCommandsRef.current = extraCommands;
   const handleQuickActionRef = useRef<
@@ -431,6 +435,10 @@ export function useWorkCanvasCommands(input: {
       const api = apiRef.current;
       let selected = selectedOverride?.length ? selectedOverride : selectedCanvasElements();
       if (!api) {
+        return;
+      }
+      if (action === "focus-latest") {
+        onFocusLatestRef.current?.();
         return;
       }
       if (action === "ask") {

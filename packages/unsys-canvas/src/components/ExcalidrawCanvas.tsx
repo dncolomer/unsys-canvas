@@ -88,6 +88,11 @@ import { useWorkCanvasLatex } from "@/components/excalidraw-canvas/use-work-canv
 import { useWorkCanvasFragments } from "@/components/excalidraw-canvas/use-work-canvas-fragments";
 import { useWorkCanvasBookmarks } from "@/components/excalidraw-canvas/use-work-canvas-bookmarks";
 import { useWorkCanvasConnect } from "@/components/excalidraw-canvas/use-work-canvas-connect";
+import { useWorkCanvasFocusLatest } from "@/components/excalidraw-canvas/use-work-canvas-focus-latest";
+import {
+  WorkCanvasFocusLatestChip,
+  WorkCanvasFocusLatestHint,
+} from "@/components/excalidraw-canvas/work-canvas-focus-latest-toggle";
 import { WorkCanvasMinimapChrome } from "@/components/excalidraw-canvas/work-canvas-minimap-chrome";
 import type { UnsysCanvasPaletteActions } from "@/components/excalidraw-canvas/work-canvas-command-palette";
 import { WorkCanvasLatexLayer } from "@/components/excalidraw-canvas/work-canvas-latex-layer";
@@ -709,6 +714,10 @@ export function ExcalidrawCanvas({
     setCanvasSelectionActive((prev) => (prev === active ? prev : active));
   }, []);
 
+  const focusLatest = useWorkCanvasFocusLatest({
+    apiRef: excalidrawAPIRef,
+    applyingRemoteRef,
+  });
   const commands = useWorkCanvasCommands({
     apiRef: excalidrawAPIRef,
     applyingRemoteRef,
@@ -730,6 +739,7 @@ export function ExcalidrawCanvas({
     setAskInFlight,
     askInFlightRef,
     extraCommands,
+    onFocusLatest: () => focusLatest.toggle(),
   });
   const {
     selectedCanvasElements,
@@ -878,6 +888,23 @@ export function ExcalidrawCanvas({
         target?.tagName === "INPUT" ||
         target?.tagName === "TEXTAREA" ||
         Boolean(target?.isContentEditable);
+      if (
+        !typingInField &&
+        key === "escape" &&
+        !event.metaKey &&
+        !event.ctrlKey &&
+        !event.altKey
+      ) {
+        const open = excalidrawAPIRef.current?.getAppState?.()?.openDialog;
+        const paletteOpen =
+          open && typeof open === "object" && (open as { name?: string }).name === "commandPalette";
+        if (!paletteOpen && focusLatest.enabled) {
+          event.preventDefault();
+          event.stopPropagation();
+          focusLatest.turnOff();
+          return;
+        }
+      }
       if (!typingInField && key === "/" && !event.metaKey && !event.ctrlKey && !event.altKey) {
         event.preventDefault();
         event.stopPropagation();
@@ -907,7 +934,7 @@ export function ExcalidrawCanvas({
     };
     window.addEventListener("keydown", onKey, true);
     return () => window.removeEventListener("keydown", onKey, true);
-  }, [commandBridge, extraCommands, handleQuickActionRef]);
+  }, [commandBridge, extraCommands, focusLatest.enabled, focusLatest.turnOff, handleQuickActionRef]);
 
   // Registry commands live in Excalidraw's own right-click menu.
   const viewModeEnabledRef = useRef(viewModeEnabled);
@@ -1060,6 +1087,7 @@ export function ExcalidrawCanvas({
           { chrome: canvasChromeRef.current },
         ),
       );
+      sceneData.elements = focusLatest.stripForPersist(sceneData.elements);
       if (typeof appState.minimapEnabled === "boolean") {
         setMinimapEnabled((prev) => (prev === appState.minimapEnabled ? prev : Boolean(appState.minimapEnabled)));
       }
@@ -1131,6 +1159,7 @@ export function ExcalidrawCanvas({
       syncCanvasSelection(appState);
       syncThinkingOverlay(appState);
       syncLatexOverlay(appState);
+      focusLatest.syncFromScene(elements);
       const laserOn = unsysCanvasPointerToolActive(appState.activeTool);
       setLaserToolActive((prev) => (prev === laserOn ? prev : laserOn));
     },
@@ -1140,6 +1169,8 @@ export function ExcalidrawCanvas({
       broadcastScene,
       debouncedExportPNG,
       detachCopiedPieces,
+      focusLatest.stripForPersist,
+      focusLatest.syncFromScene,
       syncCanvasSelection,
       syncLatexOverlay,
       syncThinkingOverlay,
@@ -1303,6 +1334,7 @@ export function ExcalidrawCanvas({
         className="relative min-h-0 flex-1"
         data-unsys-canvas-host
         data-unsys-canvas-minimap={minimapEnabled ? "true" : undefined}
+        data-unsys-canvas-focus-latest={focusLatest.enabled ? "true" : undefined}
         style={{ backgroundColor: sidebarStyle.canvas.background }}
       >
         {isLoaded && (
@@ -1354,7 +1386,11 @@ export function ExcalidrawCanvas({
           onJump={(slot) => bookmarks.jumpSlot(slot)}
         />
         <WorkCanvasLatexLayer
-          items={latexItems}
+          items={
+            focusLatest.enabled
+              ? latexItems.filter((item) => focusLatest.focusedIds.includes(item.id))
+              : latexItems
+          }
           hostByIdRef={latexHostByIdRef}
           hostRef={canvasHostRef}
           boardReady={isLoaded}
@@ -1369,6 +1405,8 @@ export function ExcalidrawCanvas({
           onChipPointerMove={handleThinkingChipPointerMove}
           onChipPointerUp={handleThinkingChipPointerUp}
         />
+        <WorkCanvasFocusLatestChip enabled={focusLatest.enabled} onDismiss={focusLatest.turnOff} />
+        <WorkCanvasFocusLatestHint message={focusLatest.hint} />
         <CanvasPromptBar
           askInFlight={askInFlight}
           canvasSelectionActive={canvasSelectionActive}
@@ -1394,6 +1432,8 @@ export function ExcalidrawCanvas({
           markSpeech={dictateTranscript || ""}
           mapEnabled={minimapEnabled}
           onToggleMap={toggleMinimap}
+          focusLatestEnabled={focusLatest.enabled}
+          onToggleFocusLatest={focusLatest.toggle}
           bookmarks={bookmarks.bookmarks}
           canGoBack={Boolean(bookmarks.bookmarksState.lastView)}
           onSaveNextBookmark={(name) => bookmarks.saveNext(name)}

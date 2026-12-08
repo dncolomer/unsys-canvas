@@ -38,6 +38,9 @@ describe("command registry", () => {
     expect(getUnsysCanvasCommand("connect")?.needsModel).toBe(true);
     expect(unsysCanvasGestureCommandId("drop")).toBe("connect");
     expect(isUnsysCanvasKnownCommandId("ask")).toBe(true);
+    expect(isUnsysCanvasKnownCommandId("focus-latest")).toBe(true);
+    expect(getUnsysCanvasCommand("focus-latest")?.needsModel).toBe(false);
+    expect(getUnsysCanvasCommand("focus-latest")?.needsSelection).toBe(false);
     expect(isUnsysCanvasKnownCommandId("not-a-command")).toBe(false);
   });
 
@@ -103,6 +106,10 @@ describe("server model helper", () => {
       }),
     ).toMatchObject({ ok: false, error: expect.stringMatching(/commandId and context/i) });
     expect(parseUnsysCanvasModelClientBody({ commandId: "breakdown", context: {} })).toMatchObject({
+      ok: false,
+      error: expect.stringMatching(/does not use a model/i),
+    });
+    expect(parseUnsysCanvasModelClientBody({ commandId: "focus-latest", context: {} })).toMatchObject({
       ok: false,
       error: expect.stringMatching(/does not use a model/i),
     });

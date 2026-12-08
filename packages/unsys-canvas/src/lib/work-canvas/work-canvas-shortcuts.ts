@@ -19,6 +19,7 @@ export const UNSYS_CANVAS_SHORTCUT_TABLE: readonly UnsysCanvasShortcutRow[] = [
   { id: "bookmark-back", keys: "Alt+0", action: "Go back to where you were before the last jump." },
   { id: "bookmark-button", keys: "Bookmarks button", action: "Save to the next free slot, jump, rename, delete and go back without keys. Icon on the left of the prompt box." },
   { id: "map", keys: "Map button, or Toggle mini-map in search", action: "Show or hide the overview in the top-right, under the board name and Invite. There is no key for it." },
+  { id: "focus-latest", keys: "Alt+G (Option on a Mac), or the dock button", action: "Show only the latest generated reply. Esc or the chip turns it off." },
   { id: "laser", keys: "K", action: "Laser pointer on or off. Draw a gesture with it to run a command." },
   { id: "connect-dwell", keys: "Drag a piece onto another, hold about half a second", action: "Connect the two: a short relation is placed between them with arrows." },
   { id: "connect-shift", keys: "Shift while dragging a piece onto another", action: "Connect at once, without the wait." },
@@ -26,7 +27,7 @@ export const UNSYS_CANVAS_SHORTCUT_TABLE: readonly UnsysCanvasShortcutRow[] = [
   { id: "copy-piece", keys: "Alt-drag", action: "Copy a picked piece out of its reply." },
   { id: "drag-text", keys: "Edit, highlight, drag", action: "Drag part of a text onto the board as its own text. The original stays." },
   { id: "right-click", keys: "Right-click", action: "Commands for the selection, and Pull out term on math pieces. Press and hold on touch." },
-  { id: "escape", keys: "Esc", action: "Blur the prompt box, or close search, menus, the bookmark list and this sheet. While editing text it ends the edit; otherwise it clears the tool or selection." },
+  { id: "escape", keys: "Esc", action: "Turn off latest-only view if it is on. Otherwise blur the prompt box, or close search, menus, the bookmark list and this sheet. While editing text it ends the edit; otherwise it clears the tool or selection." },
   { id: "typing", keys: "Typing in a text box or field", action: "Our shortcuts stay out of the way while you type. Cmd/Ctrl+K still opens search." },
 ] as const;
 

@@ -6,6 +6,7 @@ import {
   type CanvasPromptComposerHandle,
 } from "@/components/excalidraw-canvas/canvas-prompt-composer";
 import { WorkCanvasBookmarkButton } from "@/components/excalidraw-canvas/work-canvas-bookmark-button";
+import { WorkCanvasFocusLatestToggle } from "@/components/excalidraw-canvas/work-canvas-focus-latest-toggle";
 import { WorkCanvasMinimapToggle } from "@/components/excalidraw-canvas/work-canvas-minimap-chrome";
 import { usePublishCanvasCommandApi } from "@/components/session-view/session-command-bridge";
 import { usePublishMarkDraft } from "@/components/session-view/session-policy-context";
@@ -39,6 +40,8 @@ export function CanvasPromptBar({
   dictateListening = false,
   mapEnabled = false,
   onToggleMap,
+  focusLatestEnabled = false,
+  onToggleFocusLatest,
   bookmarks = [],
   canGoBack = false,
   onSaveNextBookmark,
@@ -72,6 +75,8 @@ export function CanvasPromptBar({
   ) => void;
   mapEnabled?: boolean;
   onToggleMap?: () => void;
+  focusLatestEnabled?: boolean;
+  onToggleFocusLatest?: () => void;
   bookmarks?: readonly UnsysCanvasBookmark[];
   canGoBack?: boolean;
   onSaveNextBookmark?: (name?: string) => unknown;
@@ -174,6 +179,9 @@ export function CanvasPromptBar({
         <>
           {onToggleMap ? (
             <WorkCanvasMinimapToggle enabled={mapEnabled} onToggle={onToggleMap} />
+          ) : null}
+          {onToggleFocusLatest ? (
+            <WorkCanvasFocusLatestToggle enabled={focusLatestEnabled} onToggle={onToggleFocusLatest} />
           ) : null}
           {onSaveNextBookmark && onJumpBookmark && onRenameBookmark && onDeleteBookmark && onBackBookmark ? (
             <WorkCanvasBookmarkButton
