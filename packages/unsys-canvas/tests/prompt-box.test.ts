@@ -198,8 +198,11 @@ describe("prompt box chrome", () => {
     expect(minimap).not.toContain("left-56");
     expect(minimap).not.toContain("data-unsys-canvas-minimap-bookmarks");
     const theme = readRepo("styles/excalidraw-theme.css");
-    expect(theme).toContain("bottom: 11.5rem");
-    expect(theme).toContain(".minimap-toggle");
+    expect(theme).toContain(".minimap-toggle-button");
     expect(theme).toContain("display: none !important");
+    expect(minimap).toContain("position: fixed !important");
+    expect(minimap).toContain("inset-inline-start:");
+    expect(minimap).toContain("[data-unsys-canvas-prompt-frame]");
+    expect(composer).toContain("data-unsys-canvas-prompt-frame");
   });
 });

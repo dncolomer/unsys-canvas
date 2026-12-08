@@ -188,7 +188,7 @@ export function CanvasPromptComposer({
       data-unsys-canvas-prompt
       className="pointer-events-none absolute inset-x-0 bottom-14 z-40 flex justify-center overflow-visible px-3"
     >
-      <div className="relative w-full max-w-2xl font-mono text-white">
+      <div data-unsys-canvas-prompt-frame className="relative w-full max-w-2xl font-mono text-white">
         {chip ? (
           <span
             data-unsys-canvas-prompt-chip

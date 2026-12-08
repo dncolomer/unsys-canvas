@@ -61,6 +61,27 @@ export function WorkCanvasMinimapChrome({
       const host = hostRef.current;
       const api = apiRef.current;
       const map = host?.querySelector(".minimap") as HTMLElement | null;
+      const prompt = (host?.querySelector("[data-unsys-canvas-prompt-frame]") ??
+        host?.querySelector("[data-unsys-canvas-prompt]")) as HTMLElement | null;
+      if (map && prompt) {
+        const promptBox = prompt.getBoundingClientRect();
+        const chip = host?.querySelector("[data-unsys-canvas-prompt-chip]") as HTMLElement | null;
+        const top = chip ? chip.getBoundingClientRect().top : promptBox.top;
+        const left = Math.round(promptBox.left);
+        const bottom = Math.round(window.innerHeight - top + 12);
+        map.style.cssText = [
+          "position: fixed !important",
+          `left: ${left}px !important`,
+          `inset-inline-start: ${left}px !important`,
+          "right: auto !important",
+          "inset-inline-end: auto !important",
+          "top: auto !important",
+          `bottom: ${bottom}px !important`,
+          "transform: none !important",
+          "z-index: 60 !important",
+          "margin: 0 !important",
+        ].join("; ");
+      }
       if (!host || !api || !map) {
         setPins([]);
         return;

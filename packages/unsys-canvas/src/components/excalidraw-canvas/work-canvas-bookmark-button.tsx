@@ -109,7 +109,7 @@ export function WorkCanvasBookmarkButton({
           role="dialog"
           aria-label="Bookmarks"
           data-unsys-canvas-bookmark-popover
-          className="pointer-events-auto absolute bottom-full left-0 z-[60] mb-2 w-72 border border-white bg-black p-3 text-white shadow-lg"
+          className="pointer-events-auto absolute bottom-full left-0 z-[60] mb-8 w-72 border border-white bg-black p-3 text-white shadow-lg"
           onKeyDown={(event) => event.stopPropagation()}
         >
           <div className="flex items-stretch gap-1.5">
