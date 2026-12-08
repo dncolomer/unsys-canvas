@@ -14,6 +14,7 @@ import {
   unsysCanvasPromptDockMetrics,
   unsysCanvasMinimapPlacement,
   unsysCanvasPromptPanelClearancePx,
+  unsysCanvasPromptPanelOffsetLeftPx,
   type UnsysCanvasElement,
   type UnsysCanvasScene,
 } from "@/lib/work-canvas/work-canvas";
@@ -257,6 +258,35 @@ describe("prompt dock metrics", () => {
     expect(
       unsysCanvasPromptPanelClearancePx({ dockTop: 800, overlayTop: 768, gap: 8 }),
     ).toBe(40);
+  });
+
+  it("aligns a dock panel with the dock left edge and clamps to the viewport", () => {
+    expect(
+      unsysCanvasPromptPanelOffsetLeftPx({
+        dockLeft: 100,
+        anchorLeft: 140,
+        panelWidth: 288,
+        viewportWidth: 1440,
+      }),
+    ).toBe(-40);
+    expect(
+      unsysCanvasPromptPanelOffsetLeftPx({
+        dockLeft: 200,
+        anchorLeft: 200,
+        panelWidth: 288,
+        viewportWidth: 320,
+        pad: 8,
+      }),
+    ).toBe(-176);
+    expect(
+      unsysCanvasPromptPanelOffsetLeftPx({
+        dockLeft: 0,
+        anchorLeft: 40,
+        panelWidth: 288,
+        viewportWidth: 1440,
+        pad: 8,
+      }),
+    ).toBe(-32);
   });
 
   it("parks the mini-map under the top-right header, clear of the toolbar", () => {

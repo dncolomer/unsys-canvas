@@ -570,6 +570,37 @@ export function unsysCanvasPromptPanelClearancePx(input: {
   return Math.max(gap, Math.round(dockTop - overlayTop + gap));
 }
 
+/** Keep dock panels inside the viewport on narrow / mobile widths. */
+export const UNSYS_CANVAS_PROMPT_PANEL_VIEWPORT_PAD_PX = 8;
+
+/**
+ * CSS `left` for an absolutely positioned dock panel whose containing block
+ * starts at `anchorLeft`. Aligns the panel with the dock (same x as the chip
+ * and the dock's left edge), then clamps so it stays on screen.
+ */
+export function unsysCanvasPromptPanelOffsetLeftPx(input: {
+  dockLeft: number;
+  anchorLeft: number;
+  panelWidth: number;
+  viewportWidth: number;
+  viewportLeft?: number;
+  pad?: number;
+}): number {
+  const pad = Number.isFinite(Number(input.pad))
+    ? Number(input.pad)
+    : UNSYS_CANVAS_PROMPT_PANEL_VIEWPORT_PAD_PX;
+  const viewLeft = Number.isFinite(Number(input.viewportLeft)) ? Number(input.viewportLeft) : 0;
+  const viewWidth = Number(input.viewportWidth);
+  const panelWidth = Math.max(0, Number(input.panelWidth) || 0);
+  const dockLeft = Number(input.dockLeft);
+  const anchorLeft = Number(input.anchorLeft);
+  if (![viewWidth, dockLeft, anchorLeft].every(Number.isFinite) || viewWidth <= 0) return 0;
+  const minLeft = viewLeft + pad;
+  const maxLeft = viewLeft + viewWidth - pad - panelWidth;
+  const left = clampUnsysRange(dockLeft, minLeft, Math.max(minLeft, maxLeft));
+  return Math.round(left - anchorLeft);
+}
+
 /** Same inset as the floating Invite / board-name cluster (`right-3` / `top-3`). */
 export const UNSYS_CANVAS_MINIMAP_INSET_PX = 12;
 export const UNSYS_CANVAS_MINIMAP_GAP_PX = UNSYS_CANVAS_PROMPT_DOCK_GAP_PX;

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { CommandMark } from "@/components/excalidraw-canvas/command-plate";
 import {
   UNSYS_CANVAS_DOCK_ICON_ACTIVE_CLASS,
@@ -11,6 +11,7 @@ import {
   unsysCanvasBookmarkShortcutLabels,
   type UnsysCanvasBookmark,
 } from "@/lib/work-canvas/work-canvas-bookmarks";
+import { unsysCanvasPromptPanelOffsetLeftPx } from "@/lib/work-canvas/work-canvas-chrome";
 
 const SMALL_BUTTON_CLASS =
   "border border-white/35 bg-black px-1.5 py-0.5 font-mono text-[10px] text-white/85 hover:border-white hover:text-white disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-white/35";
@@ -42,6 +43,7 @@ export function WorkCanvasBookmarkButton({
   const [open, setOpenState] = useState(false);
   const [name, setName] = useState("");
   const [editing, setEditing] = useState<{ slot: number; value: string } | null>(null);
+  const [offsetLeft, setOffsetLeft] = useState(0);
   const rootRef = useRef<HTMLDivElement | null>(null);
   const full = bookmarks.length >= UNSYS_CANVAS_BOOKMARK_SLOTS.length;
 
@@ -50,6 +52,36 @@ export function WorkCanvasBookmarkButton({
     if (!next) setEditing(null);
     onOpenChange?.(next);
   };
+
+  useLayoutEffect(() => {
+    if (!open) return;
+    const anchor = rootRef.current;
+    if (!anchor) return;
+    const place = () => {
+      const dock = anchor.closest("[data-unsys-canvas-prompt-frame]");
+      const panel = anchor.querySelector("[data-unsys-canvas-bookmark-popover]");
+      if (!dock) return;
+      const next = unsysCanvasPromptPanelOffsetLeftPx({
+        dockLeft: dock.getBoundingClientRect().left,
+        anchorLeft: anchor.getBoundingClientRect().left,
+        panelWidth: panel?.getBoundingClientRect().width || 288,
+        viewportWidth: window.innerWidth,
+      });
+      setOffsetLeft((prev) => (prev === next ? prev : next));
+    };
+    place();
+    const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(place) : null;
+    ro?.observe(anchor);
+    const dock = anchor.closest("[data-unsys-canvas-prompt-frame]");
+    if (dock) ro?.observe(dock);
+    const panel = anchor.querySelector("[data-unsys-canvas-bookmark-popover]");
+    if (panel) ro?.observe(panel);
+    window.addEventListener("resize", place);
+    return () => {
+      ro?.disconnect();
+      window.removeEventListener("resize", place);
+    };
+  }, [open]);
 
   useEffect(() => {
     if (!open) return;
@@ -109,8 +141,11 @@ export function WorkCanvasBookmarkButton({
           role="dialog"
           aria-label="Bookmarks"
           data-unsys-canvas-bookmark-popover
-          className="pointer-events-auto absolute bottom-full left-0 z-[60] w-72 border border-white bg-black p-3 text-white shadow-lg"
-          style={{ marginBottom: "var(--unsys-canvas-prompt-panel-clearance, 2.75rem)" }}
+          className="pointer-events-auto absolute bottom-full z-[60] w-72 border border-white bg-black p-3 text-white shadow-lg"
+          style={{
+            marginBottom: "var(--unsys-canvas-prompt-panel-clearance, 2.75rem)",
+            left: offsetLeft,
+          }}
           onKeyDown={(event) => event.stopPropagation()}
         >
           <div className="flex items-stretch gap-1.5">
