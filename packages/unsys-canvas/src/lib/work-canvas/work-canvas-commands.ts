@@ -123,6 +123,19 @@ export const UNSYS_CANVAS_COMMANDS = [
     boardOnly: false,
     replacesSelection: false,
   },
+  {
+    id: "focus-latest",
+    label: "Focus on latest generated element",
+    tooltip:
+      "Hide every mark except the latest reply the model placed. Toggle off to restore the full board. This is only your view.",
+    shortcut: "g",
+    slash: "focus",
+    gesture: null,
+    gestureHint: null,
+    needsSelection: false,
+    boardOnly: true,
+    replacesSelection: false,
+  },
 ] as const;
 
 export type UnsysCanvasCommandId = (typeof UNSYS_CANVAS_COMMANDS)[number]["id"] | (string & {});
@@ -984,6 +997,9 @@ export function runUnsysCanvasCommand(input: {
     ask,
     notice,
   });
+  if (input.action === "focus-latest") {
+    return idle(null);
+  }
   if (!selected.length) {
     return idle(null);
   }

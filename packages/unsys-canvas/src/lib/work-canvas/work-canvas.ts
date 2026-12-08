@@ -47,6 +47,23 @@ export {
   UNSYS_CANVAS_OVERLAP_GAP,
   unsysCanvasPlacedHarnessNext,
 } from "@/lib/work-canvas/work-canvas-commands";
+export {
+  UNSYS_CANVAS_FOCUS_LATEST_CHIP_LABEL,
+  UNSYS_CANVAS_FOCUS_LATEST_COMMAND_ID,
+  UNSYS_CANVAS_FOCUS_LATEST_EMPTY_HINT,
+  UNSYS_CANVAS_FOCUS_LATEST_LABEL,
+  UNSYS_CANVAS_FOCUS_LATEST_SHORTCUT,
+  UNSYS_CANVAS_FOCUS_LATEST_SLASH,
+  UNSYS_CANVAS_FOCUS_LATEST_TOOLTIP,
+  unsysCanvasApplyFocusLatestView,
+  unsysCanvasCaptureFocusLatestOpacities,
+  unsysCanvasElementIsGenerated,
+  unsysCanvasFocusLatestIdSet,
+  unsysCanvasFocusLatestSignature,
+  unsysCanvasFocusLatestViewNeedsApply,
+  unsysCanvasLatestGeneratedIds,
+  unsysCanvasRestoreFocusLatestView,
+} from "@/lib/work-canvas/work-canvas-focus-latest";
 export type {
   UnsysCanvasAskKind,
   UnsysCanvasCommandId,

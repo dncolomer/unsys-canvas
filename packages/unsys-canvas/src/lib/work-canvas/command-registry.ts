@@ -355,7 +355,7 @@ function hiddenModelDef(id: UnsysCanvasModelCommandId): UnsysCanvasCommandDefini
 }
 
 function catalogDef(command: (typeof UNSYS_CANVAS_COMMANDS)[number]): UnsysCanvasCommandDefinition {
-  const needsModel = command.id !== "breakdown";
+  const needsModel = command.id !== "breakdown" && command.id !== "focus-latest";
   return {
     ...command,
     catalog: true,

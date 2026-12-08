@@ -350,6 +350,7 @@ describe("shortcut table", () => {
       "Right-click",
       "Esc",
       "Alt+S / B / C / D / R / P",
+      "Alt+G",
       "/",
       "Alt+M",
     ]) {
