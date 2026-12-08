@@ -23,6 +23,7 @@ import type {
   UnsysCanvasRunModel,
 } from "@/lib/work-canvas/work-canvas";
 import type { UnsysCanvasEvent } from "@/lib/events";
+import type { UnsysCanvasCaptureProps } from "@/lib/capture/capture-config";
 import { assertCanvasModel } from "@/lib/require-onask";
 import "@/styles/sidebar-theme.css";
 
@@ -71,6 +72,7 @@ export type UnsysCanvasProps = {
   getLiveTranscript?: () => string;
   onDictateActive?: (active: boolean) => void;
   className?: string;
+  capture?: UnsysCanvasCaptureProps | null;
 } & Omit<
   ExcalidrawCanvasProps,
   | "initialSceneData"
@@ -99,6 +101,7 @@ export function UnsysCanvas({
   onRailCollapsedChange,
   boardId = "unsys-canvas",
   className,
+  capture = null,
   ...boardProps
 }: UnsysCanvasProps) {
   // Requires runModel or onAsk; the package does not call any LLM.
@@ -175,6 +178,7 @@ export function UnsysCanvas({
               style={resolvedStyle}
               extraCommands={commands}
               liveCanvasChrome
+              capture={capture}
             />
           </main>
         </div>

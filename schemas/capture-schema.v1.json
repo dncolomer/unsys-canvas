@@ -1,0 +1,60 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/dncolomer/unsys-canvas/schemas/capture-schema.v1.json",
+  "title": "Unsys Canvas capture schema",
+  "description": "Versioned description of extra fields and event-type filters for a locally stored board session. Capture always records a raw event log; this file only names metadata and optional filters.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "name"],
+  "properties": {
+    "schemaVersion": {
+      "const": 1,
+      "description": "Capture schema format version."
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120
+    },
+    "version": {
+      "type": "string",
+      "maxLength": 32
+    },
+    "description": {
+      "type": "string",
+      "maxLength": 2000
+    },
+    "includeEventTypes": {
+      "type": "array",
+      "description": "If non-empty, only these event types are stored (session:start and session:end are always kept).",
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "excludeEventTypes": {
+      "type": "array",
+      "description": "Event types to drop after includeEventTypes is applied.",
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "fields": {
+      "type": "array",
+      "description": "Extra values collected in Settings and stored as session metadata only.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "label", "kind"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,63}$"
+          },
+          "label": { "type": "string", "minLength": 1, "maxLength": 80 },
+          "kind": { "enum": ["text", "select", "tags"] },
+          "required": { "type": "boolean" },
+          "options": {
+            "type": "array",
+            "items": { "type": "string", "minLength": 1 }
+          }
+        }
+      }
+    }
+  }
+}

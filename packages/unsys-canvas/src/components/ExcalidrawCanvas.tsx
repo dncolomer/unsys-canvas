@@ -95,6 +95,10 @@ import {
 } from "@/components/excalidraw-canvas/work-canvas-focus-latest-toggle";
 import { WorkCanvasMinimapChrome } from "@/components/excalidraw-canvas/work-canvas-minimap-chrome";
 import type { UnsysCanvasPaletteActions } from "@/components/excalidraw-canvas/work-canvas-command-palette";
+import type { UnsysCanvasCaptureProps } from "@/lib/capture/capture-config";
+import { useWorkCanvasCapture } from "@/components/capture/use-work-canvas-capture";
+import { UnsysCanvasCaptureLogPanel } from "@/components/capture/capture-log-panel";
+import { shouldHandleCaptureLogShortcut } from "@/lib/capture/shortcut";
 import { WorkCanvasLatexLayer } from "@/components/excalidraw-canvas/work-canvas-latex-layer";
 import {
   UNSYS_CANVAS_LIVE_VIEW_BACKGROUND,
@@ -216,6 +220,8 @@ export interface ExcalidrawCanvasProps {
    * is false, so a host can show Boards or Save without a share control.
    */
   topRight?: (context: UnsysCanvasTopRightContext) => ReactNode;
+  /** Offline session log in this browser. Off unless the host turns it on. */
+  capture?: UnsysCanvasCaptureProps | null;
 }
 
 /**
@@ -261,6 +267,7 @@ export function ExcalidrawCanvas({
   invite = false,
   inviteHint = null,
   topRight,
+  capture = null,
 }: ExcalidrawCanvasProps) {
   assertCanvasModel({ onAsk, runModel });
   const { t } = useI18n();
@@ -315,6 +322,7 @@ export function ExcalidrawCanvas({
     saveBookmark: () => {},
     jumpBack: () => {},
     toggleMinimap: () => {},
+    toggleCaptureLog: () => {},
   });
   const runModelRef = useRef(runModel);
   runModelRef.current = runModel;
@@ -361,11 +369,18 @@ export function ExcalidrawCanvas({
   const publishSessionProof = usePublishCanvasEvents();
   const publishSessionProofRef = useRef(publishSessionProof);
   publishSessionProofRef.current = publishSessionProof;
+  const captureRuntime = useWorkCanvasCapture({
+    capture,
+    scene: sceneDataRef.current ?? initialSceneData,
+  });
+  const ingestCaptureRef = useRef(captureRuntime.ingest);
+  ingestCaptureRef.current = captureRuntime.ingest;
   const emitCanvasEventsRef = useRef<(powEvents: UnsysCanvasEvent[]) => void>(() => {});
   emitCanvasEventsRef.current = (powEvents) => {
     if (!powEvents.length) return;
     onEventRef.current?.(powEvents);
     publishSessionProofRef.current(powEvents);
+    ingestCaptureRef.current(powEvents);
   };
   const canvasEventCollectorRef = useRef(new UnsysCanvasEventCollector({ batchMs: 32 }));
   const handleDictateActive = useCallback(
@@ -746,6 +761,7 @@ export function ExcalidrawCanvas({
     askInFlightRef,
     extraCommands,
     onFocusLatest: () => focusLatest.toggle(),
+    onCaptureLogCommand: captureRuntime.toggleLog,
   });
   const {
     selectedCanvasElements,
@@ -809,6 +825,7 @@ export function ExcalidrawCanvas({
       bookmarks.jumpBack();
     },
     toggleMinimap,
+    toggleCaptureLog: captureRuntime.toggleLog,
   };
   const applyRemoteCollabScene = useCallback(
     (remote: { elements: UnsysCanvasElement[]; files: UnsysCanvasFiles }) => {
@@ -875,6 +892,12 @@ export function ExcalidrawCanvas({
     const onKey = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement | null;
       const key = String(event.key || "").toLowerCase();
+      if (shouldHandleCaptureLogShortcut(event, target)) {
+        event.preventDefault();
+        event.stopPropagation();
+        captureRuntime.toggleLog();
+        return;
+      }
       const isModK =
         (event.metaKey || event.ctrlKey) &&
         !event.altKey &&
@@ -942,7 +965,7 @@ export function ExcalidrawCanvas({
     };
     window.addEventListener("keydown", onKey, true);
     return () => window.removeEventListener("keydown", onKey, true);
-  }, [commandBridge, extraCommands, focusLatest.enabled, focusLatest.turnOff, handleQuickActionRef]);
+  }, [captureRuntime.toggleLog, commandBridge, extraCommands, focusLatest.enabled, focusLatest.turnOff, handleQuickActionRef]);
 
   // Registry commands live in Excalidraw's own right-click menu.
   const viewModeEnabledRef = useRef(viewModeEnabled);
@@ -1392,6 +1415,12 @@ export function ExcalidrawCanvas({
           enabled={minimapEnabled}
           bookmarks={bookmarks.bookmarks}
           onJump={(slot) => bookmarks.jumpSlot(slot)}
+        />
+        <UnsysCanvasCaptureLogPanel
+          open={captureRuntime.logOpen}
+          onClose={() => captureRuntime.setLogOpen(false)}
+          recorder={captureRuntime.recorder}
+          onOpenSettings={captureRuntime.onOpenSettings}
         />
         <WorkCanvasLatexLayer
           items={

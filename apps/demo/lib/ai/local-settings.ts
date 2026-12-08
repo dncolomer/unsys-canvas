@@ -8,6 +8,63 @@ export const UNSYS_CANVAS_RAIL_COLLAPSED_STORAGE = "unsys-canvas.railCollapsed";
 export const UNSYS_CANVAS_COLLAB_RELAY_STORAGE = "unsys-canvas.collabRelay";
 
 /** Build-time default for the public demo relay. Override with NEXT_PUBLIC_COLLAB_RELAY_URL. */
+/** Catalog index for Data capture. Override with NEXT_PUBLIC_CAPTURE_CATALOG_URL. */
+export const DEFAULT_UNSYS_CANVAS_CAPTURE_CATALOG_URL = (
+  process.env.NEXT_PUBLIC_CAPTURE_CATALOG_URL || "https://catalog.uncertain.systems/v1/catalogs.json"
+).trim();
+
+export const UNSYS_CANVAS_CAPTURE_PREFS_STORAGE = "unsys-canvas.capturePrefs";
+
+export type UnsysCanvasCapturePrefs = {
+  enabled: boolean;
+  label: string;
+  schemaMode: "none" | "catalog" | "custom";
+  catalogId: string;
+  catalogName: string;
+  problemId: string;
+  problemTitle: string;
+  customSchemaJson: string;
+  extraFields: Record<string, string>;
+};
+
+export const DEFAULT_UNSYS_CANVAS_CAPTURE_PREFS: UnsysCanvasCapturePrefs = {
+  enabled: false,
+  label: "",
+  schemaMode: "none",
+  catalogId: "",
+  catalogName: "",
+  problemId: "",
+  problemTitle: "",
+  customSchemaJson: "",
+  extraFields: {},
+};
+
+export function readUnsysCanvasCapturePrefs(): UnsysCanvasCapturePrefs {
+  if (typeof window === "undefined") return { ...DEFAULT_UNSYS_CANVAS_CAPTURE_PREFS };
+  try {
+    const raw = window.localStorage.getItem(UNSYS_CANVAS_CAPTURE_PREFS_STORAGE);
+    if (!raw) return { ...DEFAULT_UNSYS_CANVAS_CAPTURE_PREFS };
+    const parsed = JSON.parse(raw) as Partial<UnsysCanvasCapturePrefs>;
+    return {
+      ...DEFAULT_UNSYS_CANVAS_CAPTURE_PREFS,
+      ...parsed,
+      enabled: Boolean(parsed.enabled),
+      extraFields: parsed.extraFields && typeof parsed.extraFields === "object" ? parsed.extraFields : {},
+    };
+  } catch {
+    return { ...DEFAULT_UNSYS_CANVAS_CAPTURE_PREFS };
+  }
+}
+
+export function writeUnsysCanvasCapturePrefs(next: UnsysCanvasCapturePrefs): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(UNSYS_CANVAS_CAPTURE_PREFS_STORAGE, JSON.stringify(next));
+  } catch {
+    /* storage blocked */
+  }
+}
+
 export const DEFAULT_UNSYS_CANVAS_COLLAB_RELAY_URL = (
   process.env.NEXT_PUBLIC_COLLAB_RELAY_URL ||
   "wss://unsys-canvas-collab-relay-production.up.railway.app"

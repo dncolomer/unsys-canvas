@@ -99,6 +99,9 @@ export {
 
 export { assertOnAsk, assertCanvasModel } from "@/lib/require-onask";
 
+export * from "@/lib/capture";
+export type { UnsysCanvasCaptureProps } from "@/lib/capture/capture-config";
+
 export {
   UNSYS_CANVAS_COLLAB_HASH_PREFIX,
   buildUnsysCanvasCollabHash,

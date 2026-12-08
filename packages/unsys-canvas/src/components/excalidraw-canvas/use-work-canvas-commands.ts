@@ -42,6 +42,7 @@ import {
   unsysCanvasPromptPlacement,
 } from "@/lib/work-canvas/work-canvas-prompt";
 import type { UnsysCanvasEventCollector, UnsysCanvasEvent } from "@/lib/work-canvas/work-canvas-idle";
+import { isUnsysCanvasCaptureLogSlash } from "@/lib/capture/shortcut";
 import type { CanvasPolicyInference } from "@/lib/session-policy-infer";
 import type { MarkMode } from "@/lib/session-marks";
 import {
@@ -90,6 +91,7 @@ export function useWorkCanvasCommands(input: {
   askInFlightRef: MutableRefObject<number>;
   extraCommands?: readonly UnsysCanvasHostCommand[];
   onFocusLatest?: () => void;
+  onCaptureLogCommand?: () => void;
 }) {
   const {
     apiRef,
@@ -110,6 +112,7 @@ export function useWorkCanvasCommands(input: {
     askInFlightRef,
     extraCommands = [],
     onFocusLatest,
+    onCaptureLogCommand,
   } = input;
   const onFocusLatestRef = useRef(onFocusLatest);
   onFocusLatestRef.current = onFocusLatest;
@@ -615,6 +618,10 @@ export function useWorkCanvasCommands(input: {
     (text: string, opts: { selected: UnsysCanvasElement[]; keepQuestion: boolean }) => {
       const prompt = text.trim();
       if (!prompt) return;
+      if (isUnsysCanvasCaptureLogSlash(prompt)) {
+        onCaptureLogCommand?.();
+        return;
+      }
       const draft = unsysCanvasCommandDraft(prompt);
       if (draft.slash && draft.exactId) {
         if (unsysCanvasCommandNeedsSelection(draft.exactId) && opts.selected.length === 0) {
@@ -637,7 +644,7 @@ export function useWorkCanvasCommands(input: {
         keepQuestion: opts.keepQuestion,
       });
     },
-    [canvasEventCollectorRef, handleQuickAction, runCanvasAsk],
+    [canvasEventCollectorRef, handleQuickAction, onCaptureLogCommand, runCanvasAsk],
   );
 
   const submitCommand = useCallback(() => {

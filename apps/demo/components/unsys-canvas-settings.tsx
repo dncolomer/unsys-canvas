@@ -3,32 +3,54 @@
 import { useEffect, useState } from "react";
 import {
   DEFAULT_UNSYS_CANVAS_COLLAB_RELAY_URL,
+  readUnsysCanvasCapturePrefs,
   readUnsysCanvasCollabRelay,
   readUnsysCanvasLocalSettings,
+  writeUnsysCanvasCapturePrefs,
   writeUnsysCanvasCollabRelay,
   writeUnsysCanvasLocalSettings,
+  type UnsysCanvasCapturePrefs,
 } from "@/lib/ai/local-settings";
+import { UnsysCanvasDataCaptureSettings } from "@/components/unsys-canvas-data-capture";
 
 export function UnsysCanvasSettings({
   onChange,
+  open: openProp,
+  onOpenChange,
 }: {
   onChange?: () => void;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
 }) {
-  const [open, setOpen] = useState(false);
+  const [internalOpen, setInternalOpen] = useState(false);
+  const open = openProp ?? internalOpen;
+  const setOpen = (next: boolean) => {
+    setInternalOpen(next);
+    onOpenChange?.(next);
+  };
   const [apiKey, setApiKey] = useState("");
   const [baseUrl, setBaseUrl] = useState("");
   const [collabRelay, setCollabRelay] = useState("");
+  const [capturePrefs, setCapturePrefs] = useState<UnsysCanvasCapturePrefs>(() => readUnsysCanvasCapturePrefs());
 
   useEffect(() => {
     const stored = readUnsysCanvasLocalSettings();
     setApiKey(stored.apiKey);
     setBaseUrl(stored.baseUrl);
     setCollabRelay(readUnsysCanvasCollabRelay());
+    setCapturePrefs(readUnsysCanvasCapturePrefs());
   }, []);
+
+  const saveCapture = (next: UnsysCanvasCapturePrefs) => {
+    setCapturePrefs(next);
+    writeUnsysCanvasCapturePrefs(next);
+    onChange?.();
+  };
 
   const save = () => {
     writeUnsysCanvasLocalSettings({ apiKey: apiKey.trim(), baseUrl: baseUrl.trim() });
     writeUnsysCanvasCollabRelay(collabRelay);
+    writeUnsysCanvasCapturePrefs(capturePrefs);
     onChange?.();
     setOpen(false);
   };
@@ -38,7 +60,7 @@ export function UnsysCanvasSettings({
       <button
         type="button"
         data-unsys-canvas-settings-open
-        onClick={() => setOpen((value) => !value)}
+        onClick={() => setOpen(!open)}
         className="w-full px-3 py-2 text-left font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-white/80 hover:text-white"
       >
         Settings
@@ -94,6 +116,7 @@ export function UnsysCanvasSettings({
             Invite uses the hosted Railway relay by default. Override with any
             ws:// or wss:// URL, or clear the field to return to the default.
           </p>
+          <UnsysCanvasDataCaptureSettings prefs={capturePrefs} onPrefsChange={saveCapture} />
           <button
             type="submit"
             className="border border-white bg-white px-2 py-1.5 font-mono text-[11px] font-semibold uppercase tracking-wider text-black hover:bg-neutral-200"

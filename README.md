@@ -72,8 +72,9 @@ The in-app cheat sheet shows the same list.
 | Alt-drag | Copy a picked piece out of its reply. |
 | Edit, highlight, drag | Drag part of a text onto the board as its own text. The original stays. |
 | Right-click | Commands for the selection, and Pull out term on math pieces. Press and hold on touch. |
-| Esc | Turn off latest-only view if it is on. Otherwise blur the prompt box, or close search, menus, the bookmark list and this sheet. While editing text it ends the edit; otherwise it clears the tool or selection. |
-| Typing in a text box or field | Our shortcuts stay out of the way while you type. Cmd/Ctrl+K still opens search. |
+| Cmd+Shift+D / Ctrl+Shift+D | Show or hide the capture log. |
+| Esc | Turn off latest-only view if it is on. Otherwise blur the prompt box, or close search, menus, the bookmark list, the capture log and this sheet. While editing text it ends the edit; otherwise it clears the tool or selection. |
+| Typing in a text box or field | Our shortcuts stay out of the way while you type. Cmd/Ctrl+K still opens search. Cmd/Ctrl+Shift+D still toggles the capture log. |
 
 Excalidraw's own shortcuts still apply. Plain number keys pick tools (1 select, 2 rectangle, 3 diamond, 4 ellipse, 5 arrow, 6 line, 7 draw, 8 text, 9 image, 0 eraser), Cmd/Ctrl+F finds text, Cmd/Ctrl+Z undoes and Cmd/Ctrl+Shift+Z redoes. Excalidraw's Help (?) has the full list.
 
@@ -87,7 +88,9 @@ JSON `{ elements, appState, files }` plus hash encoding `#tc1…` (gzip + base64
 
 Monotonic `seq`, `ts` (epoch ms), `type`, and `payload`:
 
-`element:added`, `element:updated`, `element:deleted`, `element:moved`, `element:resized`, `text:edited`, `selection:changed`, `tool:changed`, `viewport:changed`, `command:run`, `command:complete`, `prompt:submit`, `dictate:start`, `dictate:stop`, `dictate:text`, `laser:gesture`, `latex:render`, `fragment:extract`, `undo`, `redo`, `bookmark:save`, `bookmark:jump`.
+`element:added`, `element:updated`, `element:deleted`, `element:moved`, `element:resized`, `text:edited`, `selection:changed`, `tool:changed`, `viewport:changed`, `command:run`, `command:complete`, `prompt:submit`, `prompt:reply`, `prompt:reply-disposition`, `dictate:start`, `dictate:stop`, `dictate:text`, `laser:gesture`, `latex:render`, `fragment:extract`, `undo`, `redo`, `bookmark:save`, `bookmark:jump`, `session:start`, `session:end`, `idle`, `stroke`.
+
+Pointer motion is stored as one `stroke` (duration and point count), not per-pixel moves. See [docs/data-capture.md](docs/data-capture.md).
 
 `fragment:extract` payload: `{ sourceElementId, newElementId, kind: "text" | "latex", length, via: "drag" | "term" | "piece-copy" }`.
 
