@@ -59,6 +59,8 @@ const ICON_PATHS: Record<string, string> = {
   "rail-collapse": "M10 3L5 8l5 5",
   boards: "M2.5 3.5h4.5v4.5H2.5zM9 3.5h4.5v4.5H9zM2.5 10h4.5v3H2.5zM9 10h4.5v3H9z",
   save: "M3 8.5V13h10V8.5M8 2.5v8M5 8l3 3 3-3",
+  minimap: "M2.5 3h11v10H2.5zM5 5.5h6v5H5zM8 5.5v5",
+  bookmark: "M5 2.5h6v11.5L8 11.5 5 14z",
 };
 
 /** Corner ticks, a stencil number, and a lamp. They follow the button color, including the dim disabled state. */
@@ -86,7 +88,18 @@ export function CommandMark({
   id,
   className = "h-3.5 w-3.5",
 }: {
-  id: UnsysCanvasCommandId | "dictate" | "pointer" | "commit" | "rail-expand" | "rail-collapse" | "boards" | "save" | "picker";
+  id:
+    | UnsysCanvasCommandId
+    | "dictate"
+    | "pointer"
+    | "commit"
+    | "rail-expand"
+    | "rail-collapse"
+    | "boards"
+    | "save"
+    | "picker"
+    | "minimap"
+    | "bookmark";
   label?: string;
   className?: string;
 }) {

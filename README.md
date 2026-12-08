@@ -47,7 +47,7 @@ Built-in commands: **Simplify**, **Subdivide**, **Concepts**, **Do/run**, **Refa
 
 A **prompt box** stays docked at the bottom of the board. Type or dictate into it; Run sends the question. It carries the current selection as a chip (or the whole board when nothing is selected). **Keep question on canvas** (on by default, remembered on this device) places the question next to the selection and binds the answer to it. With that off, only the answer is placed. Answers sit to the right of the selection when there is room, otherwise below, or at the viewport center with no selection.
 
-**Search (⌘K / Ctrl+K)** opens Excalidraw's command palette with this board's commands (including host `commands`), board text and reply pieces (jump/zoom), bookmarks, and **Ask about selection** (focuses the prompt box). Canvas text search remains Excalidraw's Cmd/Ctrl+F. **Mini-map** is Excalidraw's own overview (`Map` toggle, click/drag to pan). **Bookmarks:** Alt+Shift+1–9 (Option on macOS) saves this view (scroll, zoom, and a selected mark if there is one), Alt+1–9 jumps with a short animation, Alt+0 returns to where you were before the last jump. Plain number keys stay with Excalidraw's tools. The **Bookmarks** button next to Map does the same without keys (save to the next free slot with an optional name, jump, rename, delete, back). The listener runs in the capture phase and matches `event.code`, so it fires while the board has focus and ignores text fields. They persist in the scene with the board.
+**Search (⌘K / Ctrl+K)** opens Excalidraw's command palette with this board's commands (including host `commands`), board text and reply pieces (jump/zoom), bookmarks, and **Ask about selection** (focuses the prompt box). Canvas text search remains Excalidraw's Cmd/Ctrl+F. **Mini-map** is Excalidraw's own overview (Map icon on the left of the prompt box; click/drag to pan; the overview opens above the box). **Bookmarks:** Alt+Shift+1–9 (Option on macOS) saves this view (scroll, zoom, and a selected mark if there is one), Alt+1–9 jumps with a short animation, Alt+0 returns to where you were before the last jump. Plain number keys stay with Excalidraw's tools. The **Bookmarks** icon on the left of the prompt box does the same without keys (save to the next free slot with an optional name, jump, rename, delete, back); the list opens above the box. The listener runs in the capture phase and matches `event.code`, so it fires while the board has focus and ignores text fields. They persist in the scene with the board.
 
 ### Keyboard shortcuts and gestures
 
@@ -62,8 +62,8 @@ The in-app cheat sheet shows the same list.
 | Alt+Shift+1–9 | Save the current view in that bookmark slot. |
 | Alt+1–9 | Jump to that bookmark. |
 | Alt+0 | Go back to where you were before the last jump. |
-| Bookmarks button | Save to the next free slot, jump, rename, delete and go back without keys. Bottom-left, next to Map. |
-| Map button, or Toggle mini-map in search | Show or hide the overview. There is no key for it. |
+| Bookmarks button | Save to the next free slot, jump, rename, delete and go back without keys. Icon on the left of the prompt box. |
+| Map button, or Toggle mini-map in search | Show or hide the overview above the prompt box. There is no key for it. |
 | K | Laser pointer on or off. Draw a gesture with it to run a command. |
 | Drag a piece onto another, hold about half a second | Connect the two: a short relation is placed between them with arrows. |
 | Shift while dragging a piece onto another | Connect at once, without the wait. |
