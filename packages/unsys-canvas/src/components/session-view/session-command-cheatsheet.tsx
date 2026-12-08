@@ -226,7 +226,7 @@ export function CanvasCommandCheatsheet({
                 </span>
               </div>
               <p className="mt-1 font-mono text-[11px] leading-snug text-white/70">
-                Excalidraw&apos;s overview, opened from the Map icon on the left of the prompt box. It appears above the box. Click or drag it to pan.
+                Excalidraw&apos;s overview, opened from the Map icon on the left of the prompt box. It appears in the top-right, under the board name and Invite. Click or drag it to pan.
               </p>
             </div>
           </li>

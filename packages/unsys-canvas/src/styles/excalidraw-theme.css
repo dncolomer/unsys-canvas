@@ -156,8 +156,8 @@
 }
 
 /*
- * Keep Excalidraw's overview painted; left/bottom are set in JS so the map
- * sits above the prompt widget instead of the footer zoom island.
+ * Keep Excalidraw's overview painted in zen mode. Top/left are set in JS so
+ * the map sits under the top-right header buttons, not above the prompt dock.
  */
 [data-unsys-canvas-host][data-unsys-canvas-minimap="true"] .minimap {
   visibility: visible !important;

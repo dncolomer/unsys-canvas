@@ -8,7 +8,10 @@ import {
   UNSYS_CANVAS_DOCK_ICON_CLASS,
 } from "@/components/excalidraw-canvas/work-canvas-dock-icons";
 import type { UnsysCanvasBookmark } from "@/lib/work-canvas/work-canvas-bookmarks";
-import { unsysCanvasPromptMinimapPlacement } from "@/lib/work-canvas/work-canvas-chrome";
+import {
+  UNSYS_CANVAS_PROMPT_BAR_TOOLBAR_SELECTOR,
+  unsysCanvasMinimapPlacement,
+} from "@/lib/work-canvas/work-canvas-chrome";
 import { unsysCanvasContentBounds } from "@/lib/work-canvas/work-canvas-scene";
 
 /** Icon toggle that lives in the bottom prompt widget. */
@@ -36,7 +39,7 @@ export function WorkCanvasMinimapToggle({
 
 /**
  * Bookmark pins over Excalidraw's own `.minimap`. The map toggle lives in the
- * prompt widget; this only overlays pins on the overview.
+ * prompt widget; this parks the overview top-right and overlays pins on it.
  */
 export function WorkCanvasMinimapChrome({
   hostRef,
@@ -62,36 +65,47 @@ export function WorkCanvasMinimapChrome({
       const host = hostRef.current;
       const api = apiRef.current;
       const map = host?.querySelector(".minimap") as HTMLElement | null;
-      const prompt = (host?.querySelector("[data-unsys-canvas-prompt-frame]") ??
-        host?.querySelector("[data-unsys-canvas-prompt]")) as HTMLElement | null;
-      if (map && prompt) {
-        const promptBox = prompt.getBoundingClientRect();
-        const chip = host?.querySelector("[data-unsys-canvas-prompt-chip]") as HTMLElement | null;
-        const popover = host?.querySelector("[data-unsys-canvas-bookmark-popover]") as HTMLElement | null;
-        const placed = unsysCanvasPromptMinimapPlacement({
-          prompt: {
-            left: promptBox.left,
-            right: promptBox.right,
-            top: promptBox.top,
-            bottom: promptBox.bottom,
-          },
-          mapWidth: map.getBoundingClientRect().width || map.offsetWidth,
-          viewportHeight: window.innerHeight,
-          chip: chip ? chip.getBoundingClientRect() : null,
-          popover: popover ? popover.getBoundingClientRect() : null,
-        });
-        map.style.cssText = [
-          "position: fixed !important",
-          `left: ${placed.left}px !important`,
-          `inset-inline-start: ${placed.left}px !important`,
-          "right: auto !important",
-          "inset-inline-end: auto !important",
-          "top: auto !important",
-          `bottom: ${placed.bottom}px !important`,
-          "transform: none !important",
-          "z-index: 60 !important",
-          "margin: 0 !important",
-        ].join("; ");
+      if (host && map) {
+        const boxOf = (el: Element | null) => {
+          if (!el) return null;
+          const rect = el.getBoundingClientRect();
+          if (rect.width < 2 || rect.height < 2) return null;
+          if (el instanceof HTMLElement) {
+            const style = window.getComputedStyle(el);
+            if (style.display === "none" || style.visibility === "hidden" || style.opacity === "0") {
+              return null;
+            }
+          }
+          return { left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom };
+        };
+        const hostBox = boxOf(host);
+        const header =
+          boxOf(host.querySelector("[data-unsys-canvas-top-right]")) ??
+          boxOf(host.querySelector("[data-unsys-canvas-invite]")) ??
+          boxOf(host.querySelector("[data-unsys-canvas-board-menu]"));
+        const toolbar = boxOf(host.querySelector(UNSYS_CANVAS_PROMPT_BAR_TOOLBAR_SELECTOR));
+        const mapBox = map.getBoundingClientRect();
+        if (hostBox) {
+          const placed = unsysCanvasMinimapPlacement({
+            host: hostBox,
+            mapWidth: mapBox.width || map.offsetWidth,
+            mapHeight: mapBox.height || map.offsetHeight,
+            header,
+            toolbar,
+          });
+          map.style.cssText = [
+            "position: fixed !important",
+            `left: ${placed.left}px !important`,
+            `inset-inline-start: ${placed.left}px !important`,
+            "right: auto !important",
+            "inset-inline-end: auto !important",
+            `top: ${placed.top}px !important`,
+            "bottom: auto !important",
+            "transform: none !important",
+            "z-index: 60 !important",
+            "margin: 0 !important",
+          ].join("; ");
+        }
       }
       if (!host || !api || !map) {
         setPins([]);
