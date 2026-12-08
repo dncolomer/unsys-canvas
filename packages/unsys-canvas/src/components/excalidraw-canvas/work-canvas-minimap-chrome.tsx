@@ -8,6 +8,7 @@ import {
   UNSYS_CANVAS_DOCK_ICON_CLASS,
 } from "@/components/excalidraw-canvas/work-canvas-dock-icons";
 import type { UnsysCanvasBookmark } from "@/lib/work-canvas/work-canvas-bookmarks";
+import { unsysCanvasPromptMinimapPlacement } from "@/lib/work-canvas/work-canvas-chrome";
 import { unsysCanvasContentBounds } from "@/lib/work-canvas/work-canvas-scene";
 
 /** Icon toggle that lives in the bottom prompt widget. */
@@ -66,17 +67,27 @@ export function WorkCanvasMinimapChrome({
       if (map && prompt) {
         const promptBox = prompt.getBoundingClientRect();
         const chip = host?.querySelector("[data-unsys-canvas-prompt-chip]") as HTMLElement | null;
-        const top = chip ? chip.getBoundingClientRect().top : promptBox.top;
-        const left = Math.round(promptBox.left);
-        const bottom = Math.round(window.innerHeight - top + 12);
+        const popover = host?.querySelector("[data-unsys-canvas-bookmark-popover]") as HTMLElement | null;
+        const placed = unsysCanvasPromptMinimapPlacement({
+          prompt: {
+            left: promptBox.left,
+            right: promptBox.right,
+            top: promptBox.top,
+            bottom: promptBox.bottom,
+          },
+          mapWidth: map.getBoundingClientRect().width || map.offsetWidth,
+          viewportHeight: window.innerHeight,
+          chip: chip ? chip.getBoundingClientRect() : null,
+          popover: popover ? popover.getBoundingClientRect() : null,
+        });
         map.style.cssText = [
           "position: fixed !important",
-          `left: ${left}px !important`,
-          `inset-inline-start: ${left}px !important`,
+          `left: ${placed.left}px !important`,
+          `inset-inline-start: ${placed.left}px !important`,
           "right: auto !important",
           "inset-inline-end: auto !important",
           "top: auto !important",
-          `bottom: ${bottom}px !important`,
+          `bottom: ${placed.bottom}px !important`,
           "transform: none !important",
           "z-index: 60 !important",
           "margin: 0 !important",

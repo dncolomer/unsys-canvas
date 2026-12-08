@@ -462,6 +462,166 @@ export function unsysCanvasPromptBarWidth(
   return Math.round(width);
 }
 
+export type UnsysCanvasBox = { left: number; right: number; top: number; bottom: number };
+
+/** Tailwind max-w-2xl (42rem) as used by the 0.4.4 prompt widget. */
+export const UNSYS_CANVAS_PROMPT_DOCK_BASE_MAX_WIDTH_PX = 672;
+/** ~1.4× the 0.4.4 max width. */
+export const UNSYS_CANVAS_PROMPT_DOCK_PREFERRED_MAX_WIDTH_PX = Math.round(
+  UNSYS_CANVAS_PROMPT_DOCK_BASE_MAX_WIDTH_PX * 1.4,
+);
+export const UNSYS_CANVAS_PROMPT_DOCK_MIN_WIDTH_PX = 280;
+export const UNSYS_CANVAS_PROMPT_DOCK_GAP_PX = 12;
+/** Excalidraw footer islands sit on a 1rem inset until measured. */
+export const UNSYS_CANVAS_PROMPT_DOCK_FALLBACK_BOTTOM_PX = 16;
+export const UNSYS_CANVAS_PROMPT_DOCK_LEFT_SELECTOR =
+  ".layer-ui__wrapper__footer-left, .zoom-actions, [data-testid='zoom-menu-trigger'], [data-testid='button-undo'], [data-testid='button-redo']";
+export const UNSYS_CANVAS_PROMPT_DOCK_RIGHT_SELECTOR =
+  ".disable-zen-mode, .help-icon, .layer-ui__wrapper__footer-right";
+export const UNSYS_CANVAS_PROMPT_PANEL_CLEARANCE_VAR = "--unsys-canvas-prompt-panel-clearance";
+
+function unsysCanvasBoxWidth(box: UnsysCanvasBox): number {
+  return box.right - box.left;
+}
+
+function unsysCanvasBoxesVerticallyOverlap(a: UnsysCanvasBox, b: UnsysCanvasBox, slop = 8): boolean {
+  return a.bottom + slop >= b.top && a.top - slop <= b.bottom;
+}
+
+/**
+ * Center the prompt dock in the host, capped at the preferred max width, and
+ * shrink/shift so it stays clear of footer islands and any overlay (mini-map)
+ * that still sits in the same bottom band.
+ */
+export function unsysCanvasPromptDockMetrics(input: {
+  host: UnsysCanvasBox;
+  leftGuards?: UnsysCanvasBox[];
+  rightGuards?: UnsysCanvasBox[];
+  /** Overlays such as the mini-map; only constrain when they share the dock band. */
+  bandGuards?: UnsysCanvasBox[];
+  preferredMaxWidth?: number;
+  minWidth?: number;
+  gap?: number;
+  fallbackBottom?: number;
+}): { bottom: number; maxWidth: number; padLeft: number; padRight: number } {
+  const gap = Number.isFinite(Number(input.gap)) ? Number(input.gap) : UNSYS_CANVAS_PROMPT_DOCK_GAP_PX;
+  const minWidth = Math.max(
+    1,
+    Number.isFinite(Number(input.minWidth)) ? Number(input.minWidth) : UNSYS_CANVAS_PROMPT_DOCK_MIN_WIDTH_PX,
+  );
+  const preferred = Math.max(
+    minWidth,
+    Number.isFinite(Number(input.preferredMaxWidth))
+      ? Number(input.preferredMaxWidth)
+      : UNSYS_CANVAS_PROMPT_DOCK_PREFERRED_MAX_WIDTH_PX,
+  );
+  const fallbackBottom = Number.isFinite(Number(input.fallbackBottom))
+    ? Number(input.fallbackBottom)
+    : UNSYS_CANVAS_PROMPT_DOCK_FALLBACK_BOTTOM_PX;
+  const host = input.host;
+  const hostWidth = unsysCanvasBoxWidth(host);
+  let left = host.left + gap;
+  let right = host.right - gap;
+  let bottom = fallbackBottom;
+
+  const widthGuardsLeft = [...(input.leftGuards ?? [])];
+  const widthGuardsRight = [...(input.rightGuards ?? [])];
+  const centerX = (host.left + host.right) / 2;
+  const band: UnsysCanvasBox = {
+    left: host.left,
+    right: host.right,
+    top: host.bottom - 96,
+    bottom: host.bottom,
+  };
+  for (const guard of input.bandGuards ?? []) {
+    if (!unsysCanvasBoxesVerticallyOverlap(guard, band)) continue;
+    if ((guard.left + guard.right) / 2 < centerX) widthGuardsLeft.push(guard);
+    else widthGuardsRight.push(guard);
+  }
+
+  for (const guard of input.leftGuards ?? []) {
+    if (Number.isFinite(guard.bottom)) {
+      const fromBottom = host.bottom - guard.bottom;
+      if (Number.isFinite(fromBottom)) bottom = fromBottom;
+    }
+  }
+  for (const guard of widthGuardsLeft) {
+    if (Number.isFinite(guard.right)) left = Math.max(left, guard.right + gap);
+  }
+  for (const guard of widthGuardsRight) {
+    if (Number.isFinite(guard.left)) right = Math.min(right, guard.left - gap);
+  }
+
+  const available = Math.max(minWidth, right - left);
+  const preferredWidth = Math.min(preferred, available, Math.max(minWidth, hostWidth - gap * 2));
+  const center = (host.left + host.right) / 2;
+  let dockLeft = center - preferredWidth / 2;
+  let dockRight = center + preferredWidth / 2;
+  if (dockLeft < left) {
+    const shift = left - dockLeft;
+    dockLeft += shift;
+    dockRight += shift;
+  }
+  if (dockRight > right) {
+    const shift = dockRight - right;
+    dockLeft -= shift;
+    dockRight -= shift;
+  }
+  dockLeft = Math.max(left, dockLeft);
+  dockRight = Math.min(right, dockRight);
+  const padLeft = Math.max(0, Math.round(dockLeft - host.left));
+  const maxWidth = Math.round(Math.max(minWidth, dockRight - dockLeft));
+  const padRight = Math.max(0, Math.round(hostWidth) - padLeft - maxWidth);
+  return {
+    bottom: Math.max(0, Math.round(bottom)),
+    maxWidth,
+    padLeft,
+    padRight,
+  };
+}
+
+/** Space between a dock-relative panel (`bottom-full`) and overlays above the form. */
+export function unsysCanvasPromptPanelClearancePx(input: {
+  dockTop: number;
+  overlayTop: number;
+  gap?: number;
+}): number {
+  const gap = Number.isFinite(Number(input.gap)) ? Number(input.gap) : UNSYS_CANVAS_PROMPT_DOCK_GAP_PX;
+  const dockTop = Number(input.dockTop);
+  const overlayTop = Number(input.overlayTop);
+  if (![dockTop, overlayTop].every(Number.isFinite)) return Math.round(gap);
+  return Math.max(gap, Math.round(dockTop - overlayTop + gap));
+}
+
+export function unsysCanvasPromptMinimapPlacement(input: {
+  prompt: UnsysCanvasBox;
+  mapWidth: number;
+  viewportHeight: number;
+  chip?: UnsysCanvasBox | null;
+  popover?: UnsysCanvasBox | null;
+  gap?: number;
+}): { left: number; bottom: number } {
+  const gap = Number.isFinite(Number(input.gap)) ? Number(input.gap) : UNSYS_CANVAS_PROMPT_DOCK_GAP_PX;
+  const mapWidth = Math.max(1, Number(input.mapWidth) || 1);
+  const prompt = input.prompt;
+  const chip = input.chip;
+  const popover = input.popover;
+  let top = prompt.top;
+  if (chip && Number.isFinite(chip.top)) top = Math.min(top, chip.top);
+  let left = Math.round(prompt.left);
+  if (popover && Number.isFinite(popover.right) && Number.isFinite(popover.top)) {
+    const beside = popover.right + gap;
+    if (beside + mapWidth <= prompt.right + 1) {
+      left = Math.round(beside);
+    } else {
+      top = Math.min(top, popover.top);
+      left = Math.round(prompt.left);
+    }
+  }
+  const bottom = Math.round(input.viewportHeight - top + gap);
+  return { left, bottom };
+}
+
 export type UnsysCanvasViewportAppState = {
   zoom?: { value?: number } | number | null;
   scrollX?: number;

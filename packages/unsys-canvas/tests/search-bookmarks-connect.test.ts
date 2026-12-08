@@ -322,6 +322,8 @@ describe("bookmark button helpers", () => {
     }
     expect(source).toContain("bottom-full left-0");
     expect(source).toContain("z-[60]");
+    expect(source).toContain("--unsys-canvas-prompt-panel-clearance");
+    expect(source).not.toContain("mb-8");
     expect(source).not.toContain("bottom-3 left-[17rem]");
     expect(source).not.toMatch(/openlesson|skill|scoring|profiling|landed|full privacy|anonymous/i);
   });
