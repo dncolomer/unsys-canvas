@@ -63,7 +63,7 @@ The in-app cheat sheet shows the same list.
 | Alt+1–9 | Jump to that bookmark. |
 | Alt+0 | Go back to where you were before the last jump. |
 | Bookmarks button | Save to the next free slot, jump, rename, delete and go back without keys. Icon on the left of the prompt box. |
-| Map button, or Toggle mini-map in search | Show or hide the overview above the prompt box. There is no key for it. |
+| Map button, or Toggle mini-map in search | Show or hide the overview in the top-right, under the board name and Invite. There is no key for it. |
 | K | Laser pointer on or off. Draw a gesture with it to run a command. |
 | Drag a piece onto another, hold about half a second | Connect the two: a short relation is placed between them with arrows. |
 | Shift while dragging a piece onto another | Connect at once, without the wait. |

@@ -12,7 +12,7 @@ import {
   UNSYS_CANVAS_PROMPT_CUSTOM_DATA_KEY,
   UNSYS_CANVAS_PROMPT_DOCK_PREFERRED_MAX_WIDTH_PX,
   unsysCanvasPromptDockMetrics,
-  unsysCanvasPromptMinimapPlacement,
+  unsysCanvasMinimapPlacement,
   unsysCanvasPromptPanelClearancePx,
   type UnsysCanvasElement,
   type UnsysCanvasScene,
@@ -210,9 +210,13 @@ describe("prompt box chrome", () => {
     expect(theme).toContain("display: none !important");
     expect(minimap).toContain("position: fixed !important");
     expect(minimap).toContain("inset-inline-start:");
-    expect(minimap).toContain("unsysCanvasPromptMinimapPlacement");
-    expect(minimap).toContain("[data-unsys-canvas-prompt-frame]");
+    expect(minimap).toContain("unsysCanvasMinimapPlacement");
+    expect(minimap).toContain("[data-unsys-canvas-top-right]");
+    expect(minimap).not.toContain("[data-unsys-canvas-bookmark-popover]");
+    expect(minimap).not.toContain("[data-unsys-canvas-prompt-frame]");
     expect(composer).toContain("data-unsys-canvas-prompt-frame");
+    expect(composer).not.toContain("bandGuards");
+    expect(composer).not.toContain(".minimap");
   });
 });
 
@@ -234,43 +238,60 @@ describe("prompt dock metrics", () => {
     expect(laid.padRight).toBeGreaterThanOrEqual(1440 - 1360 + 12);
   });
 
-  it("shrinks and recentres in the gap so it does not cover footer islands or a footer-band map", () => {
+  it("shrinks and recentres in the gap so it does not cover footer islands", () => {
     const host = { left: 0, right: 1024, top: 0, bottom: 768 };
     const left = { left: 16, right: 200, top: 720, bottom: 752 };
     const right = { left: 944, right: 1008, top: 720, bottom: 752 };
-    const map = { left: 16, right: 220, top: 700, bottom: 752 };
     const laid = unsysCanvasPromptDockMetrics({
       host,
       leftGuards: [left],
       rightGuards: [right],
-      bandGuards: [map],
     });
     expect(laid.maxWidth).toBeLessThan(UNSYS_CANVAS_PROMPT_DOCK_PREFERRED_MAX_WIDTH_PX);
-    expect(laid.padLeft).toBeGreaterThanOrEqual(220 + 12);
+    expect(laid.padLeft).toBeGreaterThanOrEqual(200 + 12);
     expect(laid.padLeft + laid.maxWidth + laid.padRight).toBe(1024);
     expect(laid.padLeft + laid.maxWidth).toBeLessThanOrEqual(944 - 12);
   });
 
-  it("clears the selection chip and parks the mini-map beside an open bookmarks panel", () => {
+  it("clears the selection chip for the bookmarks panel above the dock", () => {
     expect(
       unsysCanvasPromptPanelClearancePx({ dockTop: 800, overlayTop: 768, gap: 8 }),
     ).toBe(40);
-    const beside = unsysCanvasPromptMinimapPlacement({
-      prompt: { left: 200, right: 900, top: 700, bottom: 820 },
+  });
+
+  it("parks the mini-map under the top-right header, clear of the toolbar", () => {
+    const desktop = unsysCanvasMinimapPlacement({
+      host: { left: 256, right: 1440, top: 0, bottom: 900 },
       mapWidth: 180,
-      viewportHeight: 900,
-      chip: { left: 200, right: 360, top: 672, bottom: 696 },
-      popover: { left: 200, right: 488, top: 480, bottom: 696 },
+      mapHeight: 128,
+      header: { left: 1180, right: 1428, top: 12, bottom: 44 },
+      toolbar: { left: 520, right: 1000, top: 12, bottom: 56 },
     });
-    expect(beside.left).toBe(500);
-    expect(beside.bottom).toBe(900 - 672 + 12);
-    const stacked = unsysCanvasPromptMinimapPlacement({
-      prompt: { left: 200, right: 520, top: 700, bottom: 820 },
+    expect(desktop.left + 180).toBe(1428);
+    expect(desktop.top).toBe(44 + 12);
+    const narrow = unsysCanvasMinimapPlacement({
+      host: { left: 256, right: 1024, top: 0, bottom: 768 },
       mapWidth: 180,
-      viewportHeight: 900,
-      popover: { left: 200, right: 488, top: 480, bottom: 696 },
+      mapHeight: 128,
+      header: { left: 820, right: 1012, top: 12, bottom: 44 },
+      toolbar: { left: 400, right: 980, top: 12, bottom: 56 },
     });
-    expect(stacked.left).toBe(200);
-    expect(stacked.bottom).toBe(900 - 480 + 12);
+    expect(narrow.top).toBeGreaterThanOrEqual(56 + 12);
+    expect(narrow.left + 180).toBe(1012);
+    expect(narrow.left).toBeGreaterThanOrEqual(256 + 12);
+    const zen = unsysCanvasMinimapPlacement({
+      host: { left: 256, right: 1440, top: 0, bottom: 900 },
+      mapWidth: 180,
+      mapHeight: 128,
+      header: { left: 1180, right: 1428, top: 12, bottom: 44 },
+    });
+    expect(zen).toEqual({ left: 1248, top: 56 });
+    const noHeader = unsysCanvasMinimapPlacement({
+      host: { left: 0, right: 1440, top: 0, bottom: 900 },
+      mapWidth: 180,
+      mapHeight: 128,
+    });
+    expect(noHeader.left + 180).toBe(1440 - 12);
+    expect(noHeader.top).toBe(12);
   });
 });

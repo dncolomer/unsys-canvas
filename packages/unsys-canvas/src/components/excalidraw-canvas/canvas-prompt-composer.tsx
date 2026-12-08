@@ -74,13 +74,10 @@ function usePromptDockLayout(rootRef: { current: HTMLDivElement | null }) {
       if (!host) return;
       const hostBox = boxOf(host);
       if (!hostBox) return;
-      const map = host.querySelector(".minimap");
-      const mapBox = visibleBoxOf(map);
       const next = unsysCanvasPromptDockMetrics({
         host: hostBox,
         leftGuards: boxesOf(host, UNSYS_CANVAS_PROMPT_DOCK_LEFT_SELECTOR),
         rightGuards: boxesOf(host, UNSYS_CANVAS_PROMPT_DOCK_RIGHT_SELECTOR),
-        bandGuards: mapBox ? [mapBox] : [],
       });
       setLayout((prev) =>
         prev.bottom === next.bottom &&

@@ -277,7 +277,7 @@ export {
   UNSYS_CANVAS_PROMPT_DOCK_FALLBACK_BOTTOM_PX,
   unsysCanvasPromptDockMetrics,
   unsysCanvasPromptPanelClearancePx,
-  unsysCanvasPromptMinimapPlacement,
+  unsysCanvasMinimapPlacement,
   unsysCanvasZoomValue,
   UNSYS_CANVAS_MIN_ZOOM,
   UNSYS_CANVAS_MAX_ZOOM,
