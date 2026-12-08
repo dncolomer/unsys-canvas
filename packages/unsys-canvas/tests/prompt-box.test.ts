@@ -10,6 +10,10 @@ import {
   UNSYS_CANVAS_KEEP_QUESTION_STORAGE_KEY,
   UNSYS_CANVAS_PROMPT_BOARD_CHIP,
   UNSYS_CANVAS_PROMPT_CUSTOM_DATA_KEY,
+  UNSYS_CANVAS_PROMPT_DOCK_PREFERRED_MAX_WIDTH_PX,
+  unsysCanvasPromptDockMetrics,
+  unsysCanvasPromptMinimapPlacement,
+  unsysCanvasPromptPanelClearancePx,
   type UnsysCanvasElement,
   type UnsysCanvasScene,
 } from "@/lib/work-canvas/work-canvas";
@@ -184,7 +188,11 @@ describe("prompt box chrome", () => {
     expect(keepAt).toBeGreaterThan(runAt);
     expect(composer).toContain("bottom-full left-0");
     expect(composer).toContain("block min-h-9 w-full");
-    expect(composer).toContain("max-w-2xl");
+    expect(composer).not.toContain("max-w-2xl");
+    expect(composer).not.toContain("bottom-14");
+    expect(composer).toContain("data-unsys-canvas-prompt-layout");
+    expect(composer).toContain("unsysCanvasPromptDockMetrics");
+    expect(composer).toContain("UNSYS_CANVAS_PROMPT_PANEL_CLEARANCE_VAR");
     expect(composer).toContain("data-unsys-canvas-prompt-dock");
     expect(composer).toContain("dockStart");
     const bar = readRepo("components/excalidraw-canvas/canvas-prompt-bar.tsx");
@@ -202,7 +210,67 @@ describe("prompt box chrome", () => {
     expect(theme).toContain("display: none !important");
     expect(minimap).toContain("position: fixed !important");
     expect(minimap).toContain("inset-inline-start:");
+    expect(minimap).toContain("unsysCanvasPromptMinimapPlacement");
     expect(minimap).toContain("[data-unsys-canvas-prompt-frame]");
     expect(composer).toContain("data-unsys-canvas-prompt-frame");
+  });
+});
+
+describe("prompt dock metrics", () => {
+  it("matches the footer bottom inset and uses ~1.4× the old max width when there is room", () => {
+    const host = { left: 0, right: 1440, top: 0, bottom: 900 };
+    const left = { left: 16, right: 210, top: 850, bottom: 884 };
+    const right = { left: 1360, right: 1424, top: 850, bottom: 884 };
+    const laid = unsysCanvasPromptDockMetrics({
+      host,
+      leftGuards: [left],
+      rightGuards: [right],
+    });
+    expect(laid.bottom).toBe(16);
+    expect(laid.maxWidth).toBe(UNSYS_CANVAS_PROMPT_DOCK_PREFERRED_MAX_WIDTH_PX);
+    expect(Math.abs(laid.padLeft - laid.padRight)).toBeLessThanOrEqual(1);
+    expect(laid.padLeft + laid.maxWidth + laid.padRight).toBe(1440);
+    expect(laid.padLeft).toBeGreaterThanOrEqual(210 + 12);
+    expect(laid.padRight).toBeGreaterThanOrEqual(1440 - 1360 + 12);
+  });
+
+  it("shrinks and recentres in the gap so it does not cover footer islands or a footer-band map", () => {
+    const host = { left: 0, right: 1024, top: 0, bottom: 768 };
+    const left = { left: 16, right: 200, top: 720, bottom: 752 };
+    const right = { left: 944, right: 1008, top: 720, bottom: 752 };
+    const map = { left: 16, right: 220, top: 700, bottom: 752 };
+    const laid = unsysCanvasPromptDockMetrics({
+      host,
+      leftGuards: [left],
+      rightGuards: [right],
+      bandGuards: [map],
+    });
+    expect(laid.maxWidth).toBeLessThan(UNSYS_CANVAS_PROMPT_DOCK_PREFERRED_MAX_WIDTH_PX);
+    expect(laid.padLeft).toBeGreaterThanOrEqual(220 + 12);
+    expect(laid.padLeft + laid.maxWidth + laid.padRight).toBe(1024);
+    expect(laid.padLeft + laid.maxWidth).toBeLessThanOrEqual(944 - 12);
+  });
+
+  it("clears the selection chip and parks the mini-map beside an open bookmarks panel", () => {
+    expect(
+      unsysCanvasPromptPanelClearancePx({ dockTop: 800, overlayTop: 768, gap: 8 }),
+    ).toBe(40);
+    const beside = unsysCanvasPromptMinimapPlacement({
+      prompt: { left: 200, right: 900, top: 700, bottom: 820 },
+      mapWidth: 180,
+      viewportHeight: 900,
+      chip: { left: 200, right: 360, top: 672, bottom: 696 },
+      popover: { left: 200, right: 488, top: 480, bottom: 696 },
+    });
+    expect(beside.left).toBe(500);
+    expect(beside.bottom).toBe(900 - 672 + 12);
+    const stacked = unsysCanvasPromptMinimapPlacement({
+      prompt: { left: 200, right: 520, top: 700, bottom: 820 },
+      mapWidth: 180,
+      viewportHeight: 900,
+      popover: { left: 200, right: 488, top: 480, bottom: 696 },
+    });
+    expect(stacked.left).toBe(200);
+    expect(stacked.bottom).toBe(900 - 480 + 12);
   });
 });

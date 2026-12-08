@@ -2,8 +2,10 @@
 
 import {
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
+  type CSSProperties,
   type KeyboardEvent as ReactKeyboardEvent,
   type ReactNode,
 } from "react";
@@ -27,6 +29,83 @@ import {
   type UnsysCanvasPromptContext,
 } from "@/lib/work-canvas/work-canvas-prompt";
 import type { UnsysCanvasElement } from "@/lib/work-canvas/work-canvas-scene";
+import {
+  UNSYS_CANVAS_PROMPT_DOCK_FALLBACK_BOTTOM_PX,
+  UNSYS_CANVAS_PROMPT_DOCK_GAP_PX,
+  UNSYS_CANVAS_PROMPT_DOCK_LEFT_SELECTOR,
+  UNSYS_CANVAS_PROMPT_DOCK_PREFERRED_MAX_WIDTH_PX,
+  UNSYS_CANVAS_PROMPT_DOCK_RIGHT_SELECTOR,
+  UNSYS_CANVAS_PROMPT_PANEL_CLEARANCE_VAR,
+  unsysCanvasPromptDockMetrics,
+  unsysCanvasPromptPanelClearancePx,
+} from "@/lib/work-canvas/work-canvas-chrome";
+
+function boxOf(el: Element | null): { left: number; right: number; top: number; bottom: number } | null {
+  if (!el) return null;
+  const rect = el.getBoundingClientRect();
+  return { left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom };
+}
+
+function visibleBoxOf(el: Element | null): { left: number; right: number; top: number; bottom: number } | null {
+  if (!el || !(el instanceof HTMLElement)) return boxOf(el);
+  const style = window.getComputedStyle(el);
+  if (style.display === "none" || style.visibility === "hidden" || style.opacity === "0") return null;
+  const rect = el.getBoundingClientRect();
+  if (rect.width < 2 || rect.height < 2) return null;
+  return { left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom };
+}
+
+function boxesOf(host: ParentNode, selector: string) {
+  return [...host.querySelectorAll(selector)].map(visibleBoxOf).filter((box): box is NonNullable<typeof box> => Boolean(box));
+}
+
+function usePromptDockLayout(rootRef: { current: HTMLDivElement | null }) {
+  const [layout, setLayout] = useState({
+    bottom: UNSYS_CANVAS_PROMPT_DOCK_FALLBACK_BOTTOM_PX,
+    maxWidth: UNSYS_CANVAS_PROMPT_DOCK_PREFERRED_MAX_WIDTH_PX,
+    padLeft: UNSYS_CANVAS_PROMPT_DOCK_GAP_PX,
+    padRight: UNSYS_CANVAS_PROMPT_DOCK_GAP_PX,
+  });
+  useEffect(() => {
+    const measure = () => {
+      const root = rootRef.current;
+      const host = (root?.closest("[data-unsys-canvas-host]") ??
+        document.querySelector("[data-unsys-canvas-host]")) as HTMLElement | null;
+      if (!host) return;
+      const hostBox = boxOf(host);
+      if (!hostBox) return;
+      const map = host.querySelector(".minimap");
+      const mapBox = visibleBoxOf(map);
+      const next = unsysCanvasPromptDockMetrics({
+        host: hostBox,
+        leftGuards: boxesOf(host, UNSYS_CANVAS_PROMPT_DOCK_LEFT_SELECTOR),
+        rightGuards: boxesOf(host, UNSYS_CANVAS_PROMPT_DOCK_RIGHT_SELECTOR),
+        bandGuards: mapBox ? [mapBox] : [],
+      });
+      setLayout((prev) =>
+        prev.bottom === next.bottom &&
+        prev.maxWidth === next.maxWidth &&
+        prev.padLeft === next.padLeft &&
+        prev.padRight === next.padRight
+          ? prev
+          : next,
+      );
+    };
+    measure();
+    const host = (rootRef.current?.closest("[data-unsys-canvas-host]") ??
+      document.querySelector("[data-unsys-canvas-host]")) as HTMLElement | null;
+    const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(measure) : null;
+    if (host && ro) ro.observe(host);
+    window.addEventListener("resize", measure);
+    const timer = window.setInterval(measure, 400);
+    return () => {
+      ro?.disconnect();
+      window.removeEventListener("resize", measure);
+      window.clearInterval(timer);
+    };
+  }, [rootRef]);
+  return layout;
+}
 
 export type CanvasPromptComposerHandle = {
   focus: () => void;
@@ -66,6 +145,9 @@ export function CanvasPromptComposer({
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const captureRef = useRef<UnsysDictateCapture | null>(null);
   const typedPrefixRef = useRef("");
+  const rootRef = useRef<HTMLDivElement>(null);
+  const frameRef = useRef<HTMLDivElement>(null);
+  const dockStartRef = useRef<HTMLDivElement>(null);
   const liveTranscriptRef = useRef(getLiveTranscript);
   liveTranscriptRef.current = getLiveTranscript;
   const onActiveRef = useRef(onDictateActive);
@@ -83,6 +165,23 @@ export function CanvasPromptComposer({
   const context: UnsysCanvasPromptContext | null = chipDismissed
     ? null
     : liveContext;
+  const layout = usePromptDockLayout(rootRef);
+
+  useLayoutEffect(() => {
+    const frame = frameRef.current;
+    const dock = dockStartRef.current;
+    if (!frame) return;
+    const chipEl = frame.querySelector("[data-unsys-canvas-prompt-chip]");
+    const form = frame.querySelector("form");
+    const overlayTop =
+      (chipEl as HTMLElement | null)?.getBoundingClientRect().top ??
+      form?.getBoundingClientRect().top ??
+      dock?.getBoundingClientRect().top;
+    const dockTop = dock?.getBoundingClientRect().top ?? overlayTop;
+    if (overlayTop == null || dockTop == null) return;
+    const clearance = unsysCanvasPromptPanelClearancePx({ dockTop, overlayTop });
+    frame.style.setProperty(UNSYS_CANVAS_PROMPT_PANEL_CLEARANCE_VAR, `${clearance}px`);
+  }, [context, layout.bottom, layout.maxWidth]);
 
   const applyCapture = (nextTranscript: string) => {
     if (!captureRef.current) return;
@@ -183,12 +282,26 @@ export function CanvasPromptComposer({
   const canRun = Boolean(text.trim()) && !disabled && askInFlight === 0;
   const chip = context;
 
+  const shellStyle: CSSProperties = {
+    bottom: layout.bottom,
+    paddingLeft: layout.padLeft,
+    paddingRight: layout.padRight,
+  };
+
   return (
     <div
+      ref={rootRef}
       data-unsys-canvas-prompt
-      className="pointer-events-none absolute inset-x-0 bottom-14 z-40 flex justify-center overflow-visible px-3"
+      data-unsys-canvas-prompt-layout
+      className="pointer-events-none absolute inset-x-0 z-40 flex justify-center overflow-visible"
+      style={shellStyle}
     >
-      <div data-unsys-canvas-prompt-frame className="relative w-full max-w-2xl font-mono text-white">
+      <div
+        ref={frameRef}
+        data-unsys-canvas-prompt-frame
+        className="relative w-full font-mono text-white"
+        style={{ maxWidth: layout.maxWidth }}
+      >
         {chip ? (
           <span
             data-unsys-canvas-prompt-chip
@@ -217,6 +330,7 @@ export function CanvasPromptComposer({
         <div className="flex w-full items-end gap-1.5">
         {dockStart ? (
           <div
+            ref={dockStartRef}
             data-unsys-canvas-prompt-dock
             className="relative flex shrink-0 items-center gap-1 self-center"
           >
