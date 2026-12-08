@@ -320,7 +320,9 @@ describe("bookmark button helpers", () => {
     ]) {
       expect(source).toContain(hook);
     }
-    expect(source).toContain("bottom-full left-0");
+    expect(source).toContain("bottom-full");
+    expect(source).toContain("unsysCanvasPromptPanelOffsetLeftPx");
+    expect(source).toContain("data-unsys-canvas-prompt-frame");
     expect(source).toContain("z-[60]");
     expect(source).toContain("--unsys-canvas-prompt-panel-clearance");
     expect(source).not.toContain("mb-8");
