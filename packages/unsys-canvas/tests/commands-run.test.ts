@@ -56,7 +56,7 @@ describe("work-canvas command buttons actually mutate the board", () => {
       "Refactor",
       "Pretty",
       "Connect",
-      "Focus on latest generated element",
+      "Latest",
     ]);
     const canvas = readExcalidrawSurface();
     expect(canvas).toContain("runUnsysCanvasCommand");
