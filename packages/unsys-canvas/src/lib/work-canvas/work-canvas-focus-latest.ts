@@ -14,7 +14,7 @@ import {
 } from "@/lib/work-canvas/work-canvas-scene";
 
 export const UNSYS_CANVAS_FOCUS_LATEST_COMMAND_ID = "focus-latest";
-export const UNSYS_CANVAS_FOCUS_LATEST_LABEL = "Focus on latest generated element";
+export const UNSYS_CANVAS_FOCUS_LATEST_LABEL = "Latest";
 export const UNSYS_CANVAS_FOCUS_LATEST_TOOLTIP =
   "Hide every mark except the latest reply the model placed. Toggle off to restore the full board. This is only your view.";
 export const UNSYS_CANVAS_FOCUS_LATEST_SHORTCUT = "g";

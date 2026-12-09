@@ -5,6 +5,7 @@ import {
   emptyUnsysCanvasScene,
   unsysCanvasApplyFocusLatestView,
   unsysCanvasCaptureFocusLatestOpacities,
+  unsysCanvasCommandDraft,
   unsysCanvasCommandsFor,
   unsysCanvasElementIsGenerated,
   unsysCanvasFocusLatestIdSet,
@@ -119,11 +120,14 @@ describe("focus latest command catalog", () => {
   it("is in unsysCanvasCommandsFor and command search", () => {
     const catalog = unsysCanvasCommandsFor();
     const command = catalog.find((row) => row.id === "focus-latest");
-    expect(command?.label).toBe("Focus on latest generated element");
+    expect(command?.label).toBe("Latest");
     expect(command?.needsSelection).toBe(false);
     expect(command?.shortcut).toBe("g");
-    const hits = unsysCanvasSearchEntries({ query: "latest generated" });
+    expect(command?.slash).toBe("focus");
+    const hits = unsysCanvasSearchEntries({ query: "latest" });
     expect(hits.some((row) => row.commandId === "focus-latest")).toBe(true);
+    expect(unsysCanvasCommandDraft("/focus").exactId).toBe("focus-latest");
+    expect(unsysCanvasCommandDraft("/latest").exactId).toBe("focus-latest");
   });
 
   it("wires a dock toggle, chip, and palette through the board surface", () => {

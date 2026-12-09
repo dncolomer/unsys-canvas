@@ -125,7 +125,7 @@ export const UNSYS_CANVAS_COMMANDS = [
   },
   {
     id: "focus-latest",
-    label: "Focus on latest generated element",
+    label: "Latest",
     tooltip:
       "Hide every mark except the latest reply the model placed. Toggle off to restore the full board. This is only your view.",
     shortcut: "g",
