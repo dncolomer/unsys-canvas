@@ -8,7 +8,12 @@ import {
   unsysCanvasBoardHref,
   type UnsysCanvasBoard,
 } from "@/lib/unsys-canvas-boards";
-import { UNSYS_CANVAS_HASH_PREFIX } from "unsys-canvas/core";
+import {
+  copyStoredUnsysCanvasBookmarks,
+  deleteStoredUnsysCanvasBookmarks,
+  UNSYS_CANVAS_HASH_PREFIX,
+  type UnsysCanvasBookmarkStorage,
+} from "unsys-canvas/core";
 
 export const UNSYS_CANVAS_SAVED_BOARDS_STORAGE = "unsys-canvas.savedBoards";
 export const UNSYS_CANVAS_HIDDEN_CATALOG_BOARDS_STORAGE = "unsys-canvas.hiddenCatalogBoards";
@@ -16,7 +21,28 @@ export const UNSYS_CANVAS_HIDDEN_CATALOG_BOARDS_STORAGE = "unsys-canvas.hiddenCa
 export type UnsysCanvasBoardStorage = {
   getItem(key: string): string | null;
   setItem(key: string, value: string): void;
+  removeItem(key: string): void;
 };
+
+function asBookmarkStorage(
+  storage: UnsysCanvasBoardStorage | null,
+): UnsysCanvasBookmarkStorage | null {
+  if (!storage) return null;
+  return {
+    getItem: (key) => storage.getItem(key),
+    setItem: (key, value) => storage.setItem(key, value),
+    removeItem: (key) => storage.removeItem(key),
+  };
+}
+
+function forgetBoardBookmarks(
+  board: { id?: string | null; hash?: string | null },
+  storage: UnsysCanvasBoardStorage | null,
+): void {
+  const bookmarks = asBookmarkStorage(storage);
+  deleteStoredUnsysCanvasBookmarks(board.id, bookmarks);
+  deleteStoredUnsysCanvasBookmarks(board.hash, bookmarks);
+}
 
 export type SaveUnsysCanvasBoardReason =
   | "empty-hash"
@@ -269,6 +295,7 @@ export function deleteSavedUnsysCanvasBoard(
       { ids: [removed.deleted.id], hashes: [removed.deleted.hash] },
       storage,
     );
+    forgetBoardBookmarks(removed.deleted, storage);
     return removed;
   }
   const key = String(id || "").trim();
@@ -276,6 +303,7 @@ export function deleteSavedUnsysCanvasBoard(
   if (!catalogBoard) return { ok: false, reason: "missing" };
   const hidden = hideCatalogUnsysCanvasBoardIds(catalog, { ids: [catalogBoard.id] }, storage);
   if (!hidden.ok) return hidden;
+  forgetBoardBookmarks(catalogBoard, storage);
   return {
     ok: true,
     deleted: { ...catalogBoard, origin: catalogBoard.origin ?? "catalog" },
@@ -409,6 +437,7 @@ export function duplicateSavedUnsysCanvasBoard(
   existing: readonly UnsysCanvasBoard[],
   id: string,
   now = new Date(),
+  storage: UnsysCanvasBoardStorage | null = windowBoardStorage(),
 ): { board: UnsysCanvasBoard; boards: UnsysCanvasBoard[] } | null {
   const source = existing.find((board) => board.id === id);
   if (!source) return null;
@@ -419,5 +448,6 @@ export function duplicateSavedUnsysCanvasBoard(
     added: unsysCanvasBoardAddedStamp(now),
     origin: "local",
   };
+  copyStoredUnsysCanvasBookmarks(source.id, board.id, asBookmarkStorage(storage));
   return { board, boards: [board, ...existing] };
 }

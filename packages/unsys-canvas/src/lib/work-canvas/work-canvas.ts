@@ -409,14 +409,25 @@ export {
 } from "@/lib/work-canvas/work-canvas-commands";
 export {
   UNSYS_CANVAS_BOOKMARKS_APP_STATE_KEY,
+  UNSYS_CANVAS_BOOKMARKS_STORAGE_PREFIX,
   UNSYS_CANVAS_BOOKMARK_SLOTS,
+  copyStoredUnsysCanvasBookmarks,
+  deleteStoredUnsysCanvasBookmarks,
   emptyUnsysCanvasBookmarksState,
+  hydrateUnsysCanvasBookmarks,
   jumpBackUnsysCanvasBookmark,
   jumpUnsysCanvasBookmark,
+  mergeUnsysCanvasBookmarkItems,
   mergeUnsysCanvasBookmarksIntoScene,
+  parseStoredUnsysCanvasBookmarks,
+  readStoredUnsysCanvasBookmarks,
   readUnsysCanvasBookmarks,
   saveUnsysCanvasBookmark,
+  unsysCanvasBookmarkBoardIdentity,
   unsysCanvasBookmarkBySlot,
+  unsysCanvasBookmarksStorageKey,
+  windowUnsysCanvasBookmarkStorage,
+  writeStoredUnsysCanvasBookmarks,
   unsysCanvasBookmarkDigitFromEvent,
   unsysCanvasBookmarkKeyAction,
   nextFreeUnsysCanvasBookmarkSlot,
@@ -433,6 +444,7 @@ export type {
   UnsysCanvasBookmark,
   UnsysCanvasBookmarkJumpFrom,
   UnsysCanvasBookmarkSlot,
+  UnsysCanvasBookmarkStorage,
   UnsysCanvasBookmarksState,
 } from "@/lib/work-canvas/work-canvas-bookmarks";
 export {

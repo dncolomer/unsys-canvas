@@ -890,13 +890,41 @@ export function unsysCanvasLiveVersionSignature(
   return out;
 }
 
-/** Scene persist identity: live marks + file ids. Pan/zoom/hover do not change it. */
+/** Scene persist identity: live marks + file ids + bookmark items. Pan/zoom/hover/last-view do not change it. */
 export function unsysCanvasPersistSignature(
-  scene: { elements?: readonly UnsysCanvasElement[] | null; files?: Record<string, unknown> | null } | null | undefined,
+  scene: {
+    elements?: readonly UnsysCanvasElement[] | null;
+    files?: Record<string, unknown> | null;
+    appState?: unknown;
+  } | null | undefined,
 ): string {
   const live = unsysCanvasLiveVersionSignature(scene?.elements);
   const files = scene?.files ? Object.keys(scene.files).sort().join(",") : "";
-  return `${live}|${files}`;
+  return `${live}|${files}|${unsysCanvasBookmarkPersistFingerprint(scene?.appState)}`;
+}
+
+function unsysCanvasBookmarkPersistFingerprint(appState: unknown): string {
+  const rec = asRecord(asRecord(appState).unsysCanvasBookmarks);
+  const items = Array.isArray(rec.items) ? rec.items : [];
+  const parts: string[] = [];
+  for (const raw of items) {
+    const row = asRecord(raw);
+    const slot = Number(row.slot);
+    if (!Number.isFinite(slot)) continue;
+    parts.push(
+      [
+        slot,
+        String(row.id || ""),
+        String(row.name || ""),
+        Number(row.scrollX) || 0,
+        Number(row.scrollY) || 0,
+        Number(row.zoom) || 1,
+        String(row.elementId || ""),
+        String(row.frameId || ""),
+      ].join(":"),
+    );
+  }
+  return parts.sort().join(",");
 }
 
 /**

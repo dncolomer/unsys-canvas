@@ -8,6 +8,7 @@ import {
   UnsysCanvas,
   createUnsysCanvasWebsocketTransport,
   emptyUnsysCanvasScene,
+  unsysCanvasBookmarkBoardIdentity,
   encodeUnsysCanvasHash,
   isUnsysCanvasCollabHash,
   isUnsysCanvasRelayUrl,
@@ -17,6 +18,7 @@ import {
   type UnsysCanvasScene,
 } from "unsys-canvas";
 import { UnsysCanvasBoardMenu } from "@/components/unsys-canvas-board-menu";
+import { unsysCanvasBoardHash } from "@/lib/unsys-canvas-boards";
 import { useUnsysCanvasAutosave } from "@/lib/use-unsys-canvas-autosave";
 import { UnsysCanvasSettings } from "@/components/unsys-canvas-settings";
 import {
@@ -186,6 +188,10 @@ export function UnsysCanvasApp() {
     <div data-unsys-canvas-host className="h-screen min-h-0 w-full">
       <UnsysCanvas
         boardId={`unsys-canvas-${boardEpoch}`}
+        bookmarkBoardId={unsysCanvasBookmarkBoardIdentity({
+          id: autosave.currentId,
+          hash: typeof window === "undefined" ? "" : unsysCanvasBoardHash(window.location.hash),
+        })}
         scene={scene}
         onSceneChange={setScene}
         runModel={runModel}

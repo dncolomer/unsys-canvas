@@ -155,6 +155,11 @@ export interface ExcalidrawCanvasProps {
   runModel?: UnsysCanvasRunModel;
   /** Remounts the board when this identity changes. */
   boardId?: string | null;
+  /**
+   * Saved-board id or hash used to persist bookmarks in localStorage.
+   * Distinct from `boardId`, which is only a remount key.
+   */
+  bookmarkBoardId?: string | null;
   /** Ask/XAI in-flight (Verify wait, Learn send) — same overlay chip as ask-about-selection. */
   askBusy?: boolean;
   /**
@@ -235,6 +240,7 @@ export function ExcalidrawCanvas({
   onAsk,
   runModel,
   boardId = null,
+  bookmarkBoardId = null,
   askBusy = false,
   onLearnerWaitChange,
   dictateTranscript,
@@ -754,7 +760,9 @@ export function ExcalidrawCanvas({
     canvasEventCollectorRef,
     emitCanvasEvents: (events) => emitCanvasEventsRef.current(events),
     sceneRef: sceneDataRef,
+    initialSceneRef: initialSceneDataRef,
     boardId,
+    bookmarkBoardId,
     disabled: viewModeEnabled,
   });
   bookmarksListRef.current = bookmarks.bookmarks;

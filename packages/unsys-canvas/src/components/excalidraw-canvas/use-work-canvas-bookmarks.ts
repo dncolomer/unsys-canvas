@@ -2,20 +2,26 @@
 
 import { useCallback, useEffect, useRef, useState, type MutableRefObject } from "react";
 import {
+  copyStoredUnsysCanvasBookmarks,
   deleteUnsysCanvasBookmark,
   emptyUnsysCanvasBookmarksState,
+  hydrateUnsysCanvasBookmarks,
   nextFreeUnsysCanvasBookmarkSlot,
   renameUnsysCanvasBookmark,
   jumpBackUnsysCanvasBookmark,
   jumpUnsysCanvasBookmark,
+  readStoredUnsysCanvasBookmarks,
   readUnsysCanvasBookmarks,
   saveUnsysCanvasBookmark,
   unsysCanvasBookmarkBySlot,
   unsysCanvasBookmarkKeyAction,
   unsysCanvasViewportSceneRect,
   unsysCanvasViewportSnapshot,
+  windowUnsysCanvasBookmarkStorage,
+  writeStoredUnsysCanvasBookmarks,
   type UnsysCanvasBookmark,
   type UnsysCanvasBookmarkSlot,
+  type UnsysCanvasBookmarkStorage,
   type UnsysCanvasBookmarksState,
   type UnsysCanvasScene,
 } from "@/lib/work-canvas/work-canvas";
@@ -34,7 +40,10 @@ export function useWorkCanvasBookmarks(input: {
   canvasEventCollectorRef: MutableRefObject<UnsysCanvasEventCollector>;
   emitCanvasEvents: (events: UnsysCanvasEvent[]) => void;
   sceneRef: MutableRefObject<UnsysCanvasScene | null>;
+  initialSceneRef?: MutableRefObject<UnsysCanvasScene | null>;
   boardId?: string | null;
+  bookmarkBoardId?: string | null;
+  bookmarkStorage?: UnsysCanvasBookmarkStorage | null;
   disabled?: boolean;
 }) {
   const {
@@ -43,23 +52,56 @@ export function useWorkCanvasBookmarks(input: {
     canvasEventCollectorRef,
     emitCanvasEvents,
     sceneRef,
+    initialSceneRef,
     boardId,
+    bookmarkBoardId,
+    bookmarkStorage,
     disabled = false,
   } = input;
+  const identity = String(bookmarkBoardId || "").trim();
+  const storageRef = useRef<UnsysCanvasBookmarkStorage | null | undefined>(bookmarkStorage);
+  storageRef.current = bookmarkStorage;
+  const identityRef = useRef(identity);
   const [state, setState] = useState<UnsysCanvasBookmarksState>(() =>
-    readUnsysCanvasBookmarks(sceneRef.current?.appState),
+    emptyUnsysCanvasBookmarksState(),
   );
   const stateRef = useRef(state);
   stateRef.current = state;
 
+  const resolveStorage = useCallback((): UnsysCanvasBookmarkStorage | null => {
+    if (storageRef.current !== undefined) return storageRef.current;
+    return windowUnsysCanvasBookmarkStorage();
+  }, []);
+
+  const hydrate = useCallback(() => {
+    const appState = sceneRef.current?.appState ?? initialSceneRef?.current?.appState;
+    const stored = readStoredUnsysCanvasBookmarks(identity, resolveStorage());
+    const next = hydrateUnsysCanvasBookmarks({ appState, storedItems: stored });
+    stateRef.current = next;
+    setState(next);
+    return next;
+  }, [identity, initialSceneRef, resolveStorage, sceneRef]);
+
   useEffect(() => {
-    setState(readUnsysCanvasBookmarks(sceneRef.current?.appState));
-  }, [boardId, sceneRef]);
+    const prev = identityRef.current;
+    const storage = resolveStorage();
+    if (prev && identity && prev !== identity) {
+      copyStoredUnsysCanvasBookmarks(prev, identity, storage);
+    }
+    identityRef.current = identity;
+    if (identity && stateRef.current.items.length) {
+      writeStoredUnsysCanvasBookmarks(identity, stateRef.current.items, storage);
+    }
+    hydrate();
+  }, [boardId, hydrate, identity, resolveStorage]);
 
   const persist = useCallback(
-    (next: UnsysCanvasBookmarksState) => {
+    (next: UnsysCanvasBookmarksState, opts?: { store?: boolean }) => {
+      const store = opts?.store !== false;
       stateRef.current = next;
       setState(next);
+      if (!store) return;
+      writeStoredUnsysCanvasBookmarks(identityRef.current, next.items, resolveStorage());
       const api = apiRef.current;
       if (!api) return;
       commitScene(
@@ -68,14 +110,13 @@ export function useWorkCanvasBookmarks(input: {
           appState: {
             unsysCanvasBookmarks: {
               items: next.items,
-              lastView: next.lastView,
             },
           },
         },
         { remote: false, applyingRemote: applyingRemoteRef },
       );
     },
-    [apiRef, applyingRemoteRef],
+    [apiRef, applyingRemoteRef, resolveStorage],
   );
 
   const applyView = useCallback(
@@ -160,7 +201,7 @@ export function useWorkCanvasBookmarks(input: {
       const bookmark = unsysCanvasBookmarkBySlot(stateRef.current, slot);
       if (!bookmark) return false;
       const from = unsysCanvasViewportSnapshot(api.getAppState() ?? {});
-      persist(jumpUnsysCanvasBookmark(stateRef.current, bookmark, from));
+      persist(jumpUnsysCanvasBookmark(stateRef.current, bookmark, from), { store: false });
       applyView(bookmark, bookmark.elementId);
       emitCanvasEvents(
         canvasEventCollectorRef.current.bookmarkJump({
@@ -187,7 +228,7 @@ export function useWorkCanvasBookmarks(input: {
     const from = unsysCanvasViewportSnapshot(api.getAppState() ?? {});
     const result = jumpBackUnsysCanvasBookmark(stateRef.current, from);
     if (!result) return false;
-    persist(result.state);
+    persist(result.state, { store: false });
     applyView(result.target);
     emitCanvasEvents(
       canvasEventCollectorRef.current.bookmarkJump({
@@ -246,26 +287,26 @@ export function useWorkCanvasBookmarks(input: {
   const syncFromScene = useCallback((scene: UnsysCanvasScene | null | undefined) => {
     const next = readUnsysCanvasBookmarks(scene?.appState);
     const prev = stateRef.current;
-    if (!next.items.length && !next.lastView && (prev.items.length || prev.lastView)) {
+    const items = next.items.length ? next.items : prev.items;
+    const merged: UnsysCanvasBookmarksState = { items, lastView: prev.lastView };
+    if (JSON.stringify(prev.items) === JSON.stringify(merged.items) && prev.lastView === merged.lastView) {
       return prev;
     }
-    if (JSON.stringify(prev) === JSON.stringify(next)) return next;
-    stateRef.current = next;
-    setState(next);
-    return next;
+    stateRef.current = merged;
+    setState(merged);
+    return merged;
   }, []);
 
   const ensureOnScene = useCallback(
     (scene: UnsysCanvasScene): UnsysCanvasScene => {
       const current = readUnsysCanvasBookmarks(scene.appState);
-      if (current.items.length || current.lastView) return scene;
       const held = stateRef.current;
-      if (!held.items.length && !held.lastView) return scene;
+      if (current.items.length || !held.items.length) return scene;
       return {
         ...scene,
         appState: {
           ...scene.appState,
-          unsysCanvasBookmarks: { items: held.items, lastView: held.lastView },
+          unsysCanvasBookmarks: { items: held.items },
         },
       };
     },

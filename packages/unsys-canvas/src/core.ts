@@ -24,8 +24,15 @@ export {
   buildUnsysCanvasCommandPrompt,
   parseUnsysCanvasCommandResponse,
   unsysCanvasSearchEntries,
+  copyStoredUnsysCanvasBookmarks,
+  deleteStoredUnsysCanvasBookmarks,
+  hydrateUnsysCanvasBookmarks,
+  readStoredUnsysCanvasBookmarks,
   readUnsysCanvasBookmarks,
   saveUnsysCanvasBookmark,
+  unsysCanvasBookmarkBoardIdentity,
+  unsysCanvasBookmarksStorageKey,
+  writeStoredUnsysCanvasBookmarks,
   placeUnsysCanvasConnectReply,
   buildUnsysCanvasModelRequest,
   handleCanvasModelRequest,
@@ -48,6 +55,7 @@ export {
   type UnsysCanvasModelResult,
   type UnsysCanvasRunModel,
   type UnsysCanvasParsedCommandReply,
+  type UnsysCanvasBookmarkStorage,
 } from "@/lib/work-canvas/work-canvas";
 
 export {
