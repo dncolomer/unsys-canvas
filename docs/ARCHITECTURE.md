@@ -148,7 +148,7 @@ Replace host `onAsk` that called `buildUnsysCanvasCommandUserMessage` with `runM
 
 Keep broadcasting scene + existing events. Do not fork command prompts. `command:run` / `command:complete` are the stable command records; collab should not re-run the model on every peer.
 
-`unsys-canvas` **0.4.6**.
+`unsys-canvas` **0.5.0**. Bookmarks persist per board in localStorage, the focus-latest command is labelled Latest, and the package records optional offline data capture.
 
 ## Right-click commands
 

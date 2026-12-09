@@ -22,11 +22,15 @@ import { unsysCanvasBoardHash } from "@/lib/unsys-canvas-boards";
 import { useUnsysCanvasAutosave } from "@/lib/use-unsys-canvas-autosave";
 import { UnsysCanvasSettings } from "@/components/unsys-canvas-settings";
 import {
+  readUnsysCanvasCapturePrefs,
   readUnsysCanvasCollabRelay,
   readUnsysCanvasLocalSettings,
   readUnsysCanvasRailCollapsed,
   writeUnsysCanvasRailCollapsed,
 } from "@/lib/ai/local-settings";
+import { capturePrefsToSchemaMeta } from "@/lib/capture-schema-meta";
+import { demoCaptureStore } from "@/lib/demo-capture-store";
+import { DEFAULT_MODEL } from "@/lib/xai-models";
 import { createDemoCanvasRunModel } from "@/lib/canvas-chat-client";
 import { useUnsysCanvasSpeech } from "@/lib/unsys-canvas-speech";
 import { SYSTEM_AESTHETIC_IMAGES } from "@/lib/aesthetics";
@@ -41,6 +45,8 @@ export function UnsysCanvasApp() {
   const [busy, setBusy] = useState(false);
   const [railCollapsed, setRailCollapsed] = useState(false);
   const [collabRelay, setCollabRelay] = useState("");
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [capturePrefs, setCapturePrefs] = useState(() => readUnsysCanvasCapturePrefs());
   const collaboration = useMemo(
     () =>
       isUnsysCanvasRelayUrl(collabRelay)
@@ -85,6 +91,7 @@ export function UnsysCanvasApp() {
   useEffect(() => {
     setRailCollapsed(readUnsysCanvasRailCollapsed());
     setCollabRelay(readUnsysCanvasCollabRelay());
+    setCapturePrefs(readUnsysCanvasCapturePrefs());
   }, []);
 
   const toggleRailCollapsed = useCallback(() => {
@@ -151,6 +158,17 @@ export function UnsysCanvasApp() {
   }, []);
 
   const autosave = useUnsysCanvasAutosave({ scene, flushHash, enabled: boardReady });
+  const captureConfig = useMemo(
+    () => ({
+      enabled: capturePrefs.enabled,
+      label: capturePrefs.label,
+      schema: capturePrefsToSchemaMeta(capturePrefs),
+      modelId: DEFAULT_MODEL,
+      store: demoCaptureStore(),
+      onOpenSettings: () => setSettingsOpen(true),
+    }),
+    [capturePrefs],
+  );
 
   if (!boardReady) return null;
 
@@ -175,7 +193,14 @@ export function UnsysCanvasApp() {
             images={SYSTEM_AESTHETIC_IMAGES}
             resolveUrl={withPublicBase}
           />
-          <UnsysCanvasSettings onChange={() => setCollabRelay(readUnsysCanvasCollabRelay())} />
+          <UnsysCanvasSettings
+            open={settingsOpen}
+            onOpenChange={setSettingsOpen}
+            onChange={() => {
+              setCollabRelay(readUnsysCanvasCollabRelay());
+              setCapturePrefs(readUnsysCanvasCapturePrefs());
+            }}
+          />
           <div className="shrink-0">
             <CanvasCommandRail dictateListening={speech.listening} />
           </div>
@@ -205,6 +230,7 @@ export function UnsysCanvasApp() {
         invite
         topRight={(context) => <UnsysCanvasBoardMenu context={context} autosave={autosave} />}
         inviteHint="Invite uses the hosted collaboration relay by default. Override the URL in Settings if you want to use your own."
+        capture={captureConfig}
         slots={{ rail }}
       />
     </div>

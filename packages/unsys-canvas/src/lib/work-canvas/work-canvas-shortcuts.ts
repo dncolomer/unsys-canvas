@@ -27,8 +27,9 @@ export const UNSYS_CANVAS_SHORTCUT_TABLE: readonly UnsysCanvasShortcutRow[] = [
   { id: "copy-piece", keys: "Alt-drag", action: "Copy a picked piece out of its reply." },
   { id: "drag-text", keys: "Edit, highlight, drag", action: "Drag part of a text onto the board as its own text. The original stays." },
   { id: "right-click", keys: "Right-click", action: "Commands for the selection, and Pull out term on math pieces. Press and hold on touch." },
-  { id: "escape", keys: "Esc", action: "Turn off latest-only view if it is on. Otherwise blur the prompt box, or close search, menus, the bookmark list and this sheet. While editing text it ends the edit; otherwise it clears the tool or selection." },
-  { id: "typing", keys: "Typing in a text box or field", action: "Our shortcuts stay out of the way while you type. Cmd/Ctrl+K still opens search." },
+  { id: "capture-log", keys: "Cmd+Shift+D / Ctrl+Shift+D", action: "Show or hide the capture log." },
+  { id: "escape", keys: "Esc", action: "Turn off latest-only view if it is on. Otherwise blur the prompt box, or close search, menus, the bookmark list, the capture log and this sheet. While editing text it ends the edit; otherwise it clears the tool or selection." },
+  { id: "typing", keys: "Typing in a text box or field", action: "Our shortcuts stay out of the way while you type. Cmd/Ctrl+K still opens search. Cmd/Ctrl+Shift+D still toggles the capture log." },
 ] as const;
 
 export const UNSYS_CANVAS_EXCALIDRAW_SHORTCUTS_NOTE =

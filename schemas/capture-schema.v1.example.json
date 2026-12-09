@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "name": "Course notebook",
+  "version": "1.0.0",
+  "description": "Raw board events plus a few labels so a later import can group sessions.",
+  "excludeEventTypes": ["viewport:changed"],
+  "fields": [
+    {
+      "id": "learner",
+      "label": "Learner identifier",
+      "kind": "text"
+    },
+    {
+      "id": "course",
+      "label": "Course",
+      "kind": "text"
+    },
+    {
+      "id": "tags",
+      "label": "Tags",
+      "kind": "tags"
+    }
+  ]
+}

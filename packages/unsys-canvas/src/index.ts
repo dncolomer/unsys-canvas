@@ -23,3 +23,4 @@ export { WorkCanvas, ExcalidrawCanvas } from "@/components/ExcalidrawCanvas";
 
 export * from "@/core";
 export type { UnsysCanvasCollaborationAdapter, UnsysCanvasCollaborationTransport } from "@/lib/collaboration";
+export type { UnsysCanvasCaptureProps } from "@/lib/capture/capture-config";

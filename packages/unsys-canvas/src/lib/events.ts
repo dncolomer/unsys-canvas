@@ -17,6 +17,8 @@ export const UNSYS_CANVAS_EVENT_TYPES = [
   "command:run",
   "command:complete",
   "prompt:submit",
+  "prompt:reply",
+  "prompt:reply-disposition",
   "dictate:start",
   "dictate:stop",
   "dictate:text",
@@ -27,6 +29,10 @@ export const UNSYS_CANVAS_EVENT_TYPES = [
   "redo",
   "bookmark:save",
   "bookmark:jump",
+  "session:start",
+  "session:end",
+  "idle",
+  "stroke",
 ] as const;
 
 export type UnsysCanvasEventType = (typeof UNSYS_CANVAS_EVENT_TYPES)[number];
@@ -59,13 +65,10 @@ type SceneSnap = {
 };
 
 const SKIP_KEYS = new Set(["versionNonce", "updated", "seed", "index", "boundElements"]);
-const HIGH_FREQ = new Set<UnsysCanvasEventType>([
-  "viewport:changed",
-  "element:moved",
-  "element:resized",
-  "element:updated",
-  "text:edited",
-]);
+/** Only viewport is merged. Deletions, undo/redo, and revisions stay as their own events. */
+const HIGH_FREQ = new Set<UnsysCanvasEventType>(["viewport:changed"]);
+const TEXT_THROTTLE_MS = 500;
+const STROKE_GAP_MS = 80;
 
 function asRecord(value: unknown): Record<string, unknown> {
   if (!value || typeof value !== "object" || Array.isArray(value)) return {};
@@ -148,15 +151,37 @@ function mergePayload(prev: Record<string, unknown>, next: Record<string, unknow
   return merged;
 }
 
+type OpenStroke = {
+  id: string;
+  elementType: string;
+  points: { x: number; y: number }[];
+  startedAt: number;
+  lastTs: number;
+};
+
+type OpenText = {
+  id: string;
+  type: string;
+  from: unknown;
+  to: unknown;
+  firstTs: number;
+};
+
 export class UnsysCanvasEventCollector {
   private seq = 0;
   private prev: SceneSnap | null = null;
   private buffer: UnsysCanvasEvent[] = [];
   private lastFlush = 0;
   private readonly batchMs: number;
+  private readonly now: () => number;
+  private stroke: OpenStroke | null = null;
+  private textPending = new Map<string, OpenText>();
+  private lastPointer: { x: number; y: number; down: boolean } | null = null;
+  private gestureBusy = false;
 
-  constructor(options?: { batchMs?: number }) {
+  constructor(options?: { batchMs?: number; now?: () => number }) {
     this.batchMs = options?.batchMs ?? 0;
+    this.now = options?.now ?? (() => Date.now());
   }
 
   reset(scene?: unknown) {
@@ -164,18 +189,108 @@ export class UnsysCanvasEventCollector {
     this.seq = 0;
     this.buffer = [];
     this.lastFlush = 0;
+    this.stroke = null;
+    this.textPending.clear();
+    this.lastPointer = null;
   }
 
   syncWithoutEmit(scene?: unknown) {
     this.prev = snapshot(scene);
   }
 
-  private push(type: UnsysCanvasEventType, payload: Record<string, unknown>): UnsysCanvasEvent {
+  private push(type: UnsysCanvasEventType, payload: Record<string, unknown>, ts = this.now()): UnsysCanvasEvent {
     this.seq += 1;
-    return { seq: this.seq, ts: Date.now(), type, payload };
+    return { seq: this.seq, ts, type, payload };
   }
 
-  observeScene(scene?: unknown, _opts?: unknown): UnsysCanvasEvent[] {
+  private flushStroke(at = this.now()): UnsysCanvasEvent[] {
+    const stroke = this.stroke;
+    this.stroke = null;
+    if (!stroke || stroke.points.length < 2) return [];
+    return [
+      this.push(
+        "stroke",
+        {
+          id: stroke.id,
+          type: stroke.elementType,
+          pointCount: stroke.points.length,
+          durationMs: Math.max(0, stroke.lastTs - stroke.startedAt),
+          from: stroke.points[0],
+          to: stroke.points[stroke.points.length - 1],
+        },
+        at,
+      ),
+    ];
+  }
+
+  private addStrokePoint(id: string, elementType: string, point: { x: number; y: number }, ts: number) {
+    if (this.stroke && (this.stroke.id !== id || ts - this.stroke.lastTs > STROKE_GAP_MS)) {
+      const flushed = this.flushStroke(ts);
+      this.stroke = { id, elementType, points: [point], startedAt: ts, lastTs: ts };
+      return flushed;
+    }
+    if (!this.stroke) {
+      this.stroke = { id, elementType, points: [point], startedAt: ts, lastTs: ts };
+      return [];
+    }
+    this.stroke.points.push(point);
+    this.stroke.lastTs = ts;
+    return [];
+  }
+
+  private flushText(id?: string): UnsysCanvasEvent[] {
+    const keys = id ? [id] : [...this.textPending.keys()];
+    const events: UnsysCanvasEvent[] = [];
+    for (const key of keys) {
+      const pending = this.textPending.get(key);
+      if (!pending) continue;
+      this.textPending.delete(key);
+      events.push(
+        this.push(
+          "text:edited",
+          { id: pending.id, type: pending.type, from: pending.from, to: pending.to },
+          pending.firstTs,
+        ),
+      );
+    }
+    return events;
+  }
+
+  private noteText(id: string, type: string, from: unknown, to: unknown, ts: number): UnsysCanvasEvent[] {
+    const pending = this.textPending.get(id);
+    if (!pending) {
+      this.textPending.set(id, { id, type, from, to, firstTs: ts });
+      return [];
+    }
+    pending.to = to;
+    if (ts - pending.firstTs >= TEXT_THROTTLE_MS) {
+      return this.flushText(id);
+    }
+    return [];
+  }
+
+  pointer(meta?: { x?: number; y?: number; button?: "up" | "down" }): UnsysCanvasEvent[] {
+    const rec = asRecord(meta);
+    const x = Number(rec.x) || 0;
+    const y = Number(rec.y) || 0;
+    const button = rec.button === "up" || rec.button === "down" ? rec.button : "down";
+    const ts = this.now();
+    const events: UnsysCanvasEvent[] = [];
+    if (button === "down") {
+      events.push(...this.addStrokePoint("pointer", "pointer", { x, y }, ts));
+      this.lastPointer = { x, y, down: true };
+      return events;
+    }
+    if (this.lastPointer?.down) {
+      events.push(...this.addStrokePoint("pointer", "pointer", { x, y }, ts));
+    }
+    this.lastPointer = { x, y, down: false };
+    events.push(...this.flushStroke(ts));
+    events.push(...this.flushText());
+    return events;
+  }
+
+  observeScene(scene?: unknown, opts?: { gestureBusy?: boolean }): UnsysCanvasEvent[] {
     const next = snapshot(scene);
     const prev = this.prev ?? { elements: [], appState: {}, files: {} };
     const events: UnsysCanvasEvent[] = [];
@@ -199,28 +314,36 @@ export class UnsysCanvasEventCollector {
         continue;
       }
       if (!wasDeleted && deleted) {
+        events.push(...this.flushText(id));
+        events.push(...this.flushStroke());
         events.push(this.push("element:deleted", { id, type: el.type, element: el }));
         continue;
       }
       if (deleted) continue;
       const changed = changedProps(before, el);
       if (!Object.keys(changed).length) continue;
-      events.push(
-        this.push("element:updated", {
-          id,
-          type: el.type,
-          changed,
-        }),
-      );
-      if ("x" in changed || "y" in changed) {
+      const positionOnly =
+        Object.keys(changed).every((key) => key === "x" || key === "y" || key === "points") &&
+        ("x" in changed || "y" in changed || "points" in changed);
+      if (!positionOnly) {
         events.push(
-          this.push("element:moved", {
+          this.push("element:updated", {
             id,
             type: el.type,
-            from: { x: changed.x?.from ?? before.x, y: changed.y?.from ?? before.y },
-            to: { x: el.x, y: el.y },
+            changed,
           }),
         );
+      }
+      if ("x" in changed || "y" in changed || "points" in changed) {
+        const fromPoint = {
+          x: Number(changed.x?.from ?? before.x) || 0,
+          y: Number(changed.y?.from ?? before.y) || 0,
+        };
+        const toPoint = { x: Number(el.x) || 0, y: Number(el.y) || 0 };
+        if (!this.stroke || this.stroke.id !== id) {
+          events.push(...this.addStrokePoint(id, String(el.type), fromPoint, this.now()));
+        }
+        events.push(...this.addStrokePoint(id, String(el.type), toPoint, this.now()));
       }
       if ("width" in changed || "height" in changed) {
         events.push(
@@ -234,12 +357,13 @@ export class UnsysCanvasEventCollector {
       }
       if ("text" in changed || "originalText" in changed) {
         events.push(
-          this.push("text:edited", {
+          ...this.noteText(
             id,
-            type: el.type,
-            from: changed.text?.from ?? changed.originalText?.from ?? before.text,
-            to: el.text ?? el.originalText,
-          }),
+            String(el.type),
+            changed.text?.from ?? changed.originalText?.from ?? before.text,
+            el.text ?? el.originalText,
+            this.now(),
+          ),
         );
       }
     }
@@ -247,6 +371,7 @@ export class UnsysCanvasEventCollector {
     for (const [id, el] of prevEls) {
       if (nextEls.has(id)) continue;
       if (el.isDeleted) continue;
+      events.push(...this.flushText(id));
       events.push(this.push("element:deleted", { id, type: el.type, element: el }));
     }
 
@@ -281,6 +406,11 @@ export class UnsysCanvasEventCollector {
     }
 
     this.prev = next;
+    if (typeof opts?.gestureBusy === "boolean") this.gestureBusy = opts.gestureBusy;
+    const pointerDown = this.gestureBusy || this.lastPointer?.down;
+    if (!pointerDown) {
+      events.push(...this.flushStroke());
+    }
     return this.batch(events);
   }
 
@@ -346,7 +476,7 @@ export class UnsysCanvasEventCollector {
   }
 
   history(kind: "undo" | "redo", meta?: unknown): UnsysCanvasEvent[] {
-    return [this.push(kind, asRecord(meta))];
+    return [...this.flushText(), ...this.flushStroke(), this.push(kind, asRecord(meta))];
   }
 
   bookmarkSave(meta?: unknown): UnsysCanvasEvent[] {
@@ -357,7 +487,10 @@ export class UnsysCanvasEventCollector {
     return [this.push("bookmark:jump", asRecord(meta))];
   }
 
-  markGestureBusy(_busy?: boolean) {}
+  markGestureBusy(busy?: boolean) {
+    this.gestureBusy = Boolean(busy);
+    if (!this.gestureBusy && this.lastPointer) this.lastPointer.down = false;
+  }
 
   private batch(incoming: UnsysCanvasEvent[]): UnsysCanvasEvent[] {
     const now = Date.now();
@@ -385,15 +518,17 @@ export class UnsysCanvasEventCollector {
   }
 
   flush(): UnsysCanvasEvent[] {
-    const flushed = this.buffer;
+    const extra = [...this.flushText(), ...this.flushStroke()];
+    const flushed = [...this.buffer, ...extra];
     this.buffer = [];
-    this.lastFlush = Date.now();
+    this.lastFlush = this.now();
     return flushed;
   }
 }
 
-export function unsysCanvasGestureBusy(_opts?: unknown): boolean {
-  return false;
+export function unsysCanvasGestureBusy(opts?: unknown): boolean {
+  const rec = asRecord(opts);
+  return rec.cursorButton === "down" || rec.gestureBusy === true;
 }
 
 export function mapExcalidrawTool(_tool?: string | null): string | null {

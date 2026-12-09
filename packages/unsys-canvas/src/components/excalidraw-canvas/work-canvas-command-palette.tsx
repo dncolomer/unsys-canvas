@@ -19,6 +19,7 @@ export type UnsysCanvasPaletteActions = {
   saveBookmark: (slot?: number) => void;
   jumpBack: () => void;
   toggleMinimap: () => void;
+  toggleCaptureLog: () => void;
 };
 
 type PaletteItem = {
@@ -122,6 +123,15 @@ export function UnsysCommandPalette({
         shortcut: null,
         predicate: true,
         perform: () => actionsRef.current.toggleMinimap(),
+      },
+      {
+        label: "Show capture log",
+        keywords: ["capture", "log", "session", "events"],
+        category: "App",
+        order: 1,
+        shortcut: "⇧⌘D",
+        predicate: true,
+        perform: () => actionsRef.current.toggleCaptureLog(),
       },
     ],
     [actionsRef],

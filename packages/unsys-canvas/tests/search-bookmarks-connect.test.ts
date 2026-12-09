@@ -272,6 +272,9 @@ describe("surface wiring", () => {
     expect(surface).toContain("UNSYS_CANVAS_CONNECT_DWELL_MS");
     expect(surface).toContain("bookmarkSave");
     expect(surface).toContain("bookmarkJump");
+    expect(surface).toContain("Show capture log");
+    expect(surface).toContain("toggleCaptureLog");
+    expect(surface).toContain("isUnsysCanvasCaptureLogSlash");
     expect(surface).toContain('window.addEventListener("keydown", onKey, true)');
     expect(surface).not.toMatch(/openLesson|openlesson/i);
   });
@@ -353,6 +356,7 @@ describe("shortcut table", () => {
       "Alt+G",
       "/",
       "Alt+M",
+      "Cmd+Shift+D",
     ]) {
       expect(keys).toContain(needle);
     }

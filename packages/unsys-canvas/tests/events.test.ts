@@ -31,9 +31,9 @@ describe("UnsysCanvasEventCollector", () => {
     );
     const types = events.map((event) => event.type);
     expect(types).toContain("element:added");
-    expect(types).toContain("element:updated");
-    expect(types).toContain("element:moved");
     expect(types).toContain("element:resized");
+    expect(types).toContain("stroke");
+    expect(types).not.toContain("element:moved");
     expect(types).toContain("selection:changed");
     expect(types).toContain("tool:changed");
     expect(types).toContain("viewport:changed");
