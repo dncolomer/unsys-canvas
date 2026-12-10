@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   UNSYS_CANVAS_CAPTURE_DOCS_URL,
   buildCaptureBundleExport,
@@ -13,7 +13,13 @@ import {
   DEFAULT_UNSYS_CANVAS_CAPTURE_CATALOG_URL,
   type UnsysCanvasCapturePrefs,
 } from "@/lib/ai/local-settings";
-import { fetchCaptureCatalogs, type CaptureCatalog } from "@/lib/capture-catalog";
+import {
+  catalogsWithSelection,
+  fetchCaptureCatalogs,
+  nextCapturePrefsForCatalogs,
+  resolveCaptureCatalogResult,
+  type CaptureCatalog,
+} from "@/lib/capture-catalog";
 import { demoCaptureStore } from "@/lib/demo-capture-store";
 
 function downloadBlob(filename: string, blob: Blob) {
@@ -38,6 +44,8 @@ export function UnsysCanvasDataCaptureSettings({
   const [sessions, setSessions] = useState<UnsysCanvasCaptureSessionSummary[]>([]);
   const [schemaIssues, setSchemaIssues] = useState<{ path: string; message: string }[]>([]);
   const store = demoCaptureStore();
+  const prefsRef = useRef(prefs);
+  prefsRef.current = prefs;
 
   const refreshSessions = useCallback(async () => {
     setSessions(await store.list());
@@ -54,26 +62,16 @@ export function UnsysCanvasDataCaptureSettings({
     void fetchCaptureCatalogs(DEFAULT_UNSYS_CANVAS_CAPTURE_CATALOG_URL).then((result) => {
       if (cancelled) return;
       setCatalogLoading(false);
-      if (result.error) {
-        setCatalogError(result.error);
-        setCatalogs([]);
-        onPrefsChange({
-          ...prefs,
-          schemaMode: "none",
-          catalogId: "",
-          catalogName: "",
-          problemId: "",
-          problemTitle: "",
-        });
-        return;
-      }
-      setCatalogError(null);
-      setCatalogs(result.catalogs);
+      const resolved = resolveCaptureCatalogResult(result);
+      setCatalogError(resolved.error);
+      setCatalogs(resolved.catalogs);
+      const next = nextCapturePrefsForCatalogs(prefsRef.current, resolved.catalogs);
+      if (next) onPrefsChange(next);
     });
     return () => {
       cancelled = true;
     };
-    // Intentionally only when switching into catalog mode.
+    // Intentionally only when switching into catalog mode. Latest prefs via prefsRef.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [prefs.schemaMode]);
 
@@ -83,7 +81,8 @@ export function UnsysCanvasDataCaptureSettings({
   );
   const customFields = customParsed?.ok ? customParsed.schema?.fields ?? [] : [];
 
-  const selectedCatalog = catalogs.find((row) => row.id === prefs.catalogId) ?? null;
+  const listedCatalogs = catalogsWithSelection(catalogs, prefs.catalogId, prefs.catalogName);
+  const selectedCatalog = listedCatalogs.find((row) => row.id === prefs.catalogId) ?? null;
 
   return (
     <div data-unsys-canvas-data-capture className="flex flex-col gap-2 border-t border-white/20 pt-2">
@@ -126,6 +125,7 @@ export function UnsysCanvasDataCaptureSettings({
             <input
               type="radio"
               name="captureSchemaMode"
+              data-unsys-canvas-capture-schema={value}
               value={value}
               checked={prefs.schemaMode === value}
               onChange={() => onPrefsChange({ ...prefs, schemaMode: value })}
@@ -153,15 +153,16 @@ export function UnsysCanvasDataCaptureSettings({
               {catalogError}
             </p>
           ) : null}
-          {catalogs.length ? (
+          {listedCatalogs.length ? (
             <>
               <label className="font-mono text-[10px] uppercase tracking-wider text-white/60">
                 Catalog
                 <select
+                  data-unsys-canvas-capture-catalog
                   className="mt-1 w-full border border-white/30 bg-neutral-950 px-2 py-1.5 font-mono text-[12px] text-white"
                   value={prefs.catalogId}
                   onChange={(event) => {
-                    const next = catalogs.find((row) => row.id === event.target.value);
+                    const next = listedCatalogs.find((row) => row.id === event.target.value);
                     onPrefsChange({
                       ...prefs,
                       catalogId: next?.id ?? "",
@@ -172,7 +173,7 @@ export function UnsysCanvasDataCaptureSettings({
                   }}
                 >
                   <option value="">Choose a catalog</option>
-                  {catalogs.map((row) => (
+                  {listedCatalogs.map((row) => (
                     <option key={row.id} value={row.id}>
                       {row.name}
                     </option>

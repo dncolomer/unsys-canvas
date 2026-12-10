@@ -39,6 +39,11 @@ export const DEFAULT_UNSYS_CANVAS_CAPTURE_PREFS: UnsysCanvasCapturePrefs = {
   extraFields: {},
 };
 
+function captureSchemaModeOf(value: unknown): UnsysCanvasCapturePrefs["schemaMode"] {
+  if (value === "catalog" || value === "custom" || value === "none") return value;
+  return DEFAULT_UNSYS_CANVAS_CAPTURE_PREFS.schemaMode;
+}
+
 export function readUnsysCanvasCapturePrefs(): UnsysCanvasCapturePrefs {
   if (typeof window === "undefined") return { ...DEFAULT_UNSYS_CANVAS_CAPTURE_PREFS };
   try {
@@ -49,6 +54,12 @@ export function readUnsysCanvasCapturePrefs(): UnsysCanvasCapturePrefs {
       ...DEFAULT_UNSYS_CANVAS_CAPTURE_PREFS,
       ...parsed,
       enabled: Boolean(parsed.enabled),
+      schemaMode: captureSchemaModeOf(parsed.schemaMode),
+      catalogId: String(parsed.catalogId || ""),
+      catalogName: String(parsed.catalogName || ""),
+      problemId: String(parsed.problemId || ""),
+      problemTitle: String(parsed.problemTitle || ""),
+      customSchemaJson: String(parsed.customSchemaJson || ""),
       extraFields: parsed.extraFields && typeof parsed.extraFields === "object" ? parsed.extraFields : {},
     };
   } catch {
