@@ -9,6 +9,15 @@ export type CaptureCatalog = {
   problems: CaptureCatalogProblem[];
 };
 
+/** Offline proof-of-work catalog used when the live index cannot be loaded. */
+export const FALLBACK_UNSYS_CAPTURE_CATALOGS: CaptureCatalog[] = [
+  {
+    id: "uncertain-systems",
+    name: "Uncertain Systems",
+    problems: [],
+  },
+];
+
 function asRecord(value: unknown): Record<string, unknown> | null {
   if (!value || typeof value !== "object" || Array.isArray(value)) return null;
   return value as Record<string, unknown>;
@@ -64,7 +73,7 @@ export async function fetchCaptureCatalogs(
     if (!res.ok) {
       return {
         catalogs: [],
-        error: "Could not load the Uncertain Systems catalog. Using None (raw events only).",
+        error: "Could not load the live Uncertain Systems catalog list. Using the built-in catalog.",
       };
     }
     const json = (await res.json()) as unknown;
@@ -72,14 +81,63 @@ export async function fetchCaptureCatalogs(
     if (!catalogs.length) {
       return {
         catalogs: [],
-        error: "The catalog list was empty. Using None (raw events only).",
+        error: "The catalog list was empty. Using the built-in Uncertain Systems catalog.",
       };
     }
     return { catalogs, error: null };
   } catch {
     return {
       catalogs: [],
-      error: "Could not load the Uncertain Systems catalog. Using None (raw events only).",
+      error: "Could not load the live Uncertain Systems catalog list. Using the built-in catalog.",
     };
   }
+}
+
+export function resolveCaptureCatalogResult(result: {
+  catalogs: CaptureCatalog[];
+  error: string | null;
+}): { catalogs: CaptureCatalog[]; error: string | null } {
+  if (result.catalogs.length) return { catalogs: result.catalogs, error: null };
+  return { catalogs: FALLBACK_UNSYS_CAPTURE_CATALOGS, error: result.error };
+}
+
+export function catalogsWithSelection(
+  catalogs: CaptureCatalog[],
+  catalogId: string,
+  catalogName: string,
+): CaptureCatalog[] {
+  const id = catalogId.trim();
+  if (!id || catalogs.some((row) => row.id === id)) return catalogs;
+  return [{ id, name: catalogName.trim() || id, problems: [] }, ...catalogs];
+}
+
+type CatalogPrefsSlice = {
+  schemaMode: "none" | "catalog" | "custom";
+  catalogId: string;
+  catalogName: string;
+  problemId: string;
+  problemTitle: string;
+};
+
+/** Keep a catalog mode choice. Never snap schemaMode back to none. */
+export function nextCapturePrefsForCatalogs<T extends CatalogPrefsSlice>(
+  prefs: T,
+  catalogs: CaptureCatalog[],
+): T | null {
+  if (prefs.schemaMode !== "catalog") return null;
+  const listed = catalogsWithSelection(catalogs, prefs.catalogId, prefs.catalogName);
+  const selected = listed.find((row) => row.id === prefs.catalogId);
+  if (selected) {
+    if (selected.name === prefs.catalogName) return null;
+    return { ...prefs, catalogName: selected.name };
+  }
+  const first = listed[0];
+  if (!first) return null;
+  return {
+    ...prefs,
+    catalogId: first.id,
+    catalogName: first.name,
+    problemId: "",
+    problemTitle: "",
+  };
 }

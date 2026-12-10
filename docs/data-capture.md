@@ -73,4 +73,4 @@ A schema may:
 
 ## Catalog metadata
 
-Choosing **Uncertain Systems catalog** loads a list of catalogs from a URL (`NEXT_PUBLIC_CAPTURE_CATALOG_URL`). The picked catalog and problem are stored on the session as names and ids only. If the URL cannot be fetched, Settings falls back to **None (raw events only)**.
+Choosing **Uncertain Systems catalog** loads a list of catalogs from a URL (`NEXT_PUBLIC_CAPTURE_CATALOG_URL`). The picked catalog and problem are stored on the session as names and ids only. If the URL cannot be fetched, Settings keeps catalog mode and uses the built-in Uncertain Systems catalog.
