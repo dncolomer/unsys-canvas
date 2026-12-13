@@ -12,6 +12,9 @@ The `unsys-canvas` package owns **all command behavior**. A host supplies a thin
 │  prompt box: docked composer; Keep question on canvas   │
 │  (default on) places Q then A next to the selection     │
 │  events: command:run / command:complete                 │
+│  optional: presence.upsert / travelTo (collaborators)   │
+│  optional: Extended Commands UI → commandBridge only    │
+│  optional: spawnRegion, teamId, boardEditPolicy stamps  │
 └──────────────┬──────────────────────────▲───────────────┘
                │ runModel({ commandId,    │ { text }
                │   messages, schema,      │
@@ -19,9 +22,14 @@ The `unsys-canvas` package owns **all command behavior**. A host supplies a thin
                ▼                          │
 ┌─────────────────────────────────────────────────────────┐
 │ Host                                                    │
-│  credentials, provider, extra commands, event→catalog   │
+│  credentials, provider, extra LLM commands,             │
+│  event→catalog, commandBridge, presence, write policy   │
 └─────────────────────────────────────────────────────────┘
 ```
+
+The package still does not invent proof-of-work, Uncertain Systems session logic, or match-server policy. Opening or editing Extended Command fields is not a board event. Only Run calls `commandBridge`. Presence never inserts scene elements. LLM `commands` stay the catalog used for prompts; `commandsConfig` is a separate optional host surface.
+
+Hosts import `FieldSpec`, `CommandDef`, and `ProblemCommandsConfig` from `unsys-canvas` or `unsys-canvas/core`. OpenLesson and Battleground mount `UnsysCanvas` with `commandsConfig` + `commandBridge`; they must not reimplement the field UI.
 
 ## Registry
 
@@ -148,7 +156,7 @@ Replace host `onAsk` that called `buildUnsysCanvasCommandUserMessage` with `runM
 
 Keep broadcasting scene + existing events. Do not fork command prompts. `command:run` / `command:complete` are the stable command records; collab should not re-run the model on every peer.
 
-`unsys-canvas` **0.5.1**. Bookmarks persist per board in localStorage, the focus-latest command is labelled Latest, and the package records optional offline data capture. Catalog selection in the demo Data capture settings stays selected.
+`unsys-canvas` **0.6.0**. Hosts can drive labelled collaborator cursors (`canvasRef.presence`), render optional Extended Commands in the existing sidebar (`commandsConfig` + `commandBridge`), and pass `spawnRegion` / `teamId` / `boardEditPolicy` for a shared board. LLM catalog commands are unchanged. The host still supplies `runModel`. Bookmarks persist per board in localStorage, the focus-latest command is labelled Latest, and the package records optional offline data capture.
 
 ## Right-click commands
 

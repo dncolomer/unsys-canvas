@@ -1,6 +1,6 @@
 # Unsys Canvas
 
-MIT **React package** (`unsys-canvas` on npm, currently 0.5.1)) for thinking on an [Excalidraw](https://docs.excalidraw.com/) board, plus a public demo on GitHub Pages.
+MIT **React package** (`unsys-canvas` on npm, currently 0.6.0) for thinking on an [Excalidraw](https://docs.excalidraw.com/) board, plus a public demo on GitHub Pages.
 
 The package draws the board, holds the scene, shows the sidebar, and **defines every command** (prompts, parse, placement). It emits raw, detailed board changes. Every host supplies a thin model runner through **`runModel`** (or the older **`onAsk`**); there is no default LLM. Theming is a `style` prop only (CSS variables `--unsys-canvas-sidebar-*`). The package knows nothing about Uncertain Systems sessions, proof of work, the uncertainty model, or the embeddings service. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the host boundary and migration notes.
 
@@ -42,6 +42,14 @@ Server-safe scene helpers, prompt builders, and the event collector live at `uns
 | `invite` | | Show the Invite control (copies a live-board URL). Hide it when the host renders its own share UI. |
 | `inviteHint` | | Tooltip on a disabled Invite control when no adapter is configured. |
 | `topRight` | | `(context) => ReactNode`. A host menu pinned to the board's top-right corner. It replaces the built-in Invite button and gets `{ invite, canInvite, inviteHint }`, so the host can put Invite, Boards, a board title or anything else there. Use `<CanvasInviteButton floating={false} …/>` to keep the stock Invite look. It renders even when `invite` is false. |
+| `canvasRef` | | `{ presence: { upsert, travelTo } }`. Host-driven labelled cursors on Excalidraw's collaborators map. Does not add scene objects. Viewport culling stays with Excalidraw. |
+| `commandsConfig` | | Optional **Extended Commands** (typed fields, Run, output log) rendered in the existing sidebar. Separate from the LLM `commands` catalog. Omit to keep today's Commands / Help rail. |
+| `commandBridge` | | Host handler for Extended Command Run. The package only renders fields and calls this; it never places handler output on the board. |
+| `actor` | | Optional `{ type, id, label }` sent with each Extended Command invocation. |
+| `teamId` | | When set, new elements get `customData.owner_team` and edits get `customData.last_edited_by`. |
+| `boardEditPolicy` | | `"open"` (default) or `"team_locked"`. Locked boards reject local edits to objects whose `owner_team` is set and not this `teamId`, with `NOT_OWNER`. The host still enforces policy on the server. |
+| `spawnRegion` | | `{ x, y, width?, height? }`. On mount the camera starts here. The host supplies coordinates. |
+| `onBoardWriteRejected` | | `{ code: "NOT_OWNER", elementIds }` when `team_locked` blocks an edit. |
 
 Built-in commands: **Simplify**, **Subdivide**, **Concepts**, **Do/run**, **Refactor**, **Pretty**, **Connect**. Right-click a selection to run any command (built-ins and host `commands`) from the **Commands** section at the top of Excalidraw's own context menu; the selection is kept. Option/Alt + letter shortcuts and the command rail still work. Pointer gestures: `?` Simplify, line Concepts, two lines Subdivide, loop Do/run, zigzag Refactor, check Pretty. **Pretty** tidies what is selected into a neat copy to its right: shapes, their text and arrows are kept (text stays inside its shape, arrows keep their source and target) and only the layout gets neater; the model, when there is text, may only fix typos and write math as LaTeX, and nothing is ever added. **Connect:** drag one text or reply piece onto another and hover a moment (hold Shift to skip the wait); a short relation is placed between them with arrows from both. Ordinary drags stay moves.
 

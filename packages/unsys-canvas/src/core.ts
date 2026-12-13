@@ -103,6 +103,55 @@ export * from "@/lib/capture";
 export type { UnsysCanvasCaptureProps } from "@/lib/capture/capture-config";
 
 export {
+  UnsysCanvasPresenceStore,
+  mergeUnsysCanvasCollaborators,
+  travelUnsysCanvasPresence,
+  unsysCanvasPresenceCollaborators,
+  type UnsysCanvasHandle,
+  type UnsysCanvasPresenceApi,
+  type UnsysCanvasPresenceCursor,
+  type UnsysCanvasPresenceUpsert,
+} from "@/lib/presence";
+
+export {
+  UNSYS_CANVAS_COMMANDS_TAB_ID,
+  clientLimitReached,
+  coerceUnsysCanvasCommandInputs,
+  commandsForTab,
+  defaultUnsysCanvasCommandInputs,
+  emptyUnsysCanvasExtendedPanelState,
+  invokeUnsysCanvasExtendedCommand,
+  setUnsysCanvasExtendedField,
+  validateUnsysCanvasCommandInputs,
+  validateUnsysCanvasField,
+  type CommandDef,
+  type FieldSpec,
+  type FieldType,
+  type ProblemCommandsConfig,
+  type UnsysCanvasCommandBridge,
+  type UnsysCanvasCommandBridgeActor,
+  type UnsysCanvasCommandBridgeRequest,
+  type UnsysCanvasCommandBridgeResult,
+  type UnsysCanvasCommandBridgeStatus,
+  type UnsysCanvasCommandsConfig,
+  type UnsysCanvasExtendedCommandDef,
+  type UnsysCanvasExtendedPanelState,
+  type UnsysCanvasFieldSpec,
+} from "@/lib/extended-commands";
+
+export {
+  applyUnsysCanvasBoardWrites,
+  unsysCanvasSpawnRegionBounds,
+  unsysCanvasSpawnRegionCamera,
+  UNSYS_CANVAS_LAST_EDITED_BY_KEY,
+  UNSYS_CANVAS_NOT_OWNER,
+  UNSYS_CANVAS_OWNER_TEAM_KEY,
+  type UnsysCanvasBoardEditPolicy,
+  type UnsysCanvasBoardWriteRejection,
+  type UnsysCanvasSpawnRegion,
+} from "@/lib/board-policy";
+
+export {
   UNSYS_CANVAS_COLLAB_HASH_PREFIX,
   buildUnsysCanvasCollabHash,
   buildUnsysCanvasCollabShareUrl,

@@ -14,6 +14,7 @@ import {
   isUnsysCanvasRelayUrl,
   readUnsysCanvasHashFromLocation,
   replaceUnsysCanvasLocationHash,
+  type UnsysCanvasHandle,
   type UnsysCanvasModelRequest,
   type UnsysCanvasScene,
 } from "unsys-canvas";
@@ -57,6 +58,7 @@ export function UnsysCanvasApp() {
   const speech = useUnsysCanvasSpeech();
   const sceneRef = useRef(scene);
   sceneRef.current = scene;
+  const canvasRef = useRef<UnsysCanvasHandle | null>(null);
   const lastWrittenHashRef = useRef<string | null>(null);
   const hashTimerRef = useRef<number | null>(null);
 
@@ -87,6 +89,36 @@ export function UnsysCanvasApp() {
       setBusy(false);
     }
   }, []);
+
+  useEffect(() => {
+    let tries = 0;
+    const timer = window.setInterval(() => {
+      tries += 1;
+      const presence = canvasRef.current?.presence;
+      if (!presence) {
+        if (tries > 40) window.clearInterval(timer);
+        return;
+      }
+      window.clearInterval(timer);
+      presence.upsert({
+        actorId: "demo-ada",
+        label: "Ada",
+        kind: "human",
+        color: "#70b1ec",
+        x: 160,
+        y: 120,
+      });
+      presence.upsert({
+        actorId: "demo-ben",
+        label: "Ben",
+        kind: "human",
+        color: "#e8a838",
+        x: 420,
+        y: 240,
+      });
+    }, 200);
+    return () => window.clearInterval(timer);
+  }, [boardReady, boardEpoch]);
 
   useEffect(() => {
     setRailCollapsed(readUnsysCanvasRailCollapsed());
@@ -212,6 +244,7 @@ export function UnsysCanvasApp() {
   return (
     <div data-unsys-canvas-host className="h-screen min-h-0 w-full">
       <UnsysCanvas
+        canvasRef={canvasRef}
         boardId={`unsys-canvas-${boardEpoch}`}
         bookmarkBoardId={unsysCanvasBookmarkBoardIdentity({
           id: autosave.currentId,
