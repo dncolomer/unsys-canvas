@@ -5,7 +5,9 @@ import {
   useCallback,
   useState,
   useEffect,
+  useImperativeHandle,
   type ReactNode,
+  type Ref,
 } from "react";
 import { useI18n } from "@/lib/i18n";
 import type { MarkMode } from "@/lib/session-marks";
@@ -116,6 +118,20 @@ import {
 import { unsysCanvasEditingElementIds } from "@/lib/collaboration/collab-reconcile";
 import type { UnsysCanvasCollaborationAdapter } from "@/lib/collaboration/collab-types";
 import {
+  UnsysCanvasPresenceStore,
+  focusUnsysCanvasControl,
+  mergeUnsysCanvasCollaborators,
+  type UnsysCanvasHandle,
+} from "@/lib/presence";
+import {
+  applyUnsysCanvasBoardWrites,
+  unsysCanvasSpawnRegionCamera,
+  UNSYS_CANVAS_NOT_OWNER,
+  type UnsysCanvasBoardEditPolicy,
+  type UnsysCanvasBoardWriteRejection,
+  type UnsysCanvasSpawnRegion,
+} from "@/lib/board-policy";
+import {
   parseUnsysCanvasStyle,
   unsysCanvasBoardExcalidrawChrome,
   type UnsysCanvasStyle,
@@ -222,6 +238,14 @@ export interface ExcalidrawCanvasProps {
   topRight?: (context: UnsysCanvasTopRightContext) => ReactNode;
   /** Offline session log in this browser. Off unless the host turns it on. */
   capture?: UnsysCanvasCaptureProps | null;
+  /** Host team stamp written into `customData.owner_team` / `last_edited_by`. */
+  teamId?: string | null;
+  /** Local write gate. Server policy stays with the host. */
+  boardEditPolicy?: UnsysCanvasBoardEditPolicy | null;
+  /** Camera origin on first mount. Host supplies coordinates. */
+  spawnRegion?: UnsysCanvasSpawnRegion | null;
+  onBoardWriteRejected?: (rejection: UnsysCanvasBoardWriteRejection) => void;
+  canvasRef?: Ref<UnsysCanvasHandle | null>;
 }
 
 /**
@@ -268,6 +292,11 @@ export function ExcalidrawCanvas({
   inviteHint = null,
   topRight,
   capture = null,
+  teamId = null,
+  boardEditPolicy = null,
+  spawnRegion = null,
+  onBoardWriteRejected,
+  canvasRef = null,
 }: ExcalidrawCanvasProps) {
   assertCanvasModel({ onAsk, runModel });
   const { t } = useI18n();
@@ -356,12 +385,12 @@ export function ExcalidrawCanvas({
   const askInFlightRef = useRef(0);
   const applyingRemoteRef = useRef(false);
 
-  const sceneDataRef = useRef<UnsysCanvasScene | null>(null);
   const initialSceneDataRef = useRef(
     unsysCanvasWithLiveTransparentFill(
       openCanvasScene(initialSceneData, !openFocusRole, canvasChrome),
     ),
   );
+  const sceneDataRef = useRef<UnsysCanvasScene | null>(initialSceneDataRef.current);
   const onSceneChangeRef = useRef(onSceneChange);
   const onCanvasChangeRef = useRef(onCanvasChange);
   onCanvasChangeRef.current = onCanvasChange;
@@ -409,6 +438,35 @@ export function ExcalidrawCanvas({
   const centeredOnOpenRef = useRef(false);
   const openFocusRoleRef = useRef(openFocusRole);
   openFocusRoleRef.current = openFocusRole;
+  const spawnRegionRef = useRef(spawnRegion);
+  spawnRegionRef.current = spawnRegion;
+  const teamIdRef = useRef(teamId);
+  teamIdRef.current = teamId;
+  const boardEditPolicyRef = useRef(boardEditPolicy);
+  boardEditPolicyRef.current = boardEditPolicy;
+  const onBoardWriteRejectedRef = useRef(onBoardWriteRejected);
+  onBoardWriteRejectedRef.current = onBoardWriteRejected;
+  const presenceStoreRef = useRef(new UnsysCanvasPresenceStore());
+  const [presenceTick, setPresenceTick] = useState(0);
+  const [writeNotice, setWriteNotice] = useState<string | null>(null);
+  useEffect(() => presenceStoreRef.current.subscribe(() => setPresenceTick((n) => n + 1)), []);
+  useImperativeHandle(
+    canvasRef,
+    () => ({
+      presence: {
+        upsert: (cursor) => {
+          presenceStoreRef.current.upsert(cursor);
+        },
+        travelTo: (actorId, target) => {
+          presenceStoreRef.current.travelTo(actorId, target, {
+            elements: excalidrawAPIRef.current?.getSceneElements() ?? [],
+            focusControl: (id) => focusUnsysCanvasControl(id),
+          });
+        },
+      },
+    }),
+    [canvasRef],
+  );
   const scrollAppliedElementsRef = useRef(scrollAppliedElements);
   scrollAppliedElementsRef.current = scrollAppliedElements;
   const centerRafRef = useRef(0);
@@ -427,12 +485,13 @@ export function ExcalidrawCanvas({
       const appState = api.getAppState() ?? {};
       const width = Number(appState.width);
       const height = Number(appState.height);
+      const spawn = spawnRegionRef.current;
       const viewportReady =
-        elements.length > 0 &&
         Number.isFinite(width) &&
         width > 0 &&
         Number.isFinite(height) &&
-        height > 0;
+        height > 0 &&
+        (Boolean(spawn) || elements.length > 0);
       if (!viewportReady) {
         if (centerTriesRef.current < 24) {
           centerTriesRef.current += 1;
@@ -446,6 +505,39 @@ export function ExcalidrawCanvas({
         } catch {
           /* layout may not be ready */
         }
+      }
+      if (spawn) {
+        const camera = unsysCanvasSpawnRegionCamera(spawn, {
+          width,
+          height,
+          zoom: { value: 1 },
+        });
+        if (camera) {
+          const offsetLeft = Number(appState.offsetLeft) || 0;
+          const offsetTop = Number(appState.offsetTop) || 0;
+          try {
+            commitScene(
+              api,
+              {
+                appState: {
+                  zoom: { value: 1 },
+                  scrollX: camera.scrollX - offsetLeft,
+                  scrollY: camera.scrollY - offsetTop,
+                },
+              },
+              { remote: false },
+            );
+          } catch {
+            followViewport(api, {
+              x: spawn.x,
+              y: spawn.y,
+              width: spawn.width,
+              height: spawn.height,
+            });
+          }
+        }
+        centeredOnOpenRef.current = true;
+        return;
       }
       const role = openFocusRoleRef.current;
       const focused = role
@@ -862,15 +954,22 @@ export function ExcalidrawCanvas({
       ),
     applyRemoteScene: applyRemoteCollabScene,
   });
+  const showCollaborators =
+    isCollaborating || presenceStoreRef.current.collaborators().size > 0;
   useEffect(() => {
     const api = excalidrawAPIRef.current;
     if (!api) return;
     commitScene(
       api,
-      { collaborators: isCollaborating ? collaborators : new Map() },
+      {
+        collaborators: mergeUnsysCanvasCollaborators(
+          isCollaborating ? collaborators : null,
+          presenceStoreRef.current.collaborators(),
+        ),
+      },
       { applyingRemote: applyingRemoteRef },
     );
-  }, [canvasApiReady, collaborators, isCollaborating]);
+  }, [canvasApiReady, collaborators, isCollaborating, presenceTick]);
   const { getTermEntries, pullOutTerm, detachCopiedPieces } = useWorkCanvasFragments({
     hostRef: canvasHostRef,
     apiRef: excalidrawAPIRef,
@@ -1162,6 +1261,31 @@ export function ExcalidrawCanvas({
           sceneDataRef.current = sceneData;
         });
       }
+      if (!remoteWrite) {
+        const applied = applyUnsysCanvasBoardWrites({
+          previous: previous?.elements ?? [],
+          next: sceneData.elements,
+          teamId: teamIdRef.current,
+          policy: boardEditPolicyRef.current,
+        });
+        if (applied.stamped || applied.rejection) {
+          sceneData.elements = applied.elements;
+          sceneDataRef.current = sceneData;
+          commitScene(
+            excalidrawAPIRef.current,
+            { elements: applied.elements },
+            { applyingRemote: applyingRemoteRef },
+          );
+        }
+        if (applied.rejection) {
+          remoteWrite = true;
+          onBoardWriteRejectedRef.current?.(applied.rejection);
+          setWriteNotice(UNSYS_CANVAS_NOT_OWNER);
+          window.setTimeout(() => {
+            setWriteNotice((current) => (current === UNSYS_CANVAS_NOT_OWNER ? null : current));
+          }, 2200);
+        }
+      }
       if (remoteWrite) {
         canvasEventCollectorRef.current.syncWithoutEmit(sceneData);
       } else {
@@ -1376,7 +1500,7 @@ export function ExcalidrawCanvas({
               onPointerUpdate={handlePointerUpdate}
               initialData={initialSceneDataRef.current}
               viewModeEnabled={viewModeEnabled}
-              isCollaborating={isCollaborating}
+              isCollaborating={showCollaborators}
               extrasRef={extraCommandsRef}
               bookmarksRef={bookmarksListRef}
               paletteActionsRef={paletteActionsRef}
@@ -1395,6 +1519,7 @@ export function ExcalidrawCanvas({
           />
         ) : null}
         <CanvasCollabToast message={toast} />
+        <CanvasCollabToast message={writeNotice} />
         {namePromptOpen ? (
           <CanvasCollabNamePrompt
             value={nameDraft}

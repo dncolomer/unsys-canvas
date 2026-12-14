@@ -18,12 +18,15 @@ import {
   unsysCanvasCommandsFor,
 } from "@/lib/work-canvas/work-canvas-commands";
 import { useExtraCommands } from "@/components/extra-commands-context";
+import { useExtendedCommands } from "@/components/session-view/extended-commands-context";
+import { ExtendedCommandsPanel } from "@/components/session-view/extended-commands-panel";
+import { UNSYS_CANVAS_COMMANDS_TAB_ID } from "@/lib/extended-commands";
 import { CANVAS_HELP, SESSION_INSTRUCTIONS, type SessionGuideId } from "@/lib/session-instructions";
 
 const TAB_CLASS =
   "flex min-w-0 items-center justify-center rounded-none px-1 py-1 text-center font-mono text-[10px] font-semibold uppercase tracking-[0.08em]";
 
-type GuideTab = "commands" | "help";
+type GuideTab = string;
 
 /**
  * Sidebar focus for Learn, Calibrate, and Verification.
@@ -56,6 +59,15 @@ export function CanvasCommandRail({
   const text = SESSION_INSTRUCTIONS[guide] ?? CANVAS_HELP;
   const extras = useExtraCommands();
   const catalog = unsysCanvasCommandsFor(guide, extras);
+  const extended = useExtendedCommands();
+  const extraTabs = (extended.config?.sidePanel?.tabs ?? []).filter(
+    (item) => item.id && item.id !== "help",
+  );
+  const tabs = [
+    { id: UNSYS_CANVAS_COMMANDS_TAB_ID, label: "commands" },
+    ...extraTabs.filter((item) => item.id !== UNSYS_CANVAS_COMMANDS_TAB_ID),
+    { id: "help", label: "help" },
+  ];
   const commandTiles = (
     <div
       className={
@@ -118,32 +130,30 @@ export function CanvasCommandRail({
       <div data-unsys-canvas-guide-tabs className="flex shrink-0 border-b border-white/30 bg-black">
         <div
           role="tablist"
-          className="grid min-w-0 flex-1 grid-cols-2"
+          className={
+            tabs.length === 2
+              ? "grid min-w-0 flex-1 grid-cols-2"
+              : "flex min-w-0 flex-1 flex-wrap"
+          }
         >
-          <button
-            type="button"
-            role="tab"
-            data-unsys-canvas-guide-tab="commands"
-            aria-selected={commandsOpen}
-            onClick={() => {
-              setTab("commands");
-            }}
-            className={`${TAB_CLASS} ${commandsOpen ? "bg-white text-black" : "text-white/40 hover:text-white"}`}
-          >
-            commands
-          </button>
-          <button
-            type="button"
-            role="tab"
-            data-unsys-canvas-guide-tab="help"
-            aria-selected={tab === "help"}
-            onClick={() => {
-              setTab("help");
-            }}
-            className={`${TAB_CLASS} ${tab === "help" ? "bg-white text-black" : "text-white/40 hover:text-white"}`}
-          >
-            help
-          </button>
+          {tabs.map((item) => {
+            const selected = tab === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                role="tab"
+                data-unsys-canvas-guide-tab={item.id}
+                aria-selected={selected}
+                onClick={() => {
+                  setTab(item.id);
+                }}
+                className={`${TAB_CLASS} min-w-[50%] flex-1 ${selected ? "bg-white text-black" : "text-white/40 hover:text-white"}`}
+              >
+                {item.label}
+              </button>
+            );
+          })}
         </div>
       </div>
       {commandsOpen ? (
@@ -152,8 +162,9 @@ export function CanvasCommandRail({
             <div data-unsys-canvas-commands-inert="" className="absolute inset-0 z-10" aria-hidden />
           ) : null}
           {commandTiles}
+          <ExtendedCommandsPanel tabId={UNSYS_CANVAS_COMMANDS_TAB_ID} />
         </div>
-      ) : (
+      ) : tab === "help" ? (
         <div data-unsys-canvas-instructions className="flex max-h-56 flex-col overflow-hidden">
           <div className="overflow-y-auto px-3 py-3">
             {text.split("\n\n").map((paragraph) => (
@@ -174,6 +185,13 @@ export function CanvasCommandRail({
               </button>
             </div>
           ) : null}
+        </div>
+      ) : (
+        <div data-unsys-canvas-extended-tab={tab} className="relative flex flex-col overflow-hidden">
+          {inertCommands ? (
+            <div data-unsys-canvas-commands-inert="" className="absolute inset-0 z-10" aria-hidden />
+          ) : null}
+          <ExtendedCommandsPanel tabId={tab} />
         </div>
       )}
       <CanvasCommandCheatsheet

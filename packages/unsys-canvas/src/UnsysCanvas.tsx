@@ -7,6 +7,12 @@ import {
 } from "@/components/ExcalidrawCanvas";
 import { ExtraCommandsProvider } from "@/components/extra-commands-context";
 import { CanvasCommandBridgeProvider } from "@/components/session-view/session-command-bridge";
+import { ExtendedCommandsProvider } from "@/components/session-view/extended-commands-context";
+import type {
+  ProblemCommandsConfig,
+  UnsysCanvasCommandBridge,
+  UnsysCanvasCommandBridgeActor,
+} from "@/lib/extended-commands";
 import { CanvasCommandRail } from "@/components/session-view/session-guide-panel";
 import { CanvasRailToggle } from "@/components/session-view/rail-toggle";
 import {
@@ -73,6 +79,13 @@ export type UnsysCanvasProps = {
   onDictateActive?: (active: boolean) => void;
   className?: string;
   capture?: UnsysCanvasCaptureProps | null;
+  /**
+   * Optional host-owned structured commands. Separate from the LLM `commands`
+   * catalog. Omitted: the Commands rail is unchanged.
+   */
+  commandsConfig?: ProblemCommandsConfig | null;
+  commandBridge?: UnsysCanvasCommandBridge | null;
+  actor?: UnsysCanvasCommandBridgeActor;
 } & Omit<
   ExcalidrawCanvasProps,
   | "initialSceneData"
@@ -102,6 +115,9 @@ export function UnsysCanvas({
   boardId = "unsys-canvas",
   className,
   capture = null,
+  commandsConfig = null,
+  commandBridge = null,
+  actor,
   ...boardProps
 }: UnsysCanvasProps) {
   // Requires runModel or onAsk; the package does not call any LLM.
@@ -159,6 +175,12 @@ export function UnsysCanvas({
 
   return (
     <CanvasCommandBridgeProvider>
+      <ExtendedCommandsProvider
+        config={commandsConfig}
+        bridge={commandBridge}
+        boardId={boardId}
+        actor={actor}
+      >
       <ExtraCommandsProvider commands={commands}>
         <div
           data-unsys-canvas
@@ -183,6 +205,7 @@ export function UnsysCanvas({
           </main>
         </div>
       </ExtraCommandsProvider>
+      </ExtendedCommandsProvider>
     </CanvasCommandBridgeProvider>
   );
 }
