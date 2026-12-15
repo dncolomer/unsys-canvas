@@ -119,6 +119,9 @@ describe("command chrome", () => {
     expect(readRepo("components/session-view/session-guide-panel.tsx")).toContain(
       "data-unsys-canvas-command=",
     );
+    const sidebar = readRepo("styles/sidebar-theme.css");
+    expect(sidebar).toContain("[data-unsys-canvas-command]:disabled");
+    expect(sidebar).toContain("--unsys-canvas-sidebar-muted");
   });
 });
 

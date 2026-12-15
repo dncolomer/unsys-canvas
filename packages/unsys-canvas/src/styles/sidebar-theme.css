@@ -62,6 +62,16 @@
   color: var(--unsys-canvas-sidebar-text);
 }
 
+/* Selection-gated commands stay disabled, but labels must stay readable in dark. */
+[data-unsys-canvas-sidebar] [data-unsys-canvas-command]:disabled,
+[data-unsys-canvas-sidebar] [data-unsys-canvas-canvas-pointer]:disabled {
+  background-color: var(--unsys-canvas-sidebar-panel) !important;
+  border-color: var(--unsys-canvas-sidebar-border) !important;
+  color: var(--unsys-canvas-sidebar-muted) !important;
+  opacity: 1 !important;
+  box-shadow: none !important;
+}
+
 [data-unsys-canvas-sidebar] [data-unsys-canvas-command]:not(:disabled):hover,
 [data-unsys-canvas-sidebar] [data-unsys-canvas-canvas-pointer]:not(:disabled):hover,
 [data-unsys-canvas-sidebar] [data-unsys-canvas-canvas-dictate] button:not(:disabled):hover {
