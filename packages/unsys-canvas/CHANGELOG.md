@@ -17,6 +17,7 @@ Clean styling baseline is now the package default. Hosts no longer need to overr
 - `unsysCanvasStyleForTheme("light" | "dark")` returns the matching `style` object.
 - Pass `style.theme` (`"light"` or `"dark"`) so Excalidraw chrome matches the board. Light boards keep light controls. Dark boards keep dark controls.
 - The package does not read `localStorage` or `matchMedia` during render. Hosts that persist a preference should pass `theme` on `style` after they know it, including on the server.
+- Light theme restyles the prompt bar, Invite, and command tiles so they stay readable on the paper board.
 
 ### Session chrome
 

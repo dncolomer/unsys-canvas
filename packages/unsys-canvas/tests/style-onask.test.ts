@@ -102,6 +102,10 @@ describe("clean board defaults", () => {
     expect(mount).toContain("theme={props.theme}");
     expect(mount).not.toContain('theme="dark"');
     expect(readRepo("UnsysCanvas.tsx")).toContain("unsysCanvasResolvedTheme");
+    const chrome = readRepo("styles/chrome-theme.css");
+    expect(chrome).toContain('[data-unsys-canvas-theme="light"]');
+    expect(chrome).toContain("[data-unsys-canvas-prompt-frame]");
+    expect(readRepo("styles.css")).toContain("chrome-theme.css");
   });
 });
 
