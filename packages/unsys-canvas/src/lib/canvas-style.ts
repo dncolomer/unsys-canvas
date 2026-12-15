@@ -16,12 +16,14 @@ export type UnsysCanvasSidebarTokens = {
   overlay: string;
 };
 
-/** Visual colors the learner sees on the dark Excalidraw board. */
+export type UnsysCanvasTheme = "light" | "dark";
+
+/** Visual colors the learner sees on the Excalidraw board. */
 export type UnsysCanvasBoardStyle = {
   background: string;
   stroke: string;
   zenMode: boolean;
-  /** Excalidraw grid when a board opens. Default is on. */
+  /** Excalidraw grid when a board opens. Default is off. */
   gridMode: boolean;
 };
 
@@ -31,35 +33,88 @@ export type UnsysCanvasStyle = {
   backgroundImage: string | null;
   tokens: UnsysCanvasSidebarTokens;
   canvas: UnsysCanvasBoardStyle;
+  /**
+   * Excalidraw UI theme. Hosts pass this on `style` so SSR and the client
+   * agree. Omitted: inferred from `canvas.background` luma, else dark.
+   * The package does not read localStorage or matchMedia while rendering.
+   */
+  theme?: UnsysCanvasTheme;
 };
 
+export const UNSYS_CANVAS_DARK_STYLE_TOKENS: UnsysCanvasSidebarTokens = {
+  background: "#111113",
+  border: "rgba(255,255,255,0.10)",
+  text: "#e4e4e7",
+  muted: "#a1a1aa",
+  panel: "#18181b",
+  accent: "#d4d4d8",
+  overlay: "rgba(17,17,19,0)",
+};
+
+export const UNSYS_CANVAS_LIGHT_STYLE_TOKENS: UnsysCanvasSidebarTokens = {
+  background: "#f7f7f8",
+  border: "rgba(24,24,27,0.12)",
+  text: "#18181b",
+  muted: "#52525b",
+  panel: "#ffffff",
+  accent: "#3f3f46",
+  overlay: "rgba(247,247,248,0)",
+};
+
+/** Alias of the dark token set. Missing host tokens fall back here. */
 export const DEFAULT_UNSYS_CANVAS_STYLE_TOKENS: UnsysCanvasSidebarTokens = {
-  background: "#000000",
-  border: "rgba(255,255,255,0.3)",
-  text: "#ffffff",
-  muted: "rgba(255,255,255,0.4)",
-  panel: "#000000",
-  accent: "#ffffff",
-  overlay: "rgba(0,0,0,0.55)",
+  ...UNSYS_CANVAS_DARK_STYLE_TOKENS,
 };
 
 /**
- * Visual board: near-black fill, near-white ink (stored Excalidraw stroke
- * `#1e1e1e` inverts to `#e1e1e1`), zen on, grid on.
+ * Visual dark board: zinc ground, light ink, zen on, grid off.
+ * Under Excalidraw's dark theme the stored stroke is inverted.
  */
-export const DEFAULT_UNSYS_CANVAS_BOARD_STYLE: UnsysCanvasBoardStyle = {
-  background: "#0a0a0a",
-  stroke: "#e1e1e1",
+export const UNSYS_CANVAS_DARK_BOARD_STYLE: UnsysCanvasBoardStyle = {
+  background: "#18181b",
+  stroke: "#e4e4e7",
   zenMode: true,
-  gridMode: true,
+  gridMode: false,
+};
+
+/** Visual light board: paper ground, dark ink, zen on, grid off. */
+export const UNSYS_CANVAS_LIGHT_BOARD_STYLE: UnsysCanvasBoardStyle = {
+  background: "#f4f4f5",
+  stroke: "#27272a",
+  zenMode: true,
+  gridMode: false,
+};
+
+/** Alias of the dark board. Missing host canvas fields fall back here. */
+export const DEFAULT_UNSYS_CANVAS_BOARD_STYLE: UnsysCanvasBoardStyle = {
+  ...UNSYS_CANVAS_DARK_BOARD_STYLE,
+};
+
+export const UNSYS_CANVAS_DARK_STYLE: UnsysCanvasStyle = {
+  prompt: "",
+  generatedAt: null,
+  backgroundImage: null,
+  tokens: { ...UNSYS_CANVAS_DARK_STYLE_TOKENS },
+  canvas: { ...UNSYS_CANVAS_DARK_BOARD_STYLE },
+  theme: "dark",
+};
+
+export const UNSYS_CANVAS_LIGHT_STYLE: UnsysCanvasStyle = {
+  prompt: "",
+  generatedAt: null,
+  backgroundImage: null,
+  tokens: { ...UNSYS_CANVAS_LIGHT_STYLE_TOKENS },
+  canvas: { ...UNSYS_CANVAS_LIGHT_BOARD_STYLE },
+  theme: "light",
 };
 
 export const EMPTY_UNSYS_CANVAS_STYLE: UnsysCanvasStyle = {
   prompt: "",
   generatedAt: null,
   backgroundImage: null,
-  tokens: { ...DEFAULT_UNSYS_CANVAS_STYLE_TOKENS },
-  canvas: { ...DEFAULT_UNSYS_CANVAS_BOARD_STYLE },
+  tokens: { ...UNSYS_CANVAS_DARK_STYLE_TOKENS },
+  canvas: { ...UNSYS_CANVAS_DARK_BOARD_STYLE },
+  theme: "dark",
 };
 
 const COLOR_RE =
@@ -114,6 +169,61 @@ export function invertSessionCanvasColor(value: unknown): string {
   return `#${[r, g, b].map((c) => c.toString(16).padStart(2, "0")).join("")}`;
 }
 
+export function parseUnsysCanvasTheme(value: unknown): UnsysCanvasTheme | null {
+  const raw = String(value ?? "")
+    .trim()
+    .toLowerCase()
+    .replace(/_/g, "-");
+  if (raw === "light" || raw === "white" || raw === "day") return "light";
+  if (raw === "dark" || raw === "black" || raw === "night") return "dark";
+  return null;
+}
+
+/** Relative luminance of a hex color, 0..1, or null when the value is not a color. */
+export function unsysCanvasRelativeLuma(value: unknown): number | null {
+  const hex = unsysCanvasBoardHex6(value, "");
+  if (!hex || hex.length !== 7) return null;
+  const n = Number.parseInt(hex.slice(1), 16);
+  if (!Number.isFinite(n)) return null;
+  const r = (n >> 16) & 255;
+  const g = (n >> 8) & 255;
+  const b = n & 255;
+  return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
+}
+
+/**
+ * Theme the Excalidraw UI should use. Prefer an explicit `style.theme`.
+ * Otherwise infer from board fill (paper vs ink). Never reads the browser.
+ */
+export function unsysCanvasResolvedTheme(
+  style:
+    | UnsysCanvasStyle
+    | UnsysCanvasBoardStyle
+    | { canvas?: UnsysCanvasBoardStyle | null; theme?: unknown }
+    | null
+    | undefined,
+): UnsysCanvasTheme {
+  const row = style && typeof style === "object" ? (style as Record<string, unknown>) : {};
+  const explicit = parseUnsysCanvasTheme(row.theme);
+  if (explicit) return explicit;
+  const canvas =
+    row.canvas && typeof row.canvas === "object" && !Array.isArray(row.canvas)
+      ? (row.canvas as Record<string, unknown>)
+      : row;
+  const luma = unsysCanvasRelativeLuma(canvas.background ?? canvas.canvasBackground);
+  if (luma != null && luma >= 0.5) return "light";
+  return "dark";
+}
+
+export function unsysCanvasStyleForTheme(theme: UnsysCanvasTheme): UnsysCanvasStyle {
+  const source = theme === "light" ? UNSYS_CANVAS_LIGHT_STYLE : UNSYS_CANVAS_DARK_STYLE;
+  return {
+    ...source,
+    tokens: { ...source.tokens },
+    canvas: { ...source.canvas },
+  };
+}
+
 export function parseUnsysCanvasBoardStyle(value: unknown): UnsysCanvasBoardStyle {
   const row = value && typeof value === "object" ? (value as Record<string, unknown>) : {};
   const backgroundSrc = row.canvasBackground ?? row.background;
@@ -131,17 +241,27 @@ export function parseUnsysCanvasBoardStyle(value: unknown): UnsysCanvasBoardStyl
   return { background, stroke, zenMode, gridMode };
 }
 
-/** Stored Excalidraw appState for the org board look (pre-invert). */
-export function unsysCanvasBoardExcalidrawChrome(canvas: unknown): {
+/**
+ * Stored Excalidraw appState for the board look.
+ * Dark Excalidraw inverts paints, so visual colors are stored inverted.
+ * Light Excalidraw uses visual colors as stored, so toolbar chrome stays light.
+ */
+export function unsysCanvasBoardExcalidrawChrome(
+  canvas: unknown,
+  theme?: UnsysCanvasTheme | null,
+): {
   viewBackgroundColor: string;
   currentItemStrokeColor: string;
   zenModeEnabled: boolean;
   gridModeEnabled: boolean;
 } {
   const resolved = parseUnsysCanvasBoardStyle(canvas);
+  const resolvedTheme = parseUnsysCanvasTheme(theme) ?? unsysCanvasResolvedTheme(resolved);
+  const store = (visual: string) =>
+    resolvedTheme === "light" ? unsysCanvasBoardHex6(visual) : invertSessionCanvasColor(visual);
   return {
-    viewBackgroundColor: invertSessionCanvasColor(resolved.background),
-    currentItemStrokeColor: invertSessionCanvasColor(resolved.stroke),
+    viewBackgroundColor: store(resolved.background),
+    currentItemStrokeColor: store(resolved.stroke),
     zenModeEnabled: resolved.zenMode,
     gridModeEnabled: resolved.gridMode,
   };
@@ -171,7 +291,11 @@ export function parseUnsysCanvasStyle(value: unknown): UnsysCanvasStyle {
     zenMode: nested.zenMode ?? nested.zenModeEnabled ?? row.zenMode ?? row.zenModeEnabled,
     gridMode: nested.gridMode ?? nested.gridModeEnabled ?? row.gridMode ?? row.gridModeEnabled,
   });
-  return { prompt, generatedAt, backgroundImage, tokens, canvas };
+  const theme =
+    parseUnsysCanvasTheme(row.theme) ??
+    parseUnsysCanvasTheme(nested.theme) ??
+    unsysCanvasResolvedTheme({ canvas });
+  return { prompt, generatedAt, backgroundImage, tokens, canvas, theme };
 }
 
 export function unsysCanvasSidebarStyleCssVars(

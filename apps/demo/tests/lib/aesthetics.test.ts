@@ -71,5 +71,8 @@ describe("ported aesthetic stills", () => {
     expect(plates).toContain("flex-row");
     expect(plates).not.toContain("AutoLayoutToggle");
     expect(app).not.toMatch(/command-dock/);
+    expect(app).toContain("unsysCanvasStyleForTheme");
+    expect(app).toContain("style={boardStyle}");
+    expect(app).not.toMatch(/matchMedia/);
   });
 });

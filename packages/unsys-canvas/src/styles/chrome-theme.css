@@ -1,0 +1,115 @@
+/**
+ * Light board chrome. Tailwind classes on the prompt bar, Invite, and command
+ * tiles are dark by default. When the host passes style.theme = "light",
+ * these tokens restyle that chrome so controls stay readable on paper.
+ */
+
+[data-unsys-canvas-theme="light"] [data-unsys-canvas-sidebar] [data-unsys-canvas-guide],
+[data-unsys-canvas-theme="light"] [data-unsys-canvas-sidebar] [data-unsys-canvas-guide-tabs] {
+  background-color: var(--unsys-canvas-sidebar-bg) !important;
+  color: var(--unsys-canvas-sidebar-text) !important;
+  border-color: var(--unsys-canvas-sidebar-border) !important;
+}
+
+[data-unsys-canvas-theme="light"] [data-unsys-canvas-sidebar] [data-unsys-canvas-command],
+[data-unsys-canvas-theme="light"] [data-unsys-canvas-sidebar] [data-unsys-canvas-canvas-pointer],
+[data-unsys-canvas-theme="light"] [data-unsys-canvas-sidebar] [data-unsys-canvas-canvas-dictate] button {
+  background-color: var(--unsys-canvas-sidebar-panel) !important;
+  border-color: var(--unsys-canvas-sidebar-border) !important;
+  color: var(--unsys-canvas-sidebar-text) !important;
+  box-shadow: inset 0 1px 0 rgba(24, 24, 27, 0.08) !important;
+}
+
+[data-unsys-canvas-theme="light"] [data-unsys-canvas-sidebar] [data-unsys-canvas-command]:disabled,
+[data-unsys-canvas-theme="light"] [data-unsys-canvas-sidebar] [data-unsys-canvas-canvas-pointer]:disabled {
+  background-color: var(--unsys-canvas-sidebar-panel) !important;
+  border-color: var(--unsys-canvas-sidebar-border) !important;
+  color: var(--unsys-canvas-sidebar-muted) !important;
+  opacity: 1 !important;
+}
+
+[data-unsys-canvas-theme="light"] [data-unsys-canvas-sidebar] [data-unsys-canvas-command][aria-pressed="true"]:not(:disabled),
+[data-unsys-canvas-theme="light"] [data-unsys-canvas-sidebar] [data-unsys-canvas-canvas-pointer][aria-pressed="true"]:not(:disabled) {
+  background-color: var(--unsys-canvas-sidebar-accent) !important;
+  border-color: var(--unsys-canvas-sidebar-accent) !important;
+  color: var(--unsys-canvas-sidebar-bg) !important;
+}
+
+[data-unsys-canvas-theme="light"] [data-unsys-canvas-sidebar] [data-unsys-canvas-guide-tab][aria-selected="true"] {
+  background-color: var(--unsys-canvas-sidebar-accent) !important;
+  color: var(--unsys-canvas-sidebar-bg) !important;
+}
+
+[data-unsys-canvas-theme="light"] [data-unsys-canvas-sidebar] [data-unsys-canvas-guide-tab]:not([aria-selected="true"]) {
+  background-color: transparent !important;
+  color: var(--unsys-canvas-sidebar-muted) !important;
+}
+
+[data-unsys-canvas-theme="light"] [data-unsys-canvas-prompt-frame],
+[data-unsys-canvas-theme="light"] [data-unsys-canvas-prompt-frame] form,
+[data-unsys-canvas-theme="light"] [data-unsys-canvas-prompt-chip] {
+  background-color: var(--unsys-canvas-sidebar-panel) !important;
+  border-color: var(--unsys-canvas-sidebar-border) !important;
+  color: var(--unsys-canvas-sidebar-text) !important;
+}
+
+[data-unsys-canvas-theme="light"] [data-unsys-canvas-prompt-field],
+[data-unsys-canvas-theme="light"] [data-unsys-canvas-prompt-input] {
+  background-color: var(--unsys-canvas-sidebar-bg) !important;
+  border-color: var(--unsys-canvas-sidebar-border) !important;
+  color: var(--unsys-canvas-sidebar-text) !important;
+}
+
+[data-unsys-canvas-theme="light"] [data-unsys-canvas-prompt-input]::placeholder {
+  color: var(--unsys-canvas-sidebar-muted) !important;
+}
+
+[data-unsys-canvas-theme="light"] [data-unsys-canvas-prompt-dock] button,
+[data-unsys-canvas-theme="light"] [data-unsys-canvas-minimap-toggle],
+[data-unsys-canvas-theme="light"] [data-unsys-canvas-bookmark-button],
+[data-unsys-canvas-theme="light"] [data-unsys-canvas-focus-latest-toggle] {
+  background-color: var(--unsys-canvas-sidebar-panel) !important;
+  border-color: var(--unsys-canvas-sidebar-border) !important;
+  color: var(--unsys-canvas-sidebar-text) !important;
+}
+
+[data-unsys-canvas-theme="light"] [data-unsys-canvas-prompt-keep] {
+  color: var(--unsys-canvas-sidebar-text) !important;
+}
+
+[data-unsys-canvas-theme="light"] [data-unsys-canvas-prompt-mic]:not([aria-pressed="true"]):not(:disabled) {
+  background-color: var(--unsys-canvas-sidebar-panel) !important;
+  border-color: var(--unsys-canvas-sidebar-border) !important;
+  color: var(--unsys-canvas-sidebar-text) !important;
+}
+
+[data-unsys-canvas-theme="light"] [data-unsys-canvas-prompt-run]:not(:disabled) {
+  background-color: var(--unsys-canvas-sidebar-accent) !important;
+  border-color: var(--unsys-canvas-sidebar-accent) !important;
+  color: var(--unsys-canvas-sidebar-bg) !important;
+}
+
+[data-unsys-canvas-theme="light"] [data-unsys-canvas-prompt-run]:disabled {
+  background-color: var(--unsys-canvas-sidebar-panel) !important;
+  border-color: var(--unsys-canvas-sidebar-border) !important;
+  color: var(--unsys-canvas-sidebar-muted) !important;
+}
+
+[data-unsys-canvas-theme="light"] [data-unsys-canvas-invite],
+[data-unsys-canvas-theme="light"] [data-unsys-canvas-top-right] button {
+  background-color: var(--unsys-canvas-sidebar-panel) !important;
+  border-color: var(--unsys-canvas-sidebar-border) !important;
+  color: var(--unsys-canvas-sidebar-text) !important;
+  box-shadow: inset 0 1px 0 rgba(24, 24, 27, 0.08) !important;
+}
+
+[data-unsys-canvas-theme="light"] [data-unsys-canvas-invite]:hover,
+[data-unsys-canvas-theme="light"] [data-unsys-canvas-top-right] button:hover {
+  border-color: var(--unsys-canvas-sidebar-accent) !important;
+  color: var(--unsys-canvas-sidebar-text) !important;
+}
+
+[data-unsys-canvas-theme="light"] [data-unsys-canvas-invite]:disabled {
+  color: var(--unsys-canvas-sidebar-muted) !important;
+  border-color: var(--unsys-canvas-sidebar-border) !important;
+}

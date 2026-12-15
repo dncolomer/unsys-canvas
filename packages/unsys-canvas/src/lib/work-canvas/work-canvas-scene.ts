@@ -207,7 +207,7 @@ export const UNSYS_CANVAS_STROKE_WIDTH = 1;
 /** Excalidraw `DEFAULT_ELEMENT_PROPS.strokeWidth` before our Work-canvas default. */
 export const EXCALIDRAW_DEFAULT_STROKE_WIDTH = 2;
 
-/** Grid on and zen mode on, unless this scene already stored a choice. */
+/** Grid off and zen mode on, unless this scene already stored a choice. */
 export const UNSYS_CANVAS_AUTO_LAYOUT_APP_STATE_KEY = "ileAutoLayoutEnabled";
 
 /** Filled triangle is smaller than Excalidraw's default line "arrow" head. */
@@ -239,7 +239,7 @@ export function withUnsysCanvasGridAppState(
   const next = asRecord(appState);
   const chrome = options?.chrome;
   if (typeof next.gridModeEnabled !== "boolean") {
-    next.gridModeEnabled = typeof chrome?.gridModeEnabled === "boolean" ? chrome.gridModeEnabled : true;
+    next.gridModeEnabled = typeof chrome?.gridModeEnabled === "boolean" ? chrome.gridModeEnabled : false;
   }
   if (typeof next.zenModeEnabled !== "boolean") {
     next.zenModeEnabled = typeof chrome?.zenModeEnabled === "boolean" ? chrome.zenModeEnabled : true;

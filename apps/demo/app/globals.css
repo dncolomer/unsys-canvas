@@ -16,3 +16,28 @@ body {
   color: var(--foreground);
   font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
 }
+
+[data-unsys-canvas-theme="light"] [data-unsys-canvas-sidebar] h3,
+[data-unsys-canvas-theme="light"] [data-unsys-canvas-sidebar] h4,
+[data-unsys-canvas-theme="light"] [data-unsys-canvas-sidebar] p,
+[data-unsys-canvas-theme="light"] [data-unsys-canvas-sidebar] label,
+[data-unsys-canvas-theme="light"] [data-unsys-canvas-sidebar] legend,
+[data-unsys-canvas-theme="light"] [data-unsys-canvas-sidebar] dt,
+[data-unsys-canvas-theme="light"] [data-unsys-canvas-sidebar] a {
+  color: var(--unsys-canvas-sidebar-text);
+}
+
+[data-unsys-canvas-theme="light"] [data-unsys-canvas-sidebar] input,
+[data-unsys-canvas-theme="light"] [data-unsys-canvas-sidebar] textarea,
+[data-unsys-canvas-theme="light"] [data-unsys-canvas-sidebar] select {
+  background-color: var(--unsys-canvas-sidebar-panel);
+  border-color: var(--unsys-canvas-sidebar-border);
+  color: var(--unsys-canvas-sidebar-text);
+}
+
+[data-unsys-canvas-theme="light"] [data-unsys-canvas-top-right] [class*="bg-black"],
+[data-unsys-canvas-theme="light"] [data-unsys-canvas-top-right] [class*="bg-neutral-950"] {
+  background-color: var(--unsys-canvas-sidebar-panel) !important;
+  color: var(--unsys-canvas-sidebar-text) !important;
+  border-color: var(--unsys-canvas-sidebar-border) !important;
+}

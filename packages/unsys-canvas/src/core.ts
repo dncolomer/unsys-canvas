@@ -88,13 +88,24 @@ export {
 
 export {
   parseUnsysCanvasStyle,
+  parseUnsysCanvasTheme,
   unsysCanvasSidebarStyleCssVars,
+  unsysCanvasStyleForTheme,
+  unsysCanvasResolvedTheme,
+  unsysCanvasBoardExcalidrawChrome,
   DEFAULT_UNSYS_CANVAS_BOARD_STYLE,
   DEFAULT_UNSYS_CANVAS_STYLE_TOKENS,
   EMPTY_UNSYS_CANVAS_STYLE,
+  UNSYS_CANVAS_DARK_BOARD_STYLE,
+  UNSYS_CANVAS_LIGHT_BOARD_STYLE,
+  UNSYS_CANVAS_DARK_STYLE_TOKENS,
+  UNSYS_CANVAS_LIGHT_STYLE_TOKENS,
+  UNSYS_CANVAS_DARK_STYLE,
+  UNSYS_CANVAS_LIGHT_STYLE,
   type UnsysCanvasStyle,
   type UnsysCanvasSidebarTokens,
   type UnsysCanvasBoardStyle,
+  type UnsysCanvasTheme,
 } from "@/lib/canvas-style";
 
 export { assertOnAsk, assertCanvasModel } from "@/lib/require-onask";

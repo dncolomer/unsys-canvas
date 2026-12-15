@@ -4,13 +4,13 @@
  */
 
 [data-unsys-canvas-sidebar] {
-  --unsys-canvas-sidebar-bg: #000000;
-  --unsys-canvas-sidebar-border: rgba(255, 255, 255, 0.3);
-  --unsys-canvas-sidebar-text: #ffffff;
-  --unsys-canvas-sidebar-muted: rgba(255, 255, 255, 0.4);
-  --unsys-canvas-sidebar-panel: #000000;
-  --unsys-canvas-sidebar-accent: #ffffff;
-  --unsys-canvas-sidebar-overlay: rgba(0, 0, 0, 0.55);
+  --unsys-canvas-sidebar-bg: #111113;
+  --unsys-canvas-sidebar-border: rgba(255, 255, 255, 0.10);
+  --unsys-canvas-sidebar-text: #e4e4e7;
+  --unsys-canvas-sidebar-muted: #a1a1aa;
+  --unsys-canvas-sidebar-panel: #18181b;
+  --unsys-canvas-sidebar-accent: #d4d4d8;
+  --unsys-canvas-sidebar-overlay: rgba(17, 17, 19, 0);
 }
 
 [data-unsys-canvas-sidebar] [data-unsys-canvas-guide],
@@ -60,6 +60,16 @@
   background-color: var(--unsys-canvas-sidebar-panel);
   border-color: var(--unsys-canvas-sidebar-border);
   color: var(--unsys-canvas-sidebar-text);
+}
+
+/* Selection-gated commands stay disabled, but labels must stay readable in dark. */
+[data-unsys-canvas-sidebar] [data-unsys-canvas-command]:disabled,
+[data-unsys-canvas-sidebar] [data-unsys-canvas-canvas-pointer]:disabled {
+  background-color: var(--unsys-canvas-sidebar-panel) !important;
+  border-color: var(--unsys-canvas-sidebar-border) !important;
+  color: var(--unsys-canvas-sidebar-muted) !important;
+  opacity: 1 !important;
+  box-shadow: none !important;
 }
 
 [data-unsys-canvas-sidebar] [data-unsys-canvas-command]:not(:disabled):hover,
@@ -131,13 +141,13 @@
 
 /* Start / save tips plates share org sidebar tokens. Host classes stay in JSX. */
 [data-unsys-canvas-page-loading] {
-  --unsys-canvas-sidebar-bg: #000000;
-  --unsys-canvas-sidebar-border: rgba(255, 255, 255, 0.3);
-  --unsys-canvas-sidebar-text: #ffffff;
-  --unsys-canvas-sidebar-muted: rgba(255, 255, 255, 0.4);
-  --unsys-canvas-sidebar-panel: #000000;
-  --unsys-canvas-sidebar-accent: #ffffff;
-  --unsys-canvas-sidebar-overlay: rgba(0, 0, 0, 0.55);
+  --unsys-canvas-sidebar-bg: #111113;
+  --unsys-canvas-sidebar-border: rgba(255, 255, 255, 0.10);
+  --unsys-canvas-sidebar-text: #e4e4e7;
+  --unsys-canvas-sidebar-muted: #a1a1aa;
+  --unsys-canvas-sidebar-panel: #18181b;
+  --unsys-canvas-sidebar-accent: #d4d4d8;
+  --unsys-canvas-sidebar-overlay: rgba(17, 17, 19, 0);
   background-color: var(--unsys-canvas-sidebar-bg);
   border-color: var(--unsys-canvas-sidebar-border);
   color: var(--unsys-canvas-sidebar-text);

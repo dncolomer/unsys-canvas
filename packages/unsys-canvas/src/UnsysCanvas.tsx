@@ -17,6 +17,7 @@ import { CanvasCommandRail } from "@/components/session-view/session-guide-panel
 import { CanvasRailToggle } from "@/components/session-view/rail-toggle";
 import {
   parseUnsysCanvasStyle,
+  unsysCanvasResolvedTheme,
   unsysCanvasSidebarStyleCssVars,
   type UnsysCanvasStyle,
 } from "@/lib/canvas-style";
@@ -123,6 +124,7 @@ export function UnsysCanvas({
   // Requires runModel or onAsk; the package does not call any LLM.
   assertCanvasModel({ onAsk, runModel });
   const resolvedStyle = parseUnsysCanvasStyle(style);
+  const theme = unsysCanvasResolvedTheme(resolvedStyle);
   const cssVars = unsysCanvasSidebarStyleCssVars(resolvedStyle) as CSSProperties;
   const hideRail = slots && "rail" in slots && slots.rail === null;
   const customRail = slots?.rail;
@@ -135,11 +137,14 @@ export function UnsysCanvas({
             data-unsys-canvas-sidebar
             data-unsys-canvas-rail
             data-unsys-canvas-rail-collapsed={railCollapsed ? "true" : "false"}
-            className={`flex min-h-0 shrink-0 flex-col overflow-y-auto border-r border-white/20 bg-black ${
+            className={`flex min-h-0 shrink-0 flex-col overflow-y-auto border-r ${
               railCollapsed ? "w-12 items-center pb-2 pt-1" : "w-64"
             }`}
             style={{
               ...cssVars,
+              backgroundColor: resolvedStyle.tokens.background,
+              borderColor: resolvedStyle.tokens.border,
+              color: resolvedStyle.tokens.text,
               backgroundImage: resolvedStyle.backgroundImage
                 ? "var(--unsys-canvas-sidebar-wash)"
                 : undefined,
@@ -184,8 +189,13 @@ export function UnsysCanvas({
       <ExtraCommandsProvider commands={commands}>
         <div
           data-unsys-canvas
-          className={`flex h-full min-h-0 w-full overflow-hidden bg-black text-white ${className ?? ""}`}
-          style={cssVars}
+          data-unsys-canvas-theme={theme}
+          className={`flex h-full min-h-0 w-full overflow-hidden ${className ?? ""}`}
+          style={{
+            ...cssVars,
+            backgroundColor: resolvedStyle.tokens.background,
+            color: resolvedStyle.tokens.text,
+          }}
         >
           {rail}
           <main className="min-h-0 min-w-0 flex-1">

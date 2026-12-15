@@ -1,6 +1,6 @@
 # Unsys Canvas
 
-MIT **React package** (`unsys-canvas` on npm, currently 0.6.0) for thinking on an [Excalidraw](https://docs.excalidraw.com/) board, plus a public demo on GitHub Pages.
+MIT **React package** (`unsys-canvas` on npm, currently 0.7.0) for thinking on an [Excalidraw](https://docs.excalidraw.com/) board, plus a public demo on GitHub Pages.
 
 The package draws the board, holds the scene, shows the sidebar, and **defines every command** (prompts, parse, placement). It emits raw, detailed board changes. Every host supplies a thin model runner through **`runModel`** (or the older **`onAsk`**); there is no default LLM. Theming is a `style` prop only (CSS variables `--unsys-canvas-sidebar-*`). The package knows nothing about Uncertain Systems sessions, proof of work, the uncertainty model, or the embeddings service. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the host boundary and migration notes.
 
@@ -35,7 +35,7 @@ Server-safe scene helpers, prompt builders, and the event collector live at `uns
 | `onSceneChange` | **yes** | Save hook. Debounced persist of the live scene. |
 | `scene` / `initialScene` | | Load a versioned scene (`v: 1` in the hash payload). |
 | `onEvent` / `onCanvasEvents` | | Verbose raw event feed (batched high-frequency updates, nothing dropped). |
-| `style` | | Sidebar tokens, optional `backgroundImage`, board settings. Missing fields use defaults. The package does not fetch styles. |
+| `style` | | Sidebar tokens, optional `backgroundImage`, board settings, and optional `theme` (`"light"` or `"dark"`). Missing fields use the clean dark default (grid off). Pass `unsysCanvasStyleForTheme("light")` or `"dark"` for the matching preset. The package does not fetch styles and does not read localStorage or matchMedia during render, so SSR stays in sync when the host passes `theme`. |
 | `slots` | | Replace the rail (`slots.rail`, or `null` to hide it) or fill `topic`, `commands`, `footer`, `actions`. Collapsing is the host’s choice (`railCollapsed` / `onRailCollapsedChange`); the default rail shows it as one small icon at the top (`CanvasRailToggle`, also exported for custom rails). |
 | `commands` | | Extra command catalog entries merged with the built-in set. |
 | `collaboration` | | Byte-pipe adapter (`open` / `send` / `close`). The package encrypts scene and pointer updates with the room key in the URL fragment (`#uc1.<room>.<key>`) and reconciles remote elements by `version` / `versionNonce`. |

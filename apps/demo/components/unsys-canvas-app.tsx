@@ -9,6 +9,8 @@ import {
   createUnsysCanvasWebsocketTransport,
   emptyUnsysCanvasScene,
   unsysCanvasBookmarkBoardIdentity,
+  unsysCanvasSidebarStyleCssVars,
+  unsysCanvasStyleForTheme,
   encodeUnsysCanvasHash,
   isUnsysCanvasCollabHash,
   isUnsysCanvasRelayUrl,
@@ -23,11 +25,14 @@ import { unsysCanvasBoardHash } from "@/lib/unsys-canvas-boards";
 import { useUnsysCanvasAutosave } from "@/lib/use-unsys-canvas-autosave";
 import { UnsysCanvasSettings } from "@/components/unsys-canvas-settings";
 import {
+  readUnsysCanvasAppearance,
   readUnsysCanvasCapturePrefs,
   readUnsysCanvasCollabRelay,
   readUnsysCanvasLocalSettings,
   readUnsysCanvasRailCollapsed,
+  writeUnsysCanvasAppearance,
   writeUnsysCanvasRailCollapsed,
+  type UnsysCanvasAppearance,
 } from "@/lib/ai/local-settings";
 import { capturePrefsToSchemaMeta } from "@/lib/capture-schema-meta";
 import { demoCaptureStore } from "@/lib/demo-capture-store";
@@ -45,6 +50,7 @@ export function UnsysCanvasApp() {
   const [boardEpoch, setBoardEpoch] = useState(0);
   const [busy, setBusy] = useState(false);
   const [railCollapsed, setRailCollapsed] = useState(false);
+  const [appearance, setAppearance] = useState<UnsysCanvasAppearance>("dark");
   const [collabRelay, setCollabRelay] = useState("");
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [capturePrefs, setCapturePrefs] = useState(() => readUnsysCanvasCapturePrefs());
@@ -122,9 +128,15 @@ export function UnsysCanvasApp() {
 
   useEffect(() => {
     setRailCollapsed(readUnsysCanvasRailCollapsed());
+    setAppearance(readUnsysCanvasAppearance());
     setCollabRelay(readUnsysCanvasCollabRelay());
     setCapturePrefs(readUnsysCanvasCapturePrefs());
   }, []);
+
+  useEffect(() => {
+    document.documentElement.style.colorScheme = appearance;
+    document.documentElement.setAttribute("data-unsys-canvas-theme", appearance);
+  }, [appearance]);
 
   const toggleRailCollapsed = useCallback(() => {
     setRailCollapsed((current) => {
@@ -204,14 +216,23 @@ export function UnsysCanvasApp() {
 
   if (!boardReady) return null;
 
+  const boardStyle = unsysCanvasStyleForTheme(appearance);
+  const railVars = unsysCanvasSidebarStyleCssVars(boardStyle);
+
   const rail = (
     <aside
       data-unsys-canvas-rail
       data-unsys-canvas-rail-collapsed={railCollapsed ? "true" : "false"}
       data-unsys-canvas-sidebar
-      className={`flex min-h-0 shrink-0 flex-col overflow-y-auto border-r border-white/20 bg-black ${
+      className={`flex min-h-0 shrink-0 flex-col overflow-y-auto border-r ${
         railCollapsed ? "w-12 items-center pb-2 pt-1" : "w-64"
       }`}
+      style={{
+        ...railVars,
+        backgroundColor: boardStyle.tokens.background,
+        borderColor: boardStyle.tokens.border,
+        color: boardStyle.tokens.text,
+      }}
     >
       <CanvasRailToggle collapsed={railCollapsed} onToggle={toggleRailCollapsed} />
       {railCollapsed ? (
@@ -228,6 +249,11 @@ export function UnsysCanvasApp() {
           <UnsysCanvasSettings
             open={settingsOpen}
             onOpenChange={setSettingsOpen}
+            appearance={appearance}
+            onAppearanceChange={(next) => {
+              setAppearance(next);
+              writeUnsysCanvasAppearance(next);
+            }}
             onChange={() => {
               setCollabRelay(readUnsysCanvasCollabRelay());
               setCapturePrefs(readUnsysCanvasCapturePrefs());
@@ -242,7 +268,12 @@ export function UnsysCanvasApp() {
   );
 
   return (
-    <div data-unsys-canvas-host className="h-screen min-h-0 w-full">
+    <div
+      data-unsys-canvas-host
+      data-unsys-canvas-theme={appearance}
+      className="h-screen min-h-0 w-full"
+      style={{ backgroundColor: boardStyle.canvas.background, color: boardStyle.tokens.text }}
+    >
       <UnsysCanvas
         canvasRef={canvasRef}
         boardId={`unsys-canvas-${boardEpoch}`}
@@ -252,6 +283,7 @@ export function UnsysCanvasApp() {
         })}
         scene={scene}
         onSceneChange={setScene}
+        style={boardStyle}
         runModel={runModel}
         askBusy={busy}
         railCollapsed={railCollapsed}

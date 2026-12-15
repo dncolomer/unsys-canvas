@@ -6,6 +6,7 @@ export const UNSYS_CANVAS_API_KEY_STORAGE = "unsys-canvas.apiKey";
 export const UNSYS_CANVAS_BASE_URL_STORAGE = "unsys-canvas.baseUrl";
 export const UNSYS_CANVAS_RAIL_COLLAPSED_STORAGE = "unsys-canvas.railCollapsed";
 export const UNSYS_CANVAS_COLLAB_RELAY_STORAGE = "unsys-canvas.collabRelay";
+export const UNSYS_CANVAS_APPEARANCE_STORAGE = "unsys-canvas.appearance";
 
 /** Build-time default for the public demo relay. Override with NEXT_PUBLIC_COLLAB_RELAY_URL. */
 /** Catalog index for Data capture. Override with NEXT_PUBLIC_CAPTURE_CATALOG_URL. */
@@ -116,6 +117,28 @@ export function readUnsysCanvasRailCollapsed(): boolean {
     return window.localStorage.getItem(UNSYS_CANVAS_RAIL_COLLAPSED_STORAGE) === "1";
   } catch {
     return false;
+  }
+}
+
+export type UnsysCanvasAppearance = "light" | "dark";
+
+/** First paint is always dark so SSR and the client match. Storage is read after mount. */
+export function readUnsysCanvasAppearance(): UnsysCanvasAppearance {
+  if (typeof window === "undefined") return "dark";
+  try {
+    const stored = String(window.localStorage.getItem(UNSYS_CANVAS_APPEARANCE_STORAGE) || "").trim();
+    return stored === "light" ? "light" : "dark";
+  } catch {
+    return "dark";
+  }
+}
+
+export function writeUnsysCanvasAppearance(appearance: UnsysCanvasAppearance): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(UNSYS_CANVAS_APPEARANCE_STORAGE, appearance);
+  } catch {
+    /* storage blocked */
   }
 }
 

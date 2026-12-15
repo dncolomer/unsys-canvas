@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import "./styles/excalidraw-theme.css";
 @import "./styles/sidebar-theme.css";
+@import "./styles/chrome-theme.css";
 
 @source "./**/*.{ts,tsx}";

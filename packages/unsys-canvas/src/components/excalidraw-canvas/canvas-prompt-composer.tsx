@@ -334,7 +334,10 @@ export function CanvasPromptComposer({
             {dockStart}
           </div>
         ) : null}
-        <div className="relative min-w-0 flex-1 border border-white/35 bg-neutral-950 focus-within:border-white">
+        <div
+          data-unsys-canvas-prompt-field
+          className="relative min-w-0 flex-1 border border-white/35 bg-neutral-950 focus-within:border-white"
+        >
           <textarea
             ref={inputRef}
             data-unsys-canvas-prompt-input

@@ -25,6 +25,7 @@ const ExcalidrawBoard = lazy(async () => {
     initialData: UnsysCanvasScene & { scrollToContent?: boolean };
     viewModeEnabled: boolean;
     isCollaborating: boolean;
+    theme: "light" | "dark";
     extrasRef: { current: readonly UnsysCanvasHostCommand[] };
     bookmarksRef: { current: readonly UnsysCanvasBookmark[] };
     paletteActionsRef: { current: UnsysCanvasPaletteActions };
@@ -35,7 +36,7 @@ const ExcalidrawBoard = lazy(async () => {
         onChange={props.bindChange}
         onPointerUpdate={props.pointerEnabled ? props.bindPointerUpdate : undefined}
         initialData={props.initialData as never}
-        theme="dark"
+        theme={props.theme}
         viewModeEnabled={props.viewModeEnabled}
         isCollaborating={props.isCollaborating}
         UIOptions={UNSYS_EXCALIDRAW_UI_OPTIONS}
@@ -84,6 +85,7 @@ function UnsysExcalidrawMount({
   onChange,
   onPointerUpdate,
   initialData,
+  theme = "dark",
   viewModeEnabled = false,
   isCollaborating = false,
   extrasRef,
@@ -94,6 +96,7 @@ function UnsysExcalidrawMount({
   onChange: UnsysExcalidrawChange;
   onPointerUpdate?: (payload: UnsysExcalidrawPointerUpdate) => void;
   initialData: UnsysCanvasScene & { scrollToContent?: boolean };
+  theme?: "light" | "dark";
   viewModeEnabled?: boolean;
   isCollaborating?: boolean;
   extrasRef: { current: readonly UnsysCanvasHostCommand[] };
@@ -113,6 +116,7 @@ function UnsysExcalidrawMount({
       onChangeRef={onChangeRef}
       onPointerUpdateRef={onPointerUpdateRef}
       initialData={initialDataRef.current}
+      theme={theme}
       viewModeEnabled={viewModeEnabled}
       pointerEnabled={Boolean(onPointerUpdate)}
       isCollaborating={isCollaborating}
@@ -128,6 +132,7 @@ const UnsysExcalidrawStable = memo(function UnsysExcalidrawStable({
   onChangeRef,
   onPointerUpdateRef,
   initialData,
+  theme,
   viewModeEnabled,
   pointerEnabled,
   isCollaborating,
@@ -139,6 +144,7 @@ const UnsysExcalidrawStable = memo(function UnsysExcalidrawStable({
   onChangeRef: { current: UnsysExcalidrawChange };
   onPointerUpdateRef: { current: ((payload: UnsysExcalidrawPointerUpdate) => void) | undefined };
   initialData: UnsysCanvasScene & { scrollToContent?: boolean };
+  theme: "light" | "dark";
   viewModeEnabled: boolean;
   pointerEnabled: boolean;
   isCollaborating: boolean;
@@ -180,6 +186,7 @@ const UnsysExcalidrawStable = memo(function UnsysExcalidrawStable({
         bindPointerUpdate={pointerEnabled ? bindPointerUpdate : undefined}
         pointerEnabled={pointerEnabled}
         initialData={initialData}
+        theme={theme}
         viewModeEnabled={viewModeEnabled}
         isCollaborating={isCollaborating}
         extrasRef={extrasRef}
