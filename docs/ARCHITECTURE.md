@@ -156,7 +156,7 @@ Replace host `onAsk` that called `buildUnsysCanvasCommandUserMessage` with `runM
 
 Keep broadcasting scene + existing events. Do not fork command prompts. `command:run` / `command:complete` are the stable command records; collab should not re-run the model on every peer.
 
-`unsys-canvas` **0.6.0**. Hosts can drive labelled collaborator cursors (`canvasRef.presence`), render optional Extended Commands in the existing sidebar (`commandsConfig` + `commandBridge`), and pass `spawnRegion` / `teamId` / `boardEditPolicy` for a shared board. LLM catalog commands are unchanged. The host still supplies `runModel`. Bookmarks persist per board in localStorage, the focus-latest command is labelled Latest, and the package records optional offline data capture.
+`unsys-canvas` **0.7.0**. Fresh boards open with the Excalidraw grid off. Default light and dark board styles live in the package (`unsysCanvasStyleForTheme`, or `style.theme` plus canvas tokens). The host passes the look on the `style` prop; the package does not read localStorage or matchMedia while rendering. Session chrome (logo, time-left counter, theme toggle) is host-owned. Hosts can drive labelled collaborator cursors (`canvasRef.presence`), render optional Extended Commands in the existing sidebar (`commandsConfig` + `commandBridge`), and pass `spawnRegion` / `teamId` / `boardEditPolicy` for a shared board. LLM catalog commands are unchanged. The host still supplies `runModel`. Bookmarks persist per board in localStorage, the focus-latest command is labelled Latest, and the package records optional offline data capture.
 
 ## Right-click commands
 

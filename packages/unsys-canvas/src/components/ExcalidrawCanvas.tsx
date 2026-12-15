@@ -134,6 +134,7 @@ import {
 import {
   parseUnsysCanvasStyle,
   unsysCanvasBoardExcalidrawChrome,
+  unsysCanvasResolvedTheme,
   type UnsysCanvasStyle,
 } from "@/lib/canvas-style";
 import "@excalidraw/excalidraw/index.css";
@@ -302,7 +303,8 @@ export function ExcalidrawCanvas({
   const { t } = useI18n();
   const submitButtonLabel = submitLabel || t("whiteboard.submitBoard");
   const sidebarStyle = parseUnsysCanvasStyle(styleProp ?? sidebarStyleProp);
-  const canvasChrome = unsysCanvasBoardExcalidrawChrome(sidebarStyle.canvas);
+  const boardTheme = unsysCanvasResolvedTheme(sidebarStyle);
+  const canvasChrome = unsysCanvasBoardExcalidrawChrome(sidebarStyle.canvas, boardTheme);
   const canvasChromeRef = useRef(canvasChrome);
   canvasChromeRef.current = canvasChrome;
   const liveStrokeRef = useRef(canvasChrome.currentItemStrokeColor);
@@ -727,6 +729,7 @@ export function ExcalidrawCanvas({
     sidebarStyle.canvas.stroke,
     sidebarStyle.canvas.zenMode,
     sidebarStyle.canvas.gridMode,
+    boardTheme,
   ]);
 
   useEffect(() => {
@@ -1178,12 +1181,13 @@ export function ExcalidrawCanvas({
           viewBackgroundColor: canvasChromeRef.current.viewBackgroundColor,
         },
         files: { ...api.getFiles() },
+        theme: boardTheme,
       });
     } catch (err) {
       console.error("[ExcalidrawCanvas] PNG export failed:", err);
       return null;
     }
-  }, []);
+  }, [boardTheme]);
 
   const debouncedExportPNG = useCallback(() => {
     if (!onCanvasChangeRef.current) return;
@@ -1488,6 +1492,7 @@ export function ExcalidrawCanvas({
         ref={canvasHostRef}
         className="relative min-h-0 flex-1"
         data-unsys-canvas-host
+        data-unsys-canvas-theme={boardTheme}
         data-unsys-canvas-minimap={minimapEnabled ? "true" : undefined}
         data-unsys-canvas-focus-latest={focusLatest.enabled ? "true" : undefined}
         style={{ backgroundColor: sidebarStyle.canvas.background }}
@@ -1499,6 +1504,7 @@ export function ExcalidrawCanvas({
               onChange={handleChange}
               onPointerUpdate={handlePointerUpdate}
               initialData={initialSceneDataRef.current}
+              theme={boardTheme}
               viewModeEnabled={viewModeEnabled}
               isCollaborating={showCollaborators}
               extrasRef={extraCommandsRef}

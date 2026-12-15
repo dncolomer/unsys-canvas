@@ -1,6 +1,6 @@
 # unsys-canvas
 
-MIT React package: think on an Excalidraw board with a **host-supplied** LLM (`runModel`, or deprecated `onAsk`). Published as [`unsys-canvas`](https://www.npmjs.com/package/unsys-canvas) (currently 0.6.0).
+MIT React package: think on an Excalidraw board with a **host-supplied** LLM (`runModel`, or deprecated `onAsk`). Published as [`unsys-canvas`](https://www.npmjs.com/package/unsys-canvas) (currently 0.7.0).
 
 ```bash
 npm install unsys-canvas
@@ -17,7 +17,7 @@ The package owns the command registry (prompts, parse, placement) and emits raw 
 
 ## Public API
 
-Hosts (OpenLesson, Battleground) mount `UnsysCanvas` and supply `runModel`. They do not reimplement field renderers.
+Hosts mount `UnsysCanvas` and supply `runModel`. They do not reimplement field renderers.
 
 | Export / prop | Where | What it does |
 | --- | --- | --- |
@@ -27,6 +27,7 @@ Hosts (OpenLesson, Battleground) mount `UnsysCanvas` and supply `runModel`. They
 | `commandBridge` | `UnsysCanvas` | Host dispatcher. Package sends `{ command, invocation_id, board_id, actor, inputs, client_time }`. Output stays in the side-panel log, never on the board. |
 | `canvasRef.presence` | `UnsysCanvas` | `upsert({ actorId, label, kind, color, x, y })` and `travelTo(actorId, target)` (object id or `sidepanel.*.run`). Labelled Excalidraw collaborator cursors; no scene objects. |
 | `teamId` / `boardEditPolicy` / `spawnRegion` | `UnsysCanvas` | Shared-board stamps (`owner_team`, `last_edited_by`), `"open" \| "team_locked"` local write gate (`NOT_OWNER`), camera origin. |
+| `style` / `unsysCanvasStyleForTheme` | `UnsysCanvas` | Board and rail look. Default is clean dark with the grid off. Pass `theme: "light"` or `"dark"` (or `unsysCanvasStyleForTheme`) so Excalidraw controls match the board. Hosts must pass `theme` when they persist a preference; the package does not read localStorage or matchMedia during render. |
 | `FieldSpec`, `CommandDef`, `ProblemCommandsConfig` | `unsys-canvas` and `unsys-canvas/core` | Stable types for host command JSON. Aliases: `UnsysCanvasFieldSpec`, `UnsysCanvasExtendedCommandDef`, `UnsysCanvasCommandsConfig`. |
 
 Extended Commands live in this package's sidebar. Opening or editing fields is not a board event; only Run calls `commandBridge`.

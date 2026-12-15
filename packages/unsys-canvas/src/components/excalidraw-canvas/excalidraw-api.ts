@@ -68,6 +68,7 @@ export type WorkCanvasPngExportInput = {
   elements: readonly UnsysCanvasElement[];
   appState?: Partial<LiveExcalidrawAppState> | LiveExcalidrawAppState;
   files?: UnsysCanvasFiles | null;
+  theme?: "light" | "dark";
   environment?: {
     createCanvas?: () => HTMLCanvasElement;
     createImage?: () => HTMLImageElement;
@@ -234,7 +235,7 @@ export async function exportWorkCanvasPng(input: WorkCanvasPngExportInput): Prom
       files: files as never,
     },
     config: {
-      theme: "dark",
+      theme: input.theme === "light" ? "light" : "dark",
       canvasBackgroundColor: viewBackgroundColor,
       ...(environment ? { environment } : {}),
     },
