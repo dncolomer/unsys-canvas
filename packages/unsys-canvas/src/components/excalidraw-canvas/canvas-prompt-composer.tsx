@@ -256,7 +256,10 @@ export function CanvasPromptComposer({
   };
 
   const slashDraft = parseUnsysCanvasSlashInput(text, slashCatalog);
-  const slashOpen = Boolean(slashDraft.slash && slashDraft.rest === "" && slashDraft.suggestions.length && !disabled);
+  const slashTokenClosed = slashDraft.slash && /\s/.test(String(text).trimStart().slice(1));
+  const slashOpen = Boolean(
+    slashDraft.slash && !slashTokenClosed && slashDraft.suggestions.length && !disabled,
+  );
   const slashHighlight = slashDraft.suggestions[Math.min(slashIndex, Math.max(0, slashDraft.suggestions.length - 1))] ?? null;
 
   const runSlash = (entry: (typeof slashDraft.suggestions)[number], rest = slashDraft.rest) => {

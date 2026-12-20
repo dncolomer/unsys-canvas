@@ -193,6 +193,7 @@ describe("prompt box chrome", () => {
     expect(composer).not.toContain("bottom-14");
     expect(composer).toContain("data-unsys-canvas-slash");
     expect(composer).toContain("parseUnsysCanvasSlashInput");
+    expect(composer).toContain("slashTokenClosed");
     expect(composer).toContain("data-unsys-canvas-prompt-layout");
     expect(composer).toContain("unsysCanvasPromptDockMetrics");
     expect(composer).toContain("UNSYS_CANVAS_PROMPT_PANEL_CLEARANCE_VAR");
