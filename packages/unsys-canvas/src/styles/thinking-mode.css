@@ -1,0 +1,28 @@
+[data-unsys-canvas-theme="light"] [data-unsys-canvas-thinking-badge-open],
+[data-unsys-canvas-theme="light"] [data-unsys-canvas-frontier-project],
+[data-unsys-canvas-theme="light"] [data-unsys-canvas-frontier-wake],
+[data-unsys-canvas-theme="light"] [data-unsys-canvas-probe-deck] [data-unsys-canvas-prompt-frame],
+[data-unsys-canvas-theme="light"] [data-unsys-canvas-surprise-margin] {
+  background-color: rgba(247, 247, 248, 0.88) !important;
+  border-color: var(--unsys-canvas-sidebar-border) !important;
+  color: var(--unsys-canvas-sidebar-text) !important;
+}
+
+[data-unsys-canvas-theme="light"] [data-unsys-canvas-probe-hunch],
+[data-unsys-canvas-theme="light"] [data-unsys-canvas-probe-expression] {
+  background-color: var(--unsys-canvas-sidebar-bg) !important;
+  border-color: var(--unsys-canvas-sidebar-border) !important;
+  color: var(--unsys-canvas-sidebar-text) !important;
+}
+
+[data-unsys-canvas-thinking-mode="surprise-margin"] .App-toolbar,
+[data-unsys-canvas-thinking-mode="surprise-margin"] .layer-ui__wrapper__top-right,
+[data-unsys-canvas-thinking-mode="surprise-margin"] .layer-ui__wrapper__footer-left {
+  opacity: 0.35;
+}
+
+[data-unsys-canvas-thinking-mode="surprise-margin"] .App-toolbar:hover,
+[data-unsys-canvas-thinking-mode="surprise-margin"] .layer-ui__wrapper__top-right:hover,
+[data-unsys-canvas-thinking-mode="surprise-margin"] .layer-ui__wrapper__footer-left:hover {
+  opacity: 1;
+}

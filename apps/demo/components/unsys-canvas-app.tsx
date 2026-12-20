@@ -16,6 +16,7 @@ import {
   isUnsysCanvasRelayUrl,
   readUnsysCanvasHashFromLocation,
   replaceUnsysCanvasLocationHash,
+  UNSYS_CANVAS_THINKING_MODE_IDS,
   type UnsysCanvasHandle,
   type UnsysCanvasModelRequest,
   type UnsysCanvasScene,
@@ -30,9 +31,12 @@ import {
   readUnsysCanvasCollabRelay,
   readUnsysCanvasLocalSettings,
   readUnsysCanvasRailCollapsed,
+  readUnsysCanvasThinkingMode,
   writeUnsysCanvasAppearance,
   writeUnsysCanvasRailCollapsed,
+  writeUnsysCanvasThinkingMode,
   type UnsysCanvasAppearance,
+  type UnsysCanvasThinkingModeSetting,
 } from "@/lib/ai/local-settings";
 import { capturePrefsToSchemaMeta } from "@/lib/capture-schema-meta";
 import { demoCaptureStore } from "@/lib/demo-capture-store";
@@ -51,6 +55,7 @@ export function UnsysCanvasApp() {
   const [busy, setBusy] = useState(false);
   const [railCollapsed, setRailCollapsed] = useState(false);
   const [appearance, setAppearance] = useState<UnsysCanvasAppearance>("dark");
+  const [thinkingMode, setThinkingMode] = useState<UnsysCanvasThinkingModeSetting>("open-world");
   const [collabRelay, setCollabRelay] = useState("");
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [capturePrefs, setCapturePrefs] = useState(() => readUnsysCanvasCapturePrefs());
@@ -129,6 +134,7 @@ export function UnsysCanvasApp() {
   useEffect(() => {
     setRailCollapsed(readUnsysCanvasRailCollapsed());
     setAppearance(readUnsysCanvasAppearance());
+    setThinkingMode(readUnsysCanvasThinkingMode());
     setCollabRelay(readUnsysCanvasCollabRelay());
     setCapturePrefs(readUnsysCanvasCapturePrefs());
   }, []);
@@ -254,6 +260,13 @@ export function UnsysCanvasApp() {
               setAppearance(next);
               writeUnsysCanvasAppearance(next);
             }}
+            thinkingMode={thinkingMode}
+            availableThinkingModes={UNSYS_CANVAS_THINKING_MODE_IDS}
+            showThinkingModeSwitcher
+            onThinkingModeChange={(next) => {
+              setThinkingMode(next);
+              writeUnsysCanvasThinkingMode(next);
+            }}
             onChange={() => {
               setCollabRelay(readUnsysCanvasCollabRelay());
               setCapturePrefs(readUnsysCanvasCapturePrefs());
@@ -284,6 +297,14 @@ export function UnsysCanvasApp() {
         scene={scene}
         onSceneChange={setScene}
         style={boardStyle}
+        thinkingMode={thinkingMode}
+        availableThinkingModes={UNSYS_CANVAS_THINKING_MODE_IDS}
+        showThinkingModeSwitcher
+        onThinkingModeChange={(next) => {
+          setThinkingMode(next);
+          writeUnsysCanvasThinkingMode(next);
+        }}
+        persistThinkingMode={false}
         runModel={runModel}
         askBusy={busy}
         railCollapsed={railCollapsed}

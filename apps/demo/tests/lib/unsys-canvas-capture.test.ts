@@ -26,10 +26,17 @@ describe("demo data capture settings", () => {
     expect(settings).toContain("nextCapturePrefsForCatalogs");
     expect(settings).not.toMatch(/schemaMode:\s*"none"/);
     expect(settings).not.toMatch(/openLesson|openlesson/i);
+    const thinking = readRepo("components/unsys-canvas-settings.tsx");
+    expect(thinking).toContain("UnsysCanvasThinkingModePicker");
+    expect(thinking).toContain("availableThinkingModes");
+    expect(thinking).toContain("showThinkingModeSwitcher");
+    expect(thinking).not.toMatch(/—/);
     expect(settings).not.toMatch(/skill|scoring|profiling|landed|full privacy|anonymous/i);
     const app = readRepo("components/unsys-canvas-app.tsx");
     expect(app).toContain("capture=");
     expect(app).toContain("DEFAULT_MODEL");
+    expect(app).toContain("UNSYS_CANVAS_THINKING_MODE_IDS");
+    expect(app).toContain("showThinkingModeSwitcher");
   });
 
   it("parses a catalog index without using it for capture", () => {

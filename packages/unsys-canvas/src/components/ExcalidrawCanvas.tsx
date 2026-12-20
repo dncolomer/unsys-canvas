@@ -138,6 +138,13 @@ import {
   type UnsysCanvasStyle,
 } from "@/lib/canvas-style";
 import "@excalidraw/excalidraw/index.css";
+import { useUnsysCanvasThinkingMode } from "@/components/thinking-mode/use-thinking-mode";
+import { useThinkingHarness } from "@/components/thinking-mode/use-thinking-harness";
+import { UnsysCanvasThinkingModeBadge } from "@/components/thinking-mode/thinking-mode-badge";
+import { FrontierControls, FrontierVectorLayer } from "@/components/thinking-mode/frontier-layer";
+import { ProbeDeckBar } from "@/components/thinking-mode/probe-deck-bar";
+import { SurpriseMarginStrip } from "@/components/thinking-mode/surprise-margin-strip";
+import type { UnsysCanvasThinkingModeProps } from "@/lib/thinking-mode/types";
 import "@/styles/excalidraw-theme.css";
 
 export interface ExcalidrawCanvasProps {
@@ -247,6 +254,15 @@ export interface ExcalidrawCanvasProps {
   spawnRegion?: UnsysCanvasSpawnRegion | null;
   onBoardWriteRejected?: (rejection: UnsysCanvasBoardWriteRejection) => void;
   canvasRef?: Ref<UnsysCanvasHandle | null>;
+  thinkingMode?: UnsysCanvasThinkingModeProps["thinkingMode"];
+  defaultThinkingMode?: UnsysCanvasThinkingModeProps["defaultThinkingMode"];
+  availableThinkingModes?: UnsysCanvasThinkingModeProps["availableThinkingModes"];
+  allowedModes?: UnsysCanvasThinkingModeProps["allowedModes"];
+  onThinkingModeChange?: UnsysCanvasThinkingModeProps["onThinkingModeChange"];
+  persistThinkingMode?: UnsysCanvasThinkingModeProps["persistThinkingMode"];
+  thinkingModeStorageKey?: UnsysCanvasThinkingModeProps["thinkingModeStorageKey"];
+  showThinkingModeSwitcher?: UnsysCanvasThinkingModeProps["showThinkingModeSwitcher"];
+  showThinkingModeBadge?: UnsysCanvasThinkingModeProps["showThinkingModeBadge"];
 }
 
 /**
@@ -298,6 +314,15 @@ export function ExcalidrawCanvas({
   spawnRegion = null,
   onBoardWriteRejected,
   canvasRef = null,
+  thinkingMode,
+  defaultThinkingMode,
+  availableThinkingModes,
+  allowedModes,
+  onThinkingModeChange,
+  persistThinkingMode,
+  thinkingModeStorageKey,
+  showThinkingModeSwitcher,
+  showThinkingModeBadge,
 }: ExcalidrawCanvasProps) {
   assertCanvasModel({ onAsk, runModel });
   const { t } = useI18n();
@@ -393,6 +418,25 @@ export function ExcalidrawCanvas({
     ),
   );
   const sceneDataRef = useRef<UnsysCanvasScene | null>(initialSceneDataRef.current);
+  const thinking = useUnsysCanvasThinkingMode({
+    thinkingMode,
+    defaultThinkingMode,
+    availableThinkingModes,
+    allowedModes,
+    onThinkingModeChange,
+    persistThinkingMode,
+    thinkingModeStorageKey,
+    showThinkingModeSwitcher,
+    showThinkingModeBadge,
+  });
+  const harness = useThinkingHarness({
+    mode: thinking.mode,
+    apiRef: excalidrawAPIRef,
+    applyingRemoteRef,
+    sceneDataRef,
+    onAskRef,
+    canvasHostRef,
+  });
   const onSceneChangeRef = useRef(onSceneChange);
   const onCanvasChangeRef = useRef(onCanvasChange);
   onCanvasChangeRef.current = onCanvasChange;
@@ -1038,13 +1082,37 @@ export function ExcalidrawCanvas({
           return;
         }
       }
+      const letter = unsysCanvasCommandShortcutKeyFromEvent(event);
+      if (
+        thinking.showSwitcher &&
+        !typingInField &&
+        event.altKey &&
+        !event.metaKey &&
+        !event.ctrlKey &&
+        (key === "." || event.code === "Period")
+      ) {
+        event.preventDefault();
+        thinking.cycle();
+        return;
+      }
+      if (
+        thinking.overlays.frontier &&
+        !typingInField &&
+        event.altKey &&
+        !event.metaKey &&
+        !event.ctrlKey &&
+        (letter === "j" || event.code === "KeyJ")
+      ) {
+        event.preventDefault();
+        void harness.projectAhead();
+        return;
+      }
       if (!typingInField && key === "/" && !event.metaKey && !event.ctrlKey && !event.altKey) {
         event.preventDefault();
         event.stopPropagation();
         commandBridge?.prompt?.focus();
         return;
       }
-      const letter = unsysCanvasCommandShortcutKeyFromEvent(event);
       if (letter === "m") {
         event.preventDefault();
         commandBridge?.prompt?.toggleMic();
@@ -1067,7 +1135,7 @@ export function ExcalidrawCanvas({
     };
     window.addEventListener("keydown", onKey, true);
     return () => window.removeEventListener("keydown", onKey, true);
-  }, [captureRuntime.toggleLog, commandBridge, extraCommands, focusLatest.enabled, focusLatest.turnOff, handleQuickActionRef]);
+  }, [captureRuntime.toggleLog, commandBridge, extraCommands, focusLatest.enabled, focusLatest.turnOff, handleQuickActionRef, harness.projectAhead, thinking.cycle, thinking.mode, thinking.showSwitcher]);
 
   // Registry commands live in Excalidraw's own right-click menu.
   const viewModeEnabledRef = useRef(viewModeEnabled);
@@ -1222,6 +1290,7 @@ export function ExcalidrawCanvas({
         ),
       );
       sceneData.elements = focusLatest.stripForPersist(sceneData.elements);
+      sceneData.elements = harness.stripForPersist(sceneData.elements);
       if (typeof appState.minimapEnabled === "boolean") {
         setMinimapEnabled((prev) => (prev === appState.minimapEnabled ? prev : Boolean(appState.minimapEnabled)));
       }
@@ -1319,6 +1388,13 @@ export function ExcalidrawCanvas({
       syncThinkingOverlay(appState);
       syncLatexOverlay(appState);
       focusLatest.syncFromScene(elements);
+      if (!harness.applyingViewRef.current) {
+        harness.noteSceneChange(previous, sceneData);
+        if (appState?.cursorButton !== "down") {
+          harness.scheduleFrontierPulse();
+          harness.scheduleSurprisePulse();
+        }
+      }
       const laserOn = unsysCanvasPointerToolActive(appState.activeTool);
       setLaserToolActive((prev) => (prev === laserOn ? prev : laserOn));
     },
@@ -1330,6 +1406,11 @@ export function ExcalidrawCanvas({
       detachCopiedPieces,
       focusLatest.stripForPersist,
       focusLatest.syncFromScene,
+      harness.stripForPersist,
+      harness.noteSceneChange,
+      harness.scheduleFrontierPulse,
+      harness.scheduleSurprisePulse,
+      harness.applyingViewRef,
       syncCanvasSelection,
       syncLatexOverlay,
       syncThinkingOverlay,
@@ -1493,6 +1574,7 @@ export function ExcalidrawCanvas({
         className="relative min-h-0 flex-1"
         data-unsys-canvas-host
         data-unsys-canvas-theme={boardTheme}
+        data-unsys-canvas-thinking-mode={thinking.mode}
         data-unsys-canvas-minimap={minimapEnabled ? "true" : undefined}
         data-unsys-canvas-focus-latest={focusLatest.enabled ? "true" : undefined}
         style={{ backgroundColor: sidebarStyle.canvas.background }}
@@ -1534,12 +1616,14 @@ export function ExcalidrawCanvas({
             onCancel={cancelName}
           />
         ) : null}
+        {thinking.hideLaser ? null : (
         <UnsysLaserToolbarSlot
           hostRef={canvasHostRef}
           apiRef={excalidrawAPIRef}
           active={laserToolActive}
           onToggle={toggleLaserTool}
         />
+        )}
         <WorkCanvasMinimapChrome
           hostRef={canvasHostRef}
           apiRef={excalidrawAPIRef}
@@ -1564,6 +1648,7 @@ export function ExcalidrawCanvas({
           boardReady={isLoaded}
           onNodesReady={placeLatexOverlay}
         />
+        {thinking.overlays.surpriseMargin ? null : (
         <CanvasThinkingChips
           thinkingChips={thinkingChips}
           thinkingHostByIdRef={thinkingHostByIdRef}
@@ -1573,8 +1658,56 @@ export function ExcalidrawCanvas({
           onChipPointerMove={handleThinkingChipPointerMove}
           onChipPointerUp={handleThinkingChipPointerUp}
         />
+        )}
         <WorkCanvasFocusLatestChip enabled={focusLatest.enabled} onDismiss={focusLatest.turnOff} />
         <WorkCanvasFocusLatestHint message={focusLatest.hint} />
+        {thinking.overlays.frontier ? (
+          <FrontierVectorLayer vectors={harness.vectorScreens} onPull={harness.pullVector} />
+        ) : null}
+        {thinking.overlays.surpriseMargin ? (
+          <SurpriseMarginStrip
+            signals={harness.signals}
+            busy={harness.surpriseBusy}
+            onRefresh={() => void harness.refreshSurprise()}
+            onPull={harness.pullSignal}
+          />
+        ) : null}
+        {thinking.showSwitcher && thinking.hidePromptBar ? (
+          <UnsysCanvasThinkingModeBadge
+            mode={thinking.mode}
+            available={thinking.available}
+            onCycle={thinking.cycle}
+            onSelect={thinking.setMode}
+            floating
+          />
+        ) : null}
+        {thinking.overlays.probeDeck ? (
+          <ProbeDeckBar
+            hunch={harness.hunch}
+            onHunchChange={harness.setHunch}
+            spec={harness.spec}
+            expression={harness.expression}
+            onExpressionChange={harness.setExpression}
+            sliders={harness.sliders}
+            onSliderChange={harness.onSliderChange}
+            onNumeric={() => void harness.runNumeric()}
+            onConsequence={() => void harness.runConsequence()}
+            onStamp={harness.stampObservation}
+            consequence={harness.consequence}
+            busy={harness.probeBusy}
+            dockStart={
+              thinking.showSwitcher ? (
+                <UnsysCanvasThinkingModeBadge
+                  mode={thinking.mode}
+                  available={thinking.available}
+                  onCycle={thinking.cycle}
+                  onSelect={thinking.setMode}
+                />
+              ) : null
+            }
+          />
+        ) : null}
+        {thinking.hidePromptBar ? null : (
         <CanvasPromptBar
           askInFlight={askInFlight}
           canvasSelectionActive={canvasSelectionActive}
@@ -1609,7 +1742,28 @@ export function ExcalidrawCanvas({
           onRenameBookmark={(slot, name) => bookmarks.renameSlot(slot, name)}
           onDeleteBookmark={(slot) => bookmarks.deleteSlot(slot)}
           onBackBookmark={() => bookmarks.jumpBack()}
+          dockExtras={
+            <>
+              {thinking.showSwitcher ? (
+                <UnsysCanvasThinkingModeBadge
+                  mode={thinking.mode}
+                  available={thinking.available}
+                  onCycle={thinking.cycle}
+                  onSelect={thinking.setMode}
+                />
+              ) : null}
+              {thinking.overlays.frontier ? (
+                <FrontierControls
+                  inspectWake={harness.inspectWake}
+                  onToggleWake={() => harness.setInspectWake((value) => !value)}
+                  onProject={() => void harness.projectAhead()}
+                  busy={harness.frontierBusy}
+                />
+              ) : null}
+            </>
+          }
         />
+        )}
       </div>
     </div>
   );

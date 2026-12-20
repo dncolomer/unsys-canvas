@@ -7,6 +7,7 @@ import {
   UNSYS_CANVAS_LIVE_VIEW_BACKGROUND,
   unsysCanvasHideLatexSourceGlyphs,
   unsysCanvasLatexHtml,
+  unsysCanvasLatexParts,
   unsysCanvasLatexTargets,
   unsysCanvasPersistedViewBackground,
   unsysCanvasRestoreLatexSourceGlyphs,
@@ -22,6 +23,31 @@ function latexText(id: string, text: string, opacity = 100) {
 }
 
 describe("work-canvas latex overlay", () => {
+  it("renders delimited numbers and slash fractions as KaTeX", () => {
+    for (const source of ["$0$", "$1$", "$1/2$"]) {
+      const html = unsysCanvasLatexHtml(source);
+      expect(html).toContain("katex");
+      expect(html.toLowerCase()).not.toContain(source.toLowerCase());
+    }
+    const parts = unsysCanvasLatexParts("$0$ $1$ $1/2$");
+    expect(parts.filter((part) => part.kind === "math").map((part) => part.value)).toEqual([
+      "0",
+      "1",
+      "1/2",
+    ]);
+  });
+
+  it("keeps $1$ paired so later $s=1$ does not leak dollar signs", () => {
+    const source = '"$1$, when $s=1$"';
+    const parts = unsysCanvasLatexParts(source);
+    const math = parts.filter((part) => part.kind === "math");
+    expect(math.map((part) => part.value)).toEqual(["1", "s=1"]);
+    const html = unsysCanvasLatexHtml(source);
+    expect(html).toContain("katex");
+    expect(html).not.toMatch(/\$1\$/);
+    expect(html).not.toMatch(/\$s=1\$/);
+  });
+
   it("renders inline math as KaTeX html", () => {
     const html = unsysCanvasLatexHtml("$E=mc^2$");
     expect(html).toContain("katex");

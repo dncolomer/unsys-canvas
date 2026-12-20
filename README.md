@@ -1,6 +1,6 @@
 # Unsys Canvas
 
-MIT **React package** (`unsys-canvas` on npm, currently 0.7.0) for thinking on an [Excalidraw](https://docs.excalidraw.com/) board, plus a public demo on GitHub Pages.
+MIT **React package** (`unsys-canvas` on npm, currently 0.8.0) for thinking on an [Excalidraw](https://docs.excalidraw.com/) board, plus a public demo on GitHub Pages.
 
 The package draws the board, holds the scene, shows the sidebar, and **defines every command** (prompts, parse, placement). It emits raw, detailed board changes. Every host supplies a thin model runner through **`runModel`** (or the older **`onAsk`**); there is no default LLM. Theming is a `style` prop only (CSS variables `--unsys-canvas-sidebar-*`). The package knows nothing about Uncertain Systems sessions, proof of work, the uncertainty model, or the embeddings service. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the host boundary and migration notes.
 
@@ -50,6 +50,14 @@ Server-safe scene helpers, prompt builders, and the event collector live at `uns
 | `boardEditPolicy` | | `"open"` (default) or `"team_locked"`. Locked boards reject local edits to objects whose `owner_team` is set and not this `teamId`, with `NOT_OWNER`. The host still enforces policy on the server. |
 | `spawnRegion` | | `{ x, y, width?, height? }`. On mount the camera starts here. The host supplies coordinates. |
 | `onBoardWriteRejected` | | `{ code: "NOT_OWNER", elementIds }` when `team_locked` blocks an edit. |
+| `thinkingMode` | | Active thinking harness: `open-world` (default, current board), `frontier`, `probe-deck`, or `surprise-margin`. Controlled when passed. Locks the board when combined with a single allowed mode. |
+| `defaultThinkingMode` | | First paint when `thinkingMode` is omitted. |
+| `availableThinkingModes` | | Restrict which harnesses the badge, Settings picker, and Alt+. cycle can select. Alias: `allowedModes`. A single entry hides every switcher. |
+| `showThinkingModeSwitcher` | | `false` hides the Settings picker, board badge, and Alt+. cycle even when several modes remain allowed. Default true. |
+| `onThinkingModeChange` | | Fires when the badge, picker, or Alt+. changes the harness. |
+| `persistThinkingMode` | | When `thinkingMode` is omitted, remember the choice on this device (default true). |
+
+**Thinking modes.** Open World is the untouched default board. Frontier dims older marks into a wake and can Project ahead (Alt+J) one or two translucent next-step vectors. Probe Deck replaces the prompt box with numeric/visual probes (live sliders, no `eval`) and a short falsification probe. Surprise Margin hides the prompt bar; a right-edge strip holds at most three one-line signals you can pull onto the board. The demo enables all four modes with the switcher visible. A host that wants a pure Open World board (no picker, no badge) passes `thinkingMode="open-world"`, `availableThinkingModes={["open-world"]}`, and `showThinkingModeSwitcher={false}`.
 
 Built-in commands: **Simplify**, **Subdivide**, **Concepts**, **Do/run**, **Refactor**, **Pretty**, **Connect**. Right-click a selection to run any command (built-ins and host `commands`) from the **Commands** section at the top of Excalidraw's own context menu; the selection is kept. Option/Alt + letter shortcuts and the command rail still work. Pointer gestures: `?` Simplify, line Concepts, two lines Subdivide, loop Do/run, zigzag Refactor, check Pretty. **Pretty** tidies what is selected into a neat copy to its right: shapes, their text and arrows are kept (text stays inside its shape, arrows keep their source and target) and only the layout gets neater; the model, when there is text, may only fix typos and write math as LaTeX, and nothing is ever added. **Connect:** drag one text or reply piece onto another and hover a moment (hold Shift to skip the wait); a short relation is placed between them with arrows from both. Ordinary drags stay moves.
 
@@ -73,6 +81,8 @@ The in-app cheat sheet shows the same list.
 | Bookmarks button | Save to the next free slot, jump, rename, delete and go back without keys. Icon on the left of the prompt box. |
 | Map button, or Toggle mini-map in search | Show or hide the overview in the top-right, under the board name and Invite. There is no key for it. |
 | Alt+G (Option on a Mac), or the dock button | Show only the latest generated reply. Esc or the chip turns it off. |
+| Alt+. (Option on a Mac) | Cycle thinking mode: Open World, Frontier, Probe Deck, Surprise Margin. |
+| Alt+J (Option on a Mac), or Project ahead | In Frontier, project one or two next-step surprise vectors just ahead of your hot marks. |
 | K | Laser pointer on or off. Draw a gesture with it to run a command. |
 | Drag a piece onto another, hold about half a second | Connect the two: a short relation is placed between them with arrows. |
 | Shift while dragging a piece onto another | Connect at once, without the wait. |

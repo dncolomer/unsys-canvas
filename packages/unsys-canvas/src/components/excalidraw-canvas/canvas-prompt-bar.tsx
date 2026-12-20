@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import {
   CanvasPromptComposer,
   type CanvasPromptComposerHandle,
@@ -49,6 +49,7 @@ export function CanvasPromptBar({
   onRenameBookmark,
   onDeleteBookmark,
   onBackBookmark,
+  dockExtras,
 }: {
   askInFlight: number;
   canvasSelectionActive: boolean;
@@ -84,6 +85,7 @@ export function CanvasPromptBar({
   onRenameBookmark?: (slot: number, name: string) => void;
   onDeleteBookmark?: (slot: number) => void;
   onBackBookmark?: () => void;
+  dockExtras?: ReactNode;
 }) {
   const publishDraft = usePublishMarkDraft();
   const publishCommands = usePublishCanvasCommandApi();
@@ -177,6 +179,7 @@ export function CanvasPromptBar({
       handleRef={composerHandle}
       dockStart={
         <>
+          {dockExtras}
           {onToggleMap ? (
             <WorkCanvasMinimapToggle enabled={mapEnabled} onToggle={onToggleMap} />
           ) : null}

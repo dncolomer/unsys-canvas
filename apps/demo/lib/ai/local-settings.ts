@@ -7,6 +7,7 @@ export const UNSYS_CANVAS_BASE_URL_STORAGE = "unsys-canvas.baseUrl";
 export const UNSYS_CANVAS_RAIL_COLLAPSED_STORAGE = "unsys-canvas.railCollapsed";
 export const UNSYS_CANVAS_COLLAB_RELAY_STORAGE = "unsys-canvas.collabRelay";
 export const UNSYS_CANVAS_APPEARANCE_STORAGE = "unsys-canvas.appearance";
+export const UNSYS_CANVAS_THINKING_MODE_STORAGE = "unsys-canvas.thinkingMode";
 
 /** Build-time default for the public demo relay. Override with NEXT_PUBLIC_COLLAB_RELAY_URL. */
 /** Catalog index for Data capture. Override with NEXT_PUBLIC_CAPTURE_CATALOG_URL. */
@@ -130,6 +131,35 @@ export function readUnsysCanvasAppearance(): UnsysCanvasAppearance {
     return stored === "light" ? "light" : "dark";
   } catch {
     return "dark";
+  }
+}
+
+export type UnsysCanvasThinkingModeSetting = "open-world" | "frontier" | "probe-deck" | "surprise-margin";
+
+export function readUnsysCanvasThinkingMode(): UnsysCanvasThinkingModeSetting {
+  if (typeof window === "undefined") return "open-world";
+  try {
+    const stored = String(window.localStorage.getItem(UNSYS_CANVAS_THINKING_MODE_STORAGE) || "").trim();
+    if (
+      stored === "open-world" ||
+      stored === "frontier" ||
+      stored === "probe-deck" ||
+      stored === "surprise-margin"
+    ) {
+      return stored;
+    }
+    return "open-world";
+  } catch {
+    return "open-world";
+  }
+}
+
+export function writeUnsysCanvasThinkingMode(mode: UnsysCanvasThinkingModeSetting): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(UNSYS_CANVAS_THINKING_MODE_STORAGE, mode);
+  } catch {
+    /* storage blocked */
   }
 }
 

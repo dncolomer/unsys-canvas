@@ -172,7 +172,11 @@ export type UnsysCanvasAskKind =
   | "suggest-insight"
   | "clear-overlaps"
   | "declutter"
-  | "connect";
+  | "connect"
+  | "frontier-project"
+  | "probe-translate"
+  | "probe-consequence"
+  | "surprise-margin";
 
 export const UNSYS_CANVAS_AUTO_LAYOUT_SHORTCUT = "l";
 export const UNSYS_CANVAS_AUTO_LAYOUT_LABEL = "Auto layout";

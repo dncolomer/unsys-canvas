@@ -39,14 +39,22 @@ export function unsysCanvasUnescapeLatex(source: string): string {
     .replace(/\\\\\)/g, "\\)");
 }
 
+/**
+ * True when `$...$` inner text should render as math.
+ *
+ * Delimited numbers (`$0$`, `$1$`) and slash fractions (`$1/2$`) are math on
+ * a work board. Rejecting them left the dollar signs in the overlay, and the
+ * leftover `$` then paired with a later closer (`"$1$, when $s=1$"`).
+ */
 function looksLikeLatex(inner: string): boolean {
   const text = inner.trim();
   if (!text) return false;
   if (/^\$/.test(text)) return false;
-  if (/^\d[\d.,]*$/.test(text)) return false;
+  if (/^\d[\d.,]*(\/\d[\d.,]*)?$/.test(text)) return true;
   if (/[\\^_{}=]/.test(text)) return true;
   if (/^[A-Za-z][A-Za-z0-9]*$/.test(text)) return true;
   if (/\s/.test(text)) return false;
+  if (/[+\-*/!]/.test(text) && /[\dA-Za-z]/.test(text)) return true;
   return /[A-Za-z]/.test(text);
 }
 

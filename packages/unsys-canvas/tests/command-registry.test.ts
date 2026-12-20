@@ -42,6 +42,8 @@ describe("command registry", () => {
     expect(getUnsysCanvasCommand("focus-latest")?.needsModel).toBe(false);
     expect(getUnsysCanvasCommand("focus-latest")?.needsSelection).toBe(false);
     expect(isUnsysCanvasKnownCommandId("not-a-command")).toBe(false);
+    expect(isUnsysCanvasKnownCommandId("frontier-project")).toBe(true);
+    expect(getUnsysCanvasCommand("frontier-project")?.catalog).toBe(false);
   });
 
   it("builds simplify prompts from extracted context, not caller messages", () => {

@@ -31,6 +31,12 @@ import {
   unsysCanvasXaiMaxTokens,
   unsysCanvasXaiNeedsBoardContext,
 } from "@/lib/work-canvas/work-canvas-xai";
+import {
+  UNSYS_CANVAS_THINKING_MODEL_COMMAND_IDS,
+  unsysCanvasThinkingModeMaxTokens,
+  unsysCanvasThinkingModeSystemPrompt,
+  unsysCanvasThinkingModeUserBuilder,
+} from "@/lib/thinking-mode/prompts";
 import type { UnsysCanvasElement, UnsysCanvasScene, UnsysCanvasSkeleton } from "@/lib/work-canvas/work-canvas-scene";
 
 export const UNSYS_CANVAS_COMMAND_SYSTEM_PROMPT = [
@@ -147,6 +153,7 @@ export const UNSYS_CANVAS_MODEL_COMMAND_IDS = [
   "clear-overlaps",
   "declutter",
   "connect",
+  ...UNSYS_CANVAS_THINKING_MODEL_COMMAND_IDS,
 ] as const;
 
 export type UnsysCanvasModelCommandId = (typeof UNSYS_CANVAS_MODEL_COMMAND_IDS)[number];
@@ -256,7 +263,10 @@ export function extractUnsysCanvasCommandContext(input: {
   const payload: UnsysCanvasCommandContextPayload = {
     selectedElements: compactList(selected, CONTEXT_SELECTED_MAX),
   };
-  if (unsysCanvasXaiNeedsBoardContext(input.commandId)) {
+  const thinking = (UNSYS_CANVAS_THINKING_MODEL_COMMAND_IDS as readonly string[]).includes(
+    input.commandId,
+  );
+  if (unsysCanvasXaiNeedsBoardContext(input.commandId) || thinking) {
     payload.liveElements = compactList(
       (scene.elements ?? []).filter((el) => el && !el.isDeleted),
       CONTEXT_LIVE_MAX,
@@ -327,15 +337,20 @@ const MODEL_KIND_LABEL: Record<string, string> = {
   "clear-overlaps": "Clear overlaps",
   declutter: "Declutter",
   connect: "Connect",
+  "frontier-project": "Project ahead",
+  "probe-translate": "Numeric probe",
+  "probe-consequence": "Consequence probe",
+  "surprise-margin": "Surprise margin",
 };
 
 function hiddenModelDef(id: UnsysCanvasModelCommandId): UnsysCanvasCommandDefinition {
+  const thinkingUser = unsysCanvasThinkingModeUserBuilder(id);
   return {
     id,
     label: MODEL_KIND_LABEL[id] ?? id,
     tooltip: MODEL_KIND_LABEL[id] ?? id,
     shortcut: "",
-    needsSelection: id !== "ask",
+    needsSelection: id !== "ask" && !thinkingUser,
     boardOnly: false,
     replacesSelection: id === "refactor" || id === "selective-compress",
     catalog: false,
@@ -349,7 +364,17 @@ function hiddenModelDef(id: UnsysCanvasModelCommandId): UnsysCanvasCommandDefini
         prompt: input.prompt,
         workspace: input.workspace,
       }),
-    buildPrompt: (context) => defaultBuildPrompt(id, context),
+    buildPrompt: thinkingUser
+      ? (context) => ({
+          messages: [
+            { role: "system", content: unsysCanvasThinkingModeSystemPrompt(id) },
+            { role: "user", content: thinkingUser(context) },
+          ],
+          responseFormat: "json",
+          maxTokens: unsysCanvasThinkingModeMaxTokens(id),
+          timeoutMs: 30_000,
+        })
+      : (context) => defaultBuildPrompt(id, context),
     parseResponse: defaultParse,
   };
 }

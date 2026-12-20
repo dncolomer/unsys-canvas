@@ -184,3 +184,23 @@ export {
   type UnsysCanvasCollaborationTransport,
   type UnsysCanvasCollabRoom,
 } from "@/lib/collaboration";
+
+export {
+  UNSYS_CANVAS_THINKING_MODE_IDS,
+  UNSYS_CANVAS_DEFAULT_THINKING_MODE,
+  UNSYS_CANVAS_THINKING_MODE_STORAGE_KEY,
+  UNSYS_CANVAS_THINKING_MODE_CATALOG,
+  isUnsysCanvasThinkingModeId,
+  unsysCanvasThinkingModeDefinition,
+  resolveUnsysCanvasThinkingModes,
+  unsysCanvasThinkingModeSwitcherVisible,
+  unsysCanvasThinkingModeOverlays,
+  clampUnsysCanvasThinkingMode,
+  nextUnsysCanvasThinkingMode,
+  readUnsysCanvasThinkingMode,
+  writeUnsysCanvasThinkingMode,
+  type UnsysCanvasThinkingModeId,
+  type UnsysCanvasThinkingModeDefinition,
+  type UnsysCanvasThinkingModeProps,
+  type UnsysCanvasThinkingModeOverlays,
+} from "@/lib/thinking-mode";

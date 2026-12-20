@@ -2,5 +2,6 @@
 @import "./styles/excalidraw-theme.css";
 @import "./styles/sidebar-theme.css";
 @import "./styles/chrome-theme.css";
+@import "./styles/thinking-mode.css";
 
 @source "./**/*.{ts,tsx}";

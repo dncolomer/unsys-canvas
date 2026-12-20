@@ -1,6 +1,6 @@
 # unsys-canvas
 
-MIT React package: think on an Excalidraw board with a **host-supplied** LLM (`runModel`, or deprecated `onAsk`). Published as [`unsys-canvas`](https://www.npmjs.com/package/unsys-canvas) (currently 0.7.0).
+MIT React package: think on an Excalidraw board with a **host-supplied** LLM (`runModel`, or deprecated `onAsk`). Published as [`unsys-canvas`](https://www.npmjs.com/package/unsys-canvas) (currently 0.8.0).
 
 ```bash
 npm install unsys-canvas
@@ -28,6 +28,7 @@ Hosts mount `UnsysCanvas` and supply `runModel`. They do not reimplement field r
 | `canvasRef.presence` | `UnsysCanvas` | `upsert({ actorId, label, kind, color, x, y })` and `travelTo(actorId, target)` (object id or `sidepanel.*.run`). Labelled Excalidraw collaborator cursors; no scene objects. |
 | `teamId` / `boardEditPolicy` / `spawnRegion` | `UnsysCanvas` | Shared-board stamps (`owner_team`, `last_edited_by`), `"open" \| "team_locked"` local write gate (`NOT_OWNER`), camera origin. |
 | `style` / `unsysCanvasStyleForTheme` | `UnsysCanvas` | Board and rail look. Default is clean dark with the grid off. Pass `theme: "light"` or `"dark"` (or `unsysCanvasStyleForTheme`) so Excalidraw controls match the board. Hosts must pass `theme` when they persist a preference; the package does not read localStorage or matchMedia during render. |
+| `thinkingMode` / `defaultThinkingMode` / `availableThinkingModes` / `showThinkingModeSwitcher` | `UnsysCanvas` | Switchable thinking harness: `open-world` (default board), `frontier`, `probe-deck`, `surprise-margin`. Omit `thinkingMode` to persist on this device. Restrict with `availableThinkingModes` (alias `allowedModes`). Pass `showThinkingModeSwitcher={false}` or a single allowed mode to hide the Settings picker, board badge, and Alt+. cycle. `UnsysCanvasThinkingModePicker` drops into host Settings and honors the same props. |
 | `FieldSpec`, `CommandDef`, `ProblemCommandsConfig` | `unsys-canvas` and `unsys-canvas/core` | Stable types for host command JSON. Aliases: `UnsysCanvasFieldSpec`, `UnsysCanvasExtendedCommandDef`, `UnsysCanvasCommandsConfig`. |
 
 Extended Commands live in this package's sidebar. Opening or editing fields is not a board event; only Run calls `commandBridge`.

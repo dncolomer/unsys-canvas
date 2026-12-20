@@ -534,3 +534,4 @@ export type {
   UnsysCanvasPieceData,
   UnsysCanvasViewportState,
 } from "@/lib/work-canvas/work-canvas-fragments";
+export * from "@/lib/thinking-mode";

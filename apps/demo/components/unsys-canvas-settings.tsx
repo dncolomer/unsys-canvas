@@ -2,6 +2,10 @@
 
 import { useEffect, useState } from "react";
 import {
+  UnsysCanvasThinkingModePicker,
+  type UnsysCanvasThinkingModeId,
+} from "unsys-canvas";
+import {
   DEFAULT_UNSYS_CANVAS_COLLAB_RELAY_URL,
   readUnsysCanvasCapturePrefs,
   readUnsysCanvasCollabRelay,
@@ -9,8 +13,10 @@ import {
   writeUnsysCanvasCapturePrefs,
   writeUnsysCanvasCollabRelay,
   writeUnsysCanvasLocalSettings,
+  writeUnsysCanvasThinkingMode,
   type UnsysCanvasAppearance,
   type UnsysCanvasCapturePrefs,
+  type UnsysCanvasThinkingModeSetting,
 } from "@/lib/ai/local-settings";
 import { UnsysCanvasDataCaptureSettings } from "@/components/unsys-canvas-data-capture";
 
@@ -20,12 +26,20 @@ export function UnsysCanvasSettings({
   onOpenChange,
   appearance = "dark",
   onAppearanceChange,
+  thinkingMode = "open-world",
+  onThinkingModeChange,
+  availableThinkingModes,
+  showThinkingModeSwitcher,
 }: {
   onChange?: () => void;
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
   appearance?: UnsysCanvasAppearance;
   onAppearanceChange?: (appearance: UnsysCanvasAppearance) => void;
+  thinkingMode?: UnsysCanvasThinkingModeSetting;
+  onThinkingModeChange?: (mode: UnsysCanvasThinkingModeSetting) => void;
+  availableThinkingModes?: readonly UnsysCanvasThinkingModeId[];
+  showThinkingModeSwitcher?: boolean;
 }) {
   const [internalOpen, setInternalOpen] = useState(false);
   const open = openProp ?? internalOpen;
@@ -118,6 +132,15 @@ export function UnsysCanvasSettings({
               ))}
             </div>
           </fieldset>
+          <UnsysCanvasThinkingModePicker
+            value={thinkingMode}
+            availableThinkingModes={availableThinkingModes}
+            showThinkingModeSwitcher={showThinkingModeSwitcher}
+            onChange={(mode) => {
+              writeUnsysCanvasThinkingMode(mode);
+              onThinkingModeChange?.(mode);
+            }}
+          />
           <label className="font-mono text-[10px] uppercase tracking-wider" style={{ color: "var(--unsys-canvas-sidebar-muted)" }}>
             xAI / OpenAI-compatible API key
             <input

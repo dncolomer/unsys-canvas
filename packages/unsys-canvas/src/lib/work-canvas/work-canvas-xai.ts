@@ -154,6 +154,8 @@ export function unsysCanvasXaiMaxTokens(kind?: string | null): number {
   if (kind === "pretty") return 900;
   if (kind === "refactor" || kind === "check" || kind === "suggest-insight") return 400;
   if (kind === "selective-compress" || kind === "clear-overlaps" || kind === "declutter") return 360;
+  if (kind === "frontier-project" || kind === "probe-translate") return 220;
+  if (kind === "probe-consequence" || kind === "surprise-margin") return 180;
   return 800;
 }
 

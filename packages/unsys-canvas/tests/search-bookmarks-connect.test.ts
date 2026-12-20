@@ -354,6 +354,8 @@ describe("shortcut table", () => {
       "Esc",
       "Alt+S / B / C / D / R / P",
       "Alt+G",
+      "Alt+.",
+      "Alt+J",
       "/",
       "Alt+M",
       "Cmd+Shift+D",
