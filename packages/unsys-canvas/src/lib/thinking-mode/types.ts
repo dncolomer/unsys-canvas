@@ -42,7 +42,7 @@ export const UNSYS_CANVAS_THINKING_MODE_CATALOG: readonly UnsysCanvasThinkingMod
     label: "Probe Deck",
     tagline: "Hunch to observation",
     description:
-      "The bottom bar becomes an experimental apparatus. Fire a numeric or visual probe with live sliders, or a consequence probe that returns one falsifiable observation.",
+      "The bottom bar becomes a generic probe. Submit a hunch and get one observation: a falsification card, a comparison table, a mechanism diagram, or (only when quantitative) a live curve with sliders.",
   },
   {
     id: "surprise-margin",

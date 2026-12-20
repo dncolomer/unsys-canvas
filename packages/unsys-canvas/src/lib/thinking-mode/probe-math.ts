@@ -338,14 +338,17 @@ export function unsysCanvasProbeDefaultSlider(name: string): UnsysCanvasProbeSli
 export function unsysCanvasSampleProbeCurve(
   expression: string,
   params: Record<string, number>,
-  domain: { min: number; max: number; steps?: number } = { min: -6, max: 6, steps: 80 },
+  domain: { min: number; max: number; steps?: number; name?: string } = { min: -6, max: 6, steps: 80 },
 ): UnsysCanvasProbeSample[] {
   const steps = Math.max(8, Math.min(240, Math.floor(domain.steps ?? 80)));
   const span = domain.max - domain.min;
   const out: UnsysCanvasProbeSample[] = [];
   for (let i = 0; i <= steps; i += 1) {
     const x = domain.min + (span * i) / steps;
-    const result = unsysCanvasEvalProbeExpression(expression, { ...params, x });
+    const axis = String(domain.name || "x")
+      .trim()
+      .toLowerCase() || "x";
+    const result = unsysCanvasEvalProbeExpression(expression, { ...params, [axis]: x });
     out.push({
       x,
       y: result.ok && Number.isFinite(result.value) ? result.value : null,

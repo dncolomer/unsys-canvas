@@ -7,7 +7,7 @@ Thinking Mode (Harness) is a first-class switchable interaction loop. Open World
 - Settings and a quiet board badge switch among Open World, Frontier, Probe Deck, and Surprise Margin.
 - Hosts pass `thinkingMode`, `defaultThinkingMode`, `availableThinkingModes` (alias `allowedModes`), `showThinkingModeSwitcher`, and `onThinkingModeChange` (or let the package persist the uncontrolled mode). `showThinkingModeSwitcher={false}` or a single allowed mode hides the Settings picker, board badge, and Alt+. cycle.
 - Frontier dims the older wake, compresses it as a prior, and can project one or two next-step vectors ahead of the hot marks.
-- Probe Deck turns the bottom bar into numeric/visual probes (safe client-side evaluator, no `eval`) and a short consequence probe.
+- Probe Deck is a generic hunch bar. The model (or a local quantitative shortcut) returns one observation: test, table, diagram, or on-demand curve with named sliders (safe evaluator, no `eval`).
 - Surprise Margin hides the prompt bar; a right-edge strip holds at most three one-line signals you can pull onto the board.
 - Leaving Surprise Margin no longer crashes the board (laser toolbar slot only inserts before a direct-child divider).
 - Inline KaTeX now renders `$0$`, `$1$`, and `$1/2$`, and no longer leaks leftover `$` around `"$1$, when $s=1$"`.

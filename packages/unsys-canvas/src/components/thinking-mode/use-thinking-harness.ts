@@ -30,14 +30,13 @@ import {
   type UnsysCanvasFrontierVector,
 } from "@/lib/thinking-mode/frontier";
 import {
-  parseUnsysCanvasProbeSpec,
-  unsysCanvasEvalProbeExpression,
-  unsysCanvasFormatProbeValue,
-  unsysCanvasProbeParams,
-  unsysCanvasTranslateProbePrompt,
-  type UnsysCanvasProbeSlider,
-  type UnsysCanvasProbeSpec,
-} from "@/lib/thinking-mode/probe-math";
+  parseUnsysCanvasProbeObservation,
+  unsysCanvasFormatProbeObservationStamp,
+  unsysCanvasLocalProbeObservation,
+  resolveUnsysCanvasProbeShape,
+  type UnsysCanvasProbeObservation,
+  type UnsysCanvasProbeShapeId,
+} from "@/lib/thinking-mode/probe-observation";
 import {
   parseUnsysCanvasSurpriseSignals,
   UNSYS_CANVAS_SURPRISE_PAUSE_MS,
@@ -110,10 +109,8 @@ export function useThinkingHarness(input: {
   const [vectorTick, setVectorTick] = useState(0);
   const [frontierBusy, setFrontierBusy] = useState(false);
   const [hunch, setHunch] = useState("");
-  const [spec, setSpec] = useState<UnsysCanvasProbeSpec | null>(null);
-  const [expression, setExpression] = useState("");
-  const [sliders, setSliders] = useState<UnsysCanvasProbeSlider[]>([]);
-  const [consequence, setConsequence] = useState<string | null>(null);
+  const [probeShape, setProbeShape] = useState<UnsysCanvasProbeShapeId>("auto");
+  const [observation, setObservation] = useState<UnsysCanvasProbeObservation | null>(null);
   const [probeBusy, setProbeBusy] = useState(false);
   const [signals, setSignals] = useState<UnsysCanvasSurpriseSignal[]>([]);
   const [surpriseBusy, setSurpriseBusy] = useState(false);
@@ -264,99 +261,91 @@ export function useThinkingHarness(input: {
     }, UNSYS_CANVAS_FRONTIER_PAUSE_MS);
   }, [mode, projectAhead]);
 
-  const runNumeric = useCallback(async () => {
+  const probeScope = useCallback(
+    (api: LiveExcalidrawAPI | null): UnsysCanvasElement[] => {
+      const elements = liveOf(api);
+      const selectedIds = api?.getAppState?.()?.selectedElementIds ?? {};
+      const selected = elements.filter((el) => selectedIds[el.id]);
+      if (selected.length) return selected;
+      const hot = unsysCanvasFrontierHotIds(elements);
+      return elements.filter((el) => hot.includes(el.id));
+    },
+    [],
+  );
+
+  const runProbe = useCallback(async () => {
     const api = apiRef.current;
     const scene = sceneDataRef.current;
-    const selected = [...(api?.getAppState?.()?.selectedElementIds
-      ? liveOf(api).filter((el) => api.getAppState()?.selectedElementIds?.[el.id])
-      : [])];
-    const selectedText = selected
+    const scoped = probeScope(api);
+    const scopedText = scoped
       .map((el) => String(el.originalText || el.text || "").trim())
       .filter(Boolean)
       .join("\n");
-    const seed = hunch.trim() || selectedText;
+    const seed = hunch.trim() || scopedText;
     if (!seed) return;
-    const local = unsysCanvasTranslateProbePrompt(seed);
+    const shape = resolveUnsysCanvasProbeShape(probeShape, seed);
+    const local = unsysCanvasLocalProbeObservation(seed, probeShape);
     if (local) {
-      setSpec(local);
-      setExpression(local.expression);
-      setSliders(local.sliders);
+      setObservation(local);
       return;
     }
     if (!scene) return;
+    const elements = liveOf(api);
+    const hot = scoped.map((el) => el.id);
+    const prior = unsysCanvasCompressFrontierPrior(elements, hot.length ? hot : unsysCanvasFrontierHotIds(elements));
     setProbeBusy(true);
     try {
       const reply = await runAsk(onAskRef.current, {
-        prompt: seed,
-        selectedElements: selected,
+        prompt: `shape=${shape}\n${seed}${prior.prior ? `\nPrior:\n${prior.prior}` : ""}`,
+        selectedElements: scoped,
         scene,
-        kind: "probe-translate" as UnsysCanvasAskKind,
+        kind: "probe-observe" as UnsysCanvasAskKind,
       });
-      const parsed = parseUnsysCanvasProbeSpec(reply?.raw || reply?.text);
-      if (parsed) {
-        setSpec(parsed);
-        setExpression(parsed.expression);
-        setSliders(parsed.sliders);
-      }
+      const parsed = parseUnsysCanvasProbeObservation(reply?.raw || reply?.text, shape);
+      if (parsed) setObservation(parsed);
     } finally {
       setProbeBusy(false);
     }
-  }, [apiRef, hunch, onAskRef, sceneDataRef]);
-
-  const runConsequence = useCallback(async () => {
-    const api = apiRef.current;
-    const scene = sceneDataRef.current;
-    if (!scene) return;
-    const selected = liveOf(api).filter((el) => api?.getAppState()?.selectedElementIds?.[el.id]);
-    const seed =
-      hunch.trim() ||
-      selected
-        .map((el) => String(el.originalText || el.text || "").trim())
-        .filter(Boolean)
-        .join("\n");
-    if (!seed) return;
-    setProbeBusy(true);
-    try {
-      const reply = await runAsk(onAskRef.current, {
-        prompt: seed,
-        selectedElements: selected,
-        scene,
-        kind: "probe-consequence" as UnsysCanvasAskKind,
-      });
-      const text = String(reply?.text || "").trim();
-      setConsequence(text.slice(0, 360));
-    } finally {
-      setProbeBusy(false);
-    }
-  }, [apiRef, hunch, onAskRef, sceneDataRef]);
+  }, [apiRef, hunch, onAskRef, probeScope, probeShape, sceneDataRef]);
 
   const stampObservation = useCallback(() => {
+    if (!observation) return;
     const api = apiRef.current;
-    const params = unsysCanvasProbeParams(sliders);
-    const evaluated = expression.trim()
-      ? unsysCanvasEvalProbeExpression(expression, params)
-      : null;
-    const lines = [
-      spec?.label || "Observation",
-      expression ? `$${expression}$` : "",
-      evaluated?.ok ? `value ${unsysCanvasFormatProbeValue(evaluated.value)}` : "",
-      consequence || "",
-    ].filter(Boolean);
-    const appState = api?.getAppState() ?? {};
-    const zoom = unsysCanvasZoomValue(appState);
-    const origin = {
-      x: (-(Number(appState.scrollX) || 0) + 48 / zoom) || 80,
-      y: (-(Number(appState.scrollY) || 0) + 48 / zoom) || 80,
-    };
-    const selected = liveOf(api).filter((el) => api?.getAppState()?.selectedElementIds?.[el.id]);
-    const last = selected[selected.length - 1];
+    const scoped = probeScope(api);
+    const elements = liveOf(api);
+    const hot = scoped.map((el) => el.id);
+    const origin = unsysCanvasFrontierAheadOrigin(
+      elements,
+      hot.length ? hot : unsysCanvasFrontierHotIds(elements),
+    );
     stampNote(
       api,
       applyingRemoteRef,
-      lines.join("\n"),
-      last ? { x: last.x + (last.width || 120) + 28, y: last.y } : origin,
+      unsysCanvasFormatProbeObservationStamp(observation),
+      origin,
+      { unsysCanvasProbeKind: observation.kind },
     );
-  }, [apiRef, applyingRemoteRef, consequence, expression, sliders, spec?.label]);
+  }, [apiRef, applyingRemoteRef, observation, probeScope]);
+
+  const dismissObservation = useCallback(() => {
+    setObservation(null);
+  }, []);
+
+  const onExpressionChange = useCallback((value: string) => {
+    setObservation((current) =>
+      current?.kind === "curve" ? { ...current, expression: value } : current,
+    );
+  }, []);
+
+  const onSliderChange = useCallback((name: string, value: number) => {
+    setObservation((current) => {
+      if (current?.kind !== "curve") return current;
+      return {
+        ...current,
+        sliders: current.sliders.map((item) => (item.name === name ? { ...item, value } : item)),
+      };
+    });
+  }, []);
 
   const refreshSurprise = useCallback(async () => {
     const api = apiRef.current;
@@ -420,10 +409,6 @@ export function useThinkingHarness(input: {
   });
   void vectorTick;
 
-  const onSliderChange = useCallback((name: string, value: number) => {
-    setSliders((list) => list.map((item) => (item.name === name ? { ...item, value } : item)));
-  }, []);
-
   return {
     inspectWake,
     setInspectWake,
@@ -437,15 +422,14 @@ export function useThinkingHarness(input: {
     applyingViewRef,
     hunch,
     setHunch,
-    spec,
-    expression,
-    setExpression,
-    sliders,
-    onSliderChange,
-    runNumeric,
-    runConsequence,
+    probeShape,
+    setProbeShape,
+    observation,
+    runProbe,
     stampObservation,
-    consequence,
+    dismissObservation,
+    onExpressionChange,
+    onSliderChange,
     probeBusy,
     signals,
     surpriseBusy,

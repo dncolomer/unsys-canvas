@@ -174,6 +174,7 @@ export type UnsysCanvasAskKind =
   | "declutter"
   | "connect"
   | "frontier-project"
+  | "probe-observe"
   | "probe-translate"
   | "probe-consequence"
   | "surprise-margin";

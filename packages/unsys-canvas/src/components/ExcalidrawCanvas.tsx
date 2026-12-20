@@ -1683,15 +1683,14 @@ export function ExcalidrawCanvas({
           <ProbeDeckBar
             hunch={harness.hunch}
             onHunchChange={harness.setHunch}
-            spec={harness.spec}
-            expression={harness.expression}
-            onExpressionChange={harness.setExpression}
-            sliders={harness.sliders}
-            onSliderChange={harness.onSliderChange}
-            onNumeric={() => void harness.runNumeric()}
-            onConsequence={() => void harness.runConsequence()}
+            shape={harness.probeShape}
+            onShapeChange={harness.setProbeShape}
+            observation={harness.observation}
+            onProbe={() => void harness.runProbe()}
             onStamp={harness.stampObservation}
-            consequence={harness.consequence}
+            onDismiss={harness.dismissObservation}
+            onExpressionChange={harness.onExpressionChange}
+            onSliderChange={harness.onSliderChange}
             busy={harness.probeBusy}
             dockStart={
               thinking.showSwitcher ? (

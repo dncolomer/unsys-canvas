@@ -338,6 +338,7 @@ const MODEL_KIND_LABEL: Record<string, string> = {
   declutter: "Declutter",
   connect: "Connect",
   "frontier-project": "Project ahead",
+  "probe-observe": "Probe",
   "probe-translate": "Numeric probe",
   "probe-consequence": "Consequence probe",
   "surprise-margin": "Surprise margin",

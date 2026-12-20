@@ -64,6 +64,30 @@ export {
 } from "@/lib/thinking-mode/probe-math";
 
 export {
+  UNSYS_CANVAS_PROBE_SHAPE_IDS,
+  UNSYS_CANVAS_PROBE_SHAPE_LABEL,
+  UNSYS_CANVAS_PROBE_PLACEHOLDER,
+  UNSYS_CANVAS_PROBE_SUBMIT_LABEL,
+  UNSYS_CANVAS_PROBE_STAMP_LABEL,
+  UNSYS_CANVAS_PROBE_DISMISS_LABEL,
+  UNSYS_CANVAS_PROBE_TEST_LABELS,
+  isUnsysCanvasProbeShapeId,
+  unsysCanvasProbeShapeFromPrompt,
+  resolveUnsysCanvasProbeShape,
+  unsysCanvasLocalProbeObservation,
+  parseUnsysCanvasProbeObservation,
+  unsysCanvasProbeDiagramLayout,
+  unsysCanvasFormatProbeObservationStamp,
+  unsysCanvasProbeObserveUserPrompt,
+  type UnsysCanvasProbeShapeId,
+  type UnsysCanvasProbeObservation,
+  type UnsysCanvasProbeTestObservation,
+  type UnsysCanvasProbeTableObservation,
+  type UnsysCanvasProbeDiagramObservation,
+  type UnsysCanvasProbeCurveObservation,
+} from "@/lib/thinking-mode/probe-observation";
+
+export {
   UNSYS_CANVAS_SURPRISE_MARGIN_MAX,
   UNSYS_CANVAS_SURPRISE_PULL_LABEL,
   UNSYS_CANVAS_SURPRISE_REFRESH_LABEL,

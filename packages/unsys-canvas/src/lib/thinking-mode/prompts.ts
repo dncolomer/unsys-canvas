@@ -10,6 +10,7 @@ const SHORT_JSON = "Reply as JSON only. No markdown fences. No essays.";
 
 export const UNSYS_CANVAS_THINKING_MODEL_COMMAND_IDS = [
   "frontier-project",
+  "probe-observe",
   "probe-translate",
   "probe-consequence",
   "surprise-margin",
@@ -43,30 +44,42 @@ function frontierUser(context: ThinkingContext): string {
   ].join("\n");
 }
 
-function probeTranslateUser(context: ThinkingContext): string {
-  const hunch = String(context.prompt || "").trim() || selectedText(context);
+function splitProbePrompt(raw: string): { shape: string; hunch: string } {
+  const text = String(raw || "").trim();
+  const match = text.match(/^shape=([a-z]+)\n([\s\S]*)$/i);
+  if (!match) return { shape: "auto", hunch: text };
+  return { shape: match[1]!.toLowerCase(), hunch: match[2]!.trim() };
+}
+
+function probeObserveUser(context: ThinkingContext, forcedShape?: string): string {
+  const split = splitProbePrompt(String(context.prompt || ""));
+  const shape = forcedShape || split.shape || "auto";
+  const hunch = split.hunch || selectedText(context);
   return [
-    "Translate this hunch into one safe, runnable math expression for a client-side evaluator.",
-    "Allowed: + - * / ^ (), names, sin cos tan ln log exp sqrt abs floor ceil min max hypot, sum(expr,k,a,b), product(expr,k,a,b).",
-    "No assignment, no eval, no code, no plots in words.",
-    "If it is a curve, include x. If it is a partial sum, include n.",
-    "Hunch:",
-    hunch,
+    `shape=${shape}`,
+    "Hunch or question:",
+    hunch || "(empty hunch; use the frontier)",
+    "",
+    "Frontier in scope (selected marks, or latest hot marks if nothing is selected):",
+    selectedText(context),
+    "",
+    "Return ONE observation primitive as JSON only. Domain-agnostic: biology, humanities, history, systems, product, math.",
+    "If shape=auto, pick the best primitive. Use curve ONLY for a quantitative expression with named parameters.",
+    "test: {\"kind\":\"test\",\"title\":\"...\",\"ifHolds\":\"...\",\"stress\":\"...\",\"check\":\"...\"}",
+    "table: {\"kind\":\"table\",\"title\":\"...\",\"columns\":[\"A\",\"B\"],\"rows\":[[\"...\",\"...\"]]}",
+    "diagram: {\"kind\":\"diagram\",\"title\":\"...\",\"nodes\":[{\"id\":\"a\",\"label\":\"...\"}],\"edges\":[{\"from\":\"a\",\"to\":\"b\",\"label\":\"...\"}]}",
+    "curve: {\"kind\":\"curve\",\"title\":\"...\",\"expression\":\"...\",\"independent\":\"t\",\"sliders\":[{\"name\":\"t\",\"min\":0,\"max\":10,\"step\":0.1,\"value\":1}]}",
+    "2-3 short lines for test. No essays.",
     SHORT_JSON,
-    '{"kind":"value|curve|sequence","label":"short","expression":"1/x","sliders":[{"name":"x","min":-6,"max":6,"step":0.1,"value":1}]}',
   ].join("\n");
 }
 
+function probeTranslateUser(context: ThinkingContext): string {
+  return probeObserveUser(context, "curve");
+}
+
 function probeConsequenceUser(context: ThinkingContext): string {
-  const hunch = String(context.prompt || "").trim() || selectedText(context);
-  return [
-    "If this hunch holds, what must be true two steps ahead?",
-    "Return one razor-sharp, falsifiable observation. 1 to 3 lines. Never a long essay.",
-    "Hunch:",
-    hunch,
-    SHORT_JSON,
-    '{"text":"..."}',
-  ].join("\n");
+  return probeObserveUser(context, "test");
 }
 
 function surpriseUser(context: ThinkingContext): string {
@@ -102,6 +115,7 @@ export function unsysCanvasThinkingModeUserBuilder(
   commandId: string,
 ): ((context: ThinkingContext) => string) | null {
   if (commandId === "frontier-project") return frontierUser;
+  if (commandId === "probe-observe") return (context) => probeObserveUser(context);
   if (commandId === "probe-translate") return probeTranslateUser;
   if (commandId === "probe-consequence") return probeConsequenceUser;
   if (commandId === "surprise-margin") return surpriseUser;
@@ -109,9 +123,10 @@ export function unsysCanvasThinkingModeUserBuilder(
 }
 
 export function unsysCanvasThinkingModeMaxTokens(commandId: string): number {
-  if (commandId === "probe-translate") return 220;
+  if (commandId === "probe-observe") return 480;
+  if (commandId === "probe-translate") return 480;
   if (commandId === "frontier-project") return 220;
-  if (commandId === "probe-consequence") return 160;
+  if (commandId === "probe-consequence") return 280;
   if (commandId === "surprise-margin") return 180;
   return 200;
 }

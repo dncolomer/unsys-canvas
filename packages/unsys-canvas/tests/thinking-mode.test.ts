@@ -23,6 +23,12 @@ import {
   unsysCanvasTranslateProbePrompt,
   parseUnsysCanvasProbeSpec,
   unsysCanvasSampleProbeCurve,
+  parseUnsysCanvasProbeObservation,
+  unsysCanvasLocalProbeObservation,
+  unsysCanvasProbeShapeFromPrompt,
+  resolveUnsysCanvasProbeShape,
+  unsysCanvasFormatProbeObservationStamp,
+  unsysCanvasProbeDiagramLayout,
   parseUnsysCanvasSurpriseSignals,
   UNSYS_CANVAS_DEFAULT_THINKING_MODE,
 } from "@/lib/thinking-mode";
@@ -178,18 +184,16 @@ describe("probe deck evaluator", () => {
     expect(unsysCanvasEvalProbeExpression("eval(1)").ok).toBe(false);
   });
 
-  it("translates a numeric or plot hunch into sliders", () => {
-    const harmonic = unsysCanvasTranslateProbePrompt("harmonic series partial sum up to N");
-    expect(harmonic?.expression).toBe("sum(1/k,k,1,n)");
-    expect(harmonic?.sliders.some((item) => item.name === "n")).toBe(true);
+  it("samples a curve on a named independent parameter, not only x", () => {
+    const samples = unsysCanvasSampleProbeCurve("s^2", {}, { name: "s", min: 1, max: 3, steps: 8 });
+    expect(samples[0]?.y).toBe(1);
+    expect(samples[samples.length - 1]?.y).toBe(9);
+  });
+
+  it("translates a plot hunch into sliders", () => {
     const plot = unsysCanvasTranslateProbePrompt("plot 1/x");
     expect(plot?.kind).toBe("curve");
     expect(plot?.expression).toContain("1/x");
-    const samples = unsysCanvasSampleProbeCurve("1/x", {}, { min: 1, max: 4, steps: 3 });
-    expect(samples.some((item) => item.y != null)).toBe(true);
-  });
-
-  it("parses a model probe-translate payload", () => {
     const spec = parseUnsysCanvasProbeSpec(
       JSON.stringify({
         kind: "curve",
@@ -200,6 +204,114 @@ describe("probe deck evaluator", () => {
     );
     expect(spec?.expression).toBe("1/x");
     expect(spec?.sliders[0]?.name).toBe("x");
+  });
+});
+
+describe("probe deck observations", () => {
+  it("does not invent math chrome for a humanities or biology hunch", () => {
+    expect(unsysCanvasLocalProbeObservation("Did the plague change labor markets?", "auto")).toBe(
+      null,
+    );
+    expect(
+      unsysCanvasLocalProbeObservation("Does CRISPR off-target the guide RNA?", "auto"),
+    ).toBe(null);
+    expect(unsysCanvasProbeShapeFromPrompt("show me a table of two theories")).toBe("table");
+    expect(unsysCanvasProbeShapeFromPrompt("plot this")).toBe("curve");
+    expect(resolveUnsysCanvasProbeShape("auto", "map the mechanism")).toBe("diagram");
+  });
+
+  it("parses test, table, diagram, and curve JSON, plus text fallback", () => {
+    const test = parseUnsysCanvasProbeObservation(
+      JSON.stringify({
+        kind: "test",
+        title: "Labor shock",
+        ifHolds: "Wages rise after the plague.",
+        stress: "A region with no labor shortage.",
+        check: "Compare day wages 1348 vs 1360.",
+      }),
+    );
+    expect(test?.kind).toBe("test");
+    if (test?.kind === "test") {
+      expect(test.ifHolds).toMatch(/Wages/);
+      expect(unsysCanvasFormatProbeObservationStamp(test)).toMatch(/Quick check/);
+    }
+    const table = parseUnsysCanvasProbeObservation(
+      JSON.stringify({
+        kind: "table",
+        title: "Two theories",
+        columns: ["Claim", "Evidence"],
+        rows: [
+          ["Malthus", "Wages track land"],
+          ["Boserup", "Labor invents"],
+        ],
+      }),
+    );
+    expect(table?.kind).toBe("table");
+    if (table?.kind === "table") {
+      expect(table.columns).toEqual(["Claim", "Evidence"]);
+      expect(table.rows).toHaveLength(2);
+      expect(unsysCanvasFormatProbeObservationStamp(table)).toMatch(/Malthus/);
+    }
+    const diagram = parseUnsysCanvasProbeObservation(
+      JSON.stringify({
+        kind: "diagram",
+        title: "Guide RNA",
+        nodes: [
+          { id: "g", label: "Guide" },
+          { id: "c", label: "Cas9" },
+          { id: "d", label: "Cut" },
+        ],
+        edges: [
+          { from: "g", to: "c", label: "binds" },
+          { from: "c", to: "d", label: "cleaves" },
+        ],
+      }),
+    );
+    expect(diagram?.kind).toBe("diagram");
+    if (diagram?.kind === "diagram") {
+      expect(diagram.nodes).toHaveLength(3);
+      expect(unsysCanvasProbeDiagramLayout(diagram.nodes)).toHaveLength(3);
+      expect(unsysCanvasFormatProbeObservationStamp(diagram)).toMatch(/binds/);
+    }
+    const mermaid = parseUnsysCanvasProbeObservation(
+      "Guide[Guide] --> |binds| Cas9[Cas9]\nCas9 --> Cut[Cut]",
+      "diagram",
+    );
+    expect(mermaid?.kind).toBe("diagram");
+    const curve = parseUnsysCanvasProbeObservation(
+      JSON.stringify({
+        kind: "curve",
+        title: "s squared",
+        expression: "s^2",
+        independent: "s",
+        sliders: [{ name: "s", min: 0, max: 4, step: 0.5, value: 2 }],
+      }),
+    );
+    expect(curve?.kind).toBe("curve");
+    if (curve?.kind === "curve") {
+      expect(curve.independent).toBe("s");
+      expect(curve.sliders[0]?.name).toBe("s");
+      expect(unsysCanvasFormatProbeObservationStamp(curve)).toMatch(/s\^2/);
+    }
+    const fallback = parseUnsysCanvasProbeObservation(
+      "If enclosure holds, commons shrink.\nA parish that never enclosed.\nCount surviving commons.",
+    );
+    expect(fallback?.kind).toBe("test");
+    const localPlot = unsysCanvasLocalProbeObservation("plot 1/x", "auto");
+    expect(localPlot?.kind).toBe("curve");
+  });
+
+  it("keeps the Probe Deck bar generic until a curve observation arrives", () => {
+    const bar = readRepo("components/thinking-mode/probe-deck-bar.tsx");
+    expect(bar).toContain("UNSYS_CANVAS_PROBE_PLACEHOLDER");
+    expect(bar).toContain("data-unsys-canvas-probe-submit");
+    expect(bar).toContain("data-unsys-canvas-probe-shape");
+    expect(bar).not.toMatch(/NUMERIC|FALSIFY|Falsify|Numeric/);
+    expect(bar).toContain("data-unsys-canvas-probe-test");
+    expect(bar).toContain("data-unsys-canvas-probe-table");
+    expect(bar).toContain("data-unsys-canvas-probe-diagram");
+    expect(bar).toContain("data-unsys-canvas-probe-curve-card");
+    expect(readRepo("components/thinking-mode/use-thinking-harness.ts")).toContain("probe-observe");
   });
 });
 
@@ -226,6 +338,7 @@ describe("thinking mode registry and chrome", () => {
   it("registers hidden model commands and keeps them out of the catalog", () => {
     for (const id of [
       "frontier-project",
+      "probe-observe",
       "probe-translate",
       "probe-consequence",
       "surprise-margin",
