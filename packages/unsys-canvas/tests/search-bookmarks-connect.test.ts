@@ -233,7 +233,7 @@ describe("bookmark button helpers", () => {
     expect(unsysCanvasBookmarkShortcutLabels(4)).toEqual({ jump: "Alt+4", save: "Alt+Shift+4" });
   });
 
-  it("popover lists save, jump, rename, delete and back, and opens above the prompt widget", () => {
+  it("popover lists save, jump, rename, delete and back, and opens beside the sidebar without clipping", () => {
     const source = readFileSync(
       path.resolve(__dirname, "../src/components/excalidraw-canvas/work-canvas-bookmark-button.tsx"),
       "utf8",
@@ -248,11 +248,10 @@ describe("bookmark button helpers", () => {
     ]) {
       expect(source).toContain(hook);
     }
-    expect(source).toContain("bottom-full");
-    expect(source).toContain("unsysCanvasPromptPanelOffsetLeftPx");
-    expect(source).toContain("data-unsys-canvas-prompt-frame");
-    expect(source).toContain("z-[60]");
-    expect(source).toContain("--unsys-canvas-prompt-panel-clearance");
+    expect(source).toContain("fixed");
+    expect(source).toContain("z-[80]");
+    expect(source).not.toContain("data-unsys-canvas-prompt-frame");
+    expect(source).not.toContain("unsysCanvasPromptPanelOffsetLeftPx");
     expect(source).not.toContain("mb-8");
     expect(source).not.toContain("bottom-3 left-[17rem]");
     expect(source).not.toMatch(/openlesson|skill|scoring|profiling|landed|full privacy|anonymous/i);
@@ -277,7 +276,6 @@ describe("shortcut table", () => {
       "Esc",
       "Alt+S / B / C / D / R / Q",
       "Alt+G",
-      "/",
       "Alt+M",
       "Auto-dictation",
       "Cmd+Shift+D",

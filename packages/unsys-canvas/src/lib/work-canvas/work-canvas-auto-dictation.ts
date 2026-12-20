@@ -8,7 +8,6 @@ export const UNSYS_CANVAS_AUTO_DICTATION_LISTENING = "Listening";
 export const UNSYS_CANVAS_AUTO_DICTATION_UNSUPPORTED = "Dictation is not available in this browser";
 export const UNSYS_CANVAS_AUTO_DICTATION_DENIED = "Microphone access is off";
 export const UNSYS_CANVAS_BOARD_TEXT_EDITOR = "textarea.excalidraw-wysiwyg";
-export const UNSYS_CANVAS_PROMPT_INPUT = "[data-unsys-canvas-prompt-input]";
 
 export type UnsysCanvasDictationField = {
   value: string;
@@ -72,9 +71,6 @@ export function unsysCanvasIsTypingHead(
   if (!el) return false;
   if (el instanceof HTMLTextAreaElement && el.matches(UNSYS_CANVAS_BOARD_TEXT_EDITOR)) {
     return true;
-  }
-  if (el instanceof HTMLTextAreaElement || (el instanceof HTMLInputElement && (el.type === "text" || el.type === "search"))) {
-    return Boolean(el.closest(UNSYS_CANVAS_PROMPT_INPUT) || el.matches(UNSYS_CANVAS_PROMPT_INPUT));
   }
   return false;
 }

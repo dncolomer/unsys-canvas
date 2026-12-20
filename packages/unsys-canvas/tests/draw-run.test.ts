@@ -31,7 +31,7 @@ function bodyRects(elements: readonly UnsysCanvasElement[]) {
     }));
 }
 
-describe("Do/run execution", () => {
+describe("Run execution", () => {
   it("prompts the model to execute the selected request", () => {
     const selected = convertToExcalidrawElements([
       { type: "text", text: "Compute 17 * 19 and show the product.", x: 10, y: 10 },
@@ -46,7 +46,7 @@ describe("Do/run execution", () => {
       scene: sceneOf(selected),
       selectedElements: selected,
     });
-    expect(run.ask).toEqual({ kind: "draw", prompt: "Do/run" });
+    expect(run.ask).toEqual({ kind: "draw", prompt: "Run" });
   });
 
   it("parses math, multi-part, and malformed replies", () => {

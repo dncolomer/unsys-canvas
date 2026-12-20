@@ -13,7 +13,7 @@ import { UnsysCanvas } from "unsys-canvas";
 import "unsys-canvas/styles.css";
 ```
 
-The package owns the command registry (prompts, parse, placement) and emits raw board changes. Theming is a `style` prop. There is no default LLM. A prompt box at the bottom of the board is always available: type or dictate, then Run. Auto-dictation starts when you click into board text or the prompt box. Marker (K) paints highlighter context on an overlay. Live collaboration is an opt-in `collaboration` transport plus Invite. Long replies are placed in pieces you can pick, copy, and drag parts out of. Cmd/Ctrl+K searches commands, board text, and bookmarks via Excalidraw's command palette. The mini-map and bookmarks use Excalidraw's overview plus scene-persisted views. See the [repository README](https://github.com/dncolomer/unsys-canvas) and [docs/ARCHITECTURE.md](../../docs/ARCHITECTURE.md).
+The package owns the command registry (prompts, parse, placement) and emits raw board changes. Theming is a `style` prop. There is no default LLM. Type or dictate directly on the board. Auto-dictation starts when you click into board text. Marker (K) paints highlighter context on an overlay. Map, Latest, Bookmarks, and Auto-dictation live in the Commands sidebar. Live collaboration is an opt-in `collaboration` transport plus Invite. Long replies are placed in pieces you can pick, copy, and drag parts out of. Cmd/Ctrl+K searches commands, board text, and bookmarks via Excalidraw's command palette. See the [repository README](https://github.com/dncolomer/unsys-canvas) and [docs/ARCHITECTURE.md](../../docs/ARCHITECTURE.md).
 
 ## Public API
 

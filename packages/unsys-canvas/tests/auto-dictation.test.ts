@@ -14,7 +14,7 @@ import {
   writeUnsysCanvasAutoDictation,
   writeUnsysCanvasDictationEditor,
 } from "@/lib/work-canvas/work-canvas-auto-dictation";
-import { readExcalidrawSurface, readRepo } from "./helpers/surface-source";
+import { readRepo } from "./helpers/surface-source";
 
 function fakeWysiwyg(initial = "") {
   const events: Event[] = [];
@@ -241,17 +241,19 @@ describe("auto-dictation stops with the typing head", () => {
     }
   });
 
-  it("keeps the prompt bar free of a live transcript buffer", () => {
-    const composer = readRepo("components/excalidraw-canvas/canvas-prompt-composer.tsx");
+  it("writes speech into board text and keeps auto-dictation in the Commands sidebar", () => {
     const bar = readRepo("components/excalidraw-canvas/canvas-prompt-bar.tsx");
     const canvas = readRepo("components/ExcalidrawCanvas.tsx");
     const hook = readRepo("components/excalidraw-canvas/use-work-canvas-auto-dictation.ts");
     const speech = readRepo("components/excalidraw-canvas/use-work-canvas-speech.ts");
-    expect(composer).not.toContain("autoDictationInterim");
+    const tools = readRepo("components/session-view/work-canvas-board-tools.tsx");
+    const typing = readRepo("lib/work-canvas/work-canvas-auto-dictation.ts");
     expect(bar).not.toContain("autoDictationInterim");
     expect(canvas).not.toContain("autoDictationInterim");
-    expect(composer).not.toContain(".slice(0, 42)");
-    expect(composer).toContain("UNSYS_CANVAS_AUTO_DICTATION_LISTENING");
+    expect(tools).toContain("data-unsys-canvas-auto-dictation");
+    expect(tools).toContain("UNSYS_CANVAS_AUTO_DICTATION_LISTENING");
+    expect(typing).toContain("UNSYS_CANVAS_BOARD_TEXT_EDITOR");
+    expect(typing).toContain("textarea.excalidraw-wysiwyg");
     expect(hook).toContain("unsysCanvasActiveTypingHead");
     expect(hook).toContain("setNativeTextareaValue");
     expect(hook).toContain("commitUnsysCanvasDictationInterim");
@@ -261,7 +263,5 @@ describe("auto-dictation stops with the typing head", () => {
     expect(speech).toContain("unsysCanvasSpeechShouldRestart");
     expect(speech).toContain("canRestart");
     expect(speech).toContain("recognition.onresult = null");
-    const surface = readExcalidrawSurface();
-    expect(surface).toContain("data-unsys-canvas-auto-dictation");
   });
 });

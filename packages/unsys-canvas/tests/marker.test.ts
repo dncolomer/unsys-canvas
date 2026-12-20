@@ -3,13 +3,16 @@ import { convertToExcalidrawElements } from "@/lib/work-canvas/work-canvas";
 import {
   UNSYS_CANVAS_MARKER_BOUNDS_TYPE,
   unsysCanvasCommandElementsFromMarker,
+  unsysCanvasMeasureTextWidth,
   unsysCanvasMarkerAirbrushStamps,
   unsysCanvasMarkerContext,
   unsysCanvasMarkerSmoothPathD,
   unsysCanvasMarkerTextExcerpt,
+  unsysCanvasRenderedTextLines,
   unsysCanvasTextWordBoxes,
   type UnsysCanvasMarkerStroke,
 } from "@/lib/work-canvas/work-canvas-marker";
+import { unsysCanvasClientToScene } from "@/lib/work-canvas/work-canvas-fragments";
 import {
   unsysCanvasCommandDraft,
   unsysCanvasCommandsFor,
@@ -29,6 +32,11 @@ function textNote(input: {
   width: number;
   fontSize?: number;
   lineHeight?: number;
+  originalText?: string;
+  textAlign?: string;
+  verticalAlign?: string;
+  containerId?: string;
+  height?: number;
 }) {
   const el = convertToExcalidrawElements([
     { type: "text", text: input.text, x: input.x, y: input.y },
@@ -37,10 +45,26 @@ function textNote(input: {
   el.width = input.width;
   el.fontSize = input.fontSize ?? 20;
   el.lineHeight = input.lineHeight ?? 1.25;
-  el.height = (el.fontSize as number) * (el.lineHeight as number) * input.text.split("\n").length;
-  el.originalText = input.text;
+  const lines = input.text.split("\n").length;
+  el.height = input.height ?? (el.fontSize as number) * (el.lineHeight as number) * lines;
+  el.originalText = input.originalText ?? input.text.replace(/\n/g, " ");
   el.text = input.text;
+  if (input.textAlign) el.textAlign = input.textAlign;
+  if (input.verticalAlign) el.verticalAlign = input.verticalAlign;
+  if (input.containerId) el.containerId = input.containerId;
   return el;
+}
+
+function paintWord(box: { rect: { minX: number; maxX: number; minY: number; maxY: number } }, radius = 5) {
+  const y = (box.rect.minY + box.rect.maxY) / 2;
+  return stroke(
+    "paint",
+    [
+      { x: box.rect.minX + 1, y },
+      { x: box.rect.maxX - 1, y },
+    ],
+    radius,
+  );
 }
 
 describe("marker word extraction", () => {
@@ -85,6 +109,133 @@ describe("marker word extraction", () => {
       { x: 180, y: 18 },
     ], 20);
     expect(unsysCanvasMarkerTextExcerpt(note, [mark])).toBe("Hi there");
+  });
+});
+
+describe("marker wrapped question box (Daniel case)", () => {
+  const LINE_1 = "Which part feels least settled right now: how";
+  const LINE_2 = "the rim is measured, what the hypothesis";
+  const LINE_3 = "predicts, or how the two should be compared?";
+  const WRAPPED = `${LINE_1}\n${LINE_2}\n${LINE_3}`;
+  const UNWRAPPED =
+    "Which part feels least settled right now: how the rim is measured, what the hypothesis predicts, or how the two should be compared?";
+
+  function questionText(align: "left" | "center" | "right" = "left") {
+    const fontSize = 20;
+    const lineHeight = 1.25;
+    const height = fontSize * lineHeight * 3;
+    const box = convertToExcalidrawElements([
+      { type: "rectangle", x: 24, y: 60, width: 560, height: height + 36 },
+    ])[0]!;
+    box.id = "q-box";
+    const text = textNote({
+      id: "q-text",
+      text: WRAPPED,
+      originalText: UNWRAPPED,
+      x: 40,
+      y: 78,
+      width: 520,
+      fontSize,
+      lineHeight,
+      height,
+      textAlign: align,
+      containerId: "q-box",
+    });
+    return { box, text, fontSize, height };
+  }
+
+  it("uses Excalidraw wrapped el.text, not originalText re-wrap, so predicts, sits on line 3", () => {
+    const { text } = questionText();
+    expect(unsysCanvasRenderedTextLines(text)).toEqual([LINE_1, LINE_2, LINE_3]);
+    const boxes = unsysCanvasTextWordBoxes(text);
+    const predicts = boxes.find((box) => box.text === "predicts,");
+    const howLine1 = boxes.find((box) => box.text === "how" && box.line === 0);
+    const hypothesis = boxes.find((box) => box.text === "hypothesis");
+    const should = boxes.find((box) => box.text === "should");
+    expect(predicts?.line).toBe(2);
+    expect(howLine1?.line).toBe(0);
+    expect(hypothesis?.line).toBe(1);
+    expect(should?.line).toBe(2);
+    expect(predicts!.rect.minY).toBeGreaterThan(hypothesis!.rect.maxY - 0.5);
+  });
+
+  it("marking only predicts, on line 3 returns only predicts, never how/hypothesis/should", () => {
+    const { box, text, fontSize, height } = questionText();
+    const linePx = height / 3;
+    const y = text.y + 2 * linePx + linePx / 2;
+    const wordW = unsysCanvasMeasureTextWidth("predicts,", fontSize);
+    const independent = stroke(
+      "line3",
+      [
+        { x: text.x + 2, y },
+        { x: text.x + Math.max(12, wordW - 2), y },
+      ],
+      5,
+    );
+    const excerpt = unsysCanvasMarkerTextExcerpt(text, [independent]);
+    expect(excerpt).toBe("predicts,");
+    expect(excerpt).not.toMatch(/\bhow\b/);
+    expect(excerpt).not.toMatch(/hypothesis/);
+    expect(excerpt).not.toMatch(/should/);
+    const ctx = unsysCanvasMarkerContext([box, text], [independent]);
+    expect(ctx.excerpts).toEqual(["predicts,"]);
+    expect(ctx.elements.map((el) => el.id)).toEqual(["q-text"]);
+    expect(ctx.commandElements.map((el) => el.id)).not.toContain("q-box");
+  });
+
+  it("marks a single word on line 1, line 2, and line 3 independently", () => {
+    const { text } = questionText();
+    const boxes = unsysCanvasTextWordBoxes(text);
+    const which = boxes.find((box) => box.text === "Which")!;
+    const rim = boxes.find((box) => box.text === "rim")!;
+    const compared = boxes.find((box) => box.text === "compared?")!;
+    expect(unsysCanvasMarkerTextExcerpt(text, [paintWord(which)])).toBe("Which");
+    expect(unsysCanvasMarkerTextExcerpt(text, [paintWord(rim)])).toBe("rim");
+    expect(unsysCanvasMarkerTextExcerpt(text, [paintWord(compared)])).toBe("compared?");
+  });
+
+  it("keeps center-aligned and right-aligned first words on line 3", () => {
+    const left = unsysCanvasTextWordBoxes(questionText("left").text).find((box) => box.text === "predicts,")!;
+    for (const align of ["center", "right"] as const) {
+      const { text } = questionText(align);
+      const boxes = unsysCanvasTextWordBoxes(text);
+      const predicts = boxes.find((box) => box.text === "predicts,")!;
+      expect(predicts.line).toBe(2);
+      expect(predicts.rect.minX).toBeGreaterThan(left.rect.minX);
+      expect(unsysCanvasMarkerTextExcerpt(text, [paintWord(predicts)])).toBe("predicts,");
+    }
+  });
+
+  it("does not bleed vertically from line 3 onto line 2 even with a fat stored radius", () => {
+    const { text, height } = questionText();
+    const linePx = height / 3;
+    const y = text.y + 2 * linePx + linePx / 2;
+    const fat = stroke(
+      "fat",
+      [
+        { x: text.x + 4, y },
+        { x: text.x + 48, y },
+      ],
+      18,
+    );
+    const excerpt = unsysCanvasMarkerTextExcerpt(text, [fat]);
+    expect(excerpt).toMatch(/predicts,/);
+    expect(excerpt).not.toMatch(/hypothesis/);
+    expect(excerpt).not.toMatch(/measured/);
+  });
+});
+
+describe("marker viewport conversion", () => {
+  it("matches Excalidraw scene math with zoom, scroll, and host offset", () => {
+    const scene = unsysCanvasClientToScene(
+      { clientX: 640, clientY: 400 },
+      { scrollX: 80, scrollY: -30, zoom: { value: 2 }, offsetLeft: 16, offsetTop: 8 },
+      { left: 200, top: 100 },
+    );
+    expect(scene).toEqual({
+      x: (640 - 200) / 2 - 80,
+      y: (400 - 100) / 2 - -30,
+    });
   });
 });
 
@@ -204,11 +355,6 @@ describe("marker command wiring", () => {
     expect(hook).not.toContain("commitScene");
     expect(hook).not.toContain("selectedElementIds");
     expect(hook).not.toContain("points.length < 2");
-    const composer = readRepo("components/excalidraw-canvas/canvas-prompt-composer.tsx");
-    expect(composer).toContain("data-unsys-canvas-marker-status");
-    expect(composer).toContain("data-unsys-canvas-marker-clear");
-    expect(composer).toContain("onClearMarker");
-    expect(composer).toContain("data-unsys-canvas-prompt-chip-clear");
     const commands = readRepo("components/excalidraw-canvas/use-work-canvas-commands.ts");
     expect(commands).toContain("unsysCanvasCommandElementsFromMarker");
     expect(commands).toContain('action === "marker"');

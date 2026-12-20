@@ -74,7 +74,7 @@ export const UNSYS_CANVAS_COMMANDS = [
   },
   {
     id: "draw",
-    label: "Do/run",
+    label: "Run",
     slash: "run",
     tooltip: "Work the highlighted problem: carry it out, compute it, or show the result.",
     shortcut: "d",
@@ -813,7 +813,7 @@ export function placeUnsysCanvasQuestionCards(
   });
 }
 
-/** Split a Do/run result into board cards when the reply is clearly multi-part. */
+/** Split a Run result into board cards when the reply is clearly multi-part. */
 export function parseUnsysCanvasExecutionPieces(raw: string | null | undefined): string[] {
   const source = String(raw || "").trim();
   if (!source) return [];
@@ -921,7 +921,7 @@ export type UnsysCanvasCommandRun = {
 function unsysCanvasCommandPrompt(action: UnsysCanvasCommandId): string {
   if (action === "simplify") return "Simplify";
   if (action === "refactor") return "Refactor";
-  if (action === "draw") return "Do/run";
+  if (action === "draw") return "Run";
   if (action === "breakdown") return "Subdivide";
   if (action === "concepts") return "Concepts";
   if (action === "questions") return "Questions";
@@ -1061,7 +1061,7 @@ export function replaceUnsysCanvasSelection(
 /**
  * Local result of a sidebar/dock command click.
  * Subdivide, Focus, and Next mutate now. Refactor drops the original marks
- * immediately, then asks XAI. Simplify, Do/run, Concepts, and Questions keep the
+ * immediately, then asks XAI. Simplify, Run, Concepts, and Questions keep the
  * original and ask. A click that cannot run returns a short board notice instead of going silent.
  */
 export function runUnsysCanvasCommand(input: {

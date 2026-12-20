@@ -51,11 +51,9 @@ Server-safe scene helpers, prompt builders, and the event collector live at `uns
 | `spawnRegion` | | `{ x, y, width?, height? }`. On mount the camera starts here. The host supplies coordinates. |
 | `onBoardWriteRejected` | | `{ code: "NOT_OWNER", elementIds }` when `team_locked` blocks an edit. |
 
-Built-in commands: **Simplify**, **Subdivide**, **Concepts**, **Do/run**, **Refactor**, **Questions**, **Marker**, **Clear marker**. Right-click a selection to run any command (built-ins and host `commands`) from the **Commands** section at the top of Excalidraw's own context menu; the selection is kept. Option/Alt + letter shortcuts and the command rail still work. **Questions** (Alt+Q) places three follow-up questions that help reduce uncertainty. **Do/run** carries out the selected request (compute, solve, write the result) instead of describing what it would do. **Marker** (`K`, the toolbar button, or the Commands box) paints a highlighter overlay to mark words and regions as command context without moving board marks. Pan and zoom while Marker is on to mark several areas; **Clear marker** in the Commands box (next to Marker) or on the prompt bar removes the overlay. Clearing prompt context also removes Marker marks. Generated notes use a collision-aware layout engine so they sit in a free slot beside the selection instead of stacking on existing marks.
+Built-in commands: **Simplify**, **Subdivide**, **Concepts**, **Run**, **Refactor**, **Questions**, **Marker**, **Clear marker**. Right-click a selection to run any command (built-ins and host `commands`) from the **Commands** section at the top of Excalidraw's own context menu; the selection is kept. Option/Alt + letter shortcuts and the command rail still work. **Questions** (Alt+Q) places three follow-up questions that help reduce uncertainty. **Run** carries out the selected request (compute, solve, write the result) instead of describing what it would do. **Marker** (`K`, the toolbar button, or the Commands box) paints a highlighter overlay to mark words and regions as command context without moving board marks. Pan and zoom while Marker is on to mark several areas; **Clear marker** sits next to Marker in the Commands box. Type or dictate directly on the board. Map, Latest, Bookmarks, and Auto-dictation live in the Commands sidebar. Generated notes use a collision-aware layout engine so they sit in a free slot beside the selection instead of stacking on existing marks.
 
-A **prompt box** stays docked at the bottom of the board. Type or dictate into it; Run sends the question. It carries the current selection as a chip (or the whole board when nothing is selected). **Keep question on canvas** (on by default, remembered on this device) places the question next to the selection and binds the answer to it. With that off, only the answer is placed. Answers sit to the right of the selection when there is room, otherwise below, or at the viewport center with no selection.
-
-**Search (⌘K / Ctrl+K)** opens Excalidraw's command palette with this board's commands (including host `commands`), board text and reply pieces (jump/zoom), bookmarks, and **Ask about selection** (focuses the prompt box). Canvas text search remains Excalidraw's Cmd/Ctrl+F. **Mini-map** is Excalidraw's own overview (Map icon on the left of the prompt box; click/drag to pan; the overview opens above the box). **Bookmarks:** Alt+Shift+1–9 (Option on macOS) saves this view (scroll, zoom, and a selected mark if there is one), Alt+1–9 jumps with a short animation, Alt+0 returns to where you were before the last jump. Plain number keys stay with Excalidraw's tools. The **Bookmarks** icon on the left of the prompt box does the same without keys (save to the next free slot with an optional name, jump, rename, delete, back); the list opens above the box. The listener runs in the capture phase and matches `event.code`, so it fires while the board has focus and ignores text fields. They persist in the scene with the board.
+**Search (⌘K / Ctrl+K)** opens Excalidraw's command palette with this board's commands (including host `commands`), board text and reply pieces (jump/zoom), bookmarks, and **Ask about selection**. Canvas text search remains Excalidraw's Cmd/Ctrl+F. **Mini-map** is Excalidraw's own overview (Map in the Commands sidebar; click/drag to pan). **Bookmarks:** Alt+Shift+1–9 (Option on macOS) saves this view (scroll, zoom, and a selected mark if there is one), Alt+1–9 jumps with a short animation, Alt+0 returns to where you were before the last jump. Plain number keys stay with Excalidraw's tools. The **Bookmarks** control in the Commands sidebar does the same without keys (save to the next free slot with an optional name, jump, rename, delete, back). The listener runs in the capture phase and matches `event.code`, so it fires while the board has focus and ignores text fields. They persist in the scene with the board.
 
 ### Keyboard shortcuts and gestures
 
@@ -63,24 +61,23 @@ The in-app cheat sheet shows the same list.
 
 | Keys | What it does |
 | --- | --- |
-| Alt+S / B / C / D / R / Q (Option on a Mac) | Run Simplify, Subdivide, Concepts, Do/run, Refactor or Questions on the selection (Questions also works on the whole board). |
-| / | Focus the prompt box at the bottom of the board. |
-| Alt+M (Option on a Mac) | Start or stop dictation in the prompt box. |
-| Auto-dictation checkbox | When on (default), focusing a board text or the prompt box starts dictation while you type. Stored on this device. |
-| Cmd+K / Ctrl+K | Open or close search: commands, board text, reply pieces, bookmarks, Ask about selection (focuses the prompt box). |
+| Alt+S / B / C / D / R / Q (Option on a Mac) | Apply Simplify, Subdivide, Concepts, Run, Refactor or Questions on the selection (Questions also works on the whole board). |
+| Alt+M (Option on a Mac) | Turn auto-dictation on or off. When on, focusing a board text starts dictation while you type. |
+| Auto-dictation checkbox | When on (default), focusing a board text starts dictation while you type. Stored on this device. Lives in the Commands sidebar. |
+| Cmd+K / Ctrl+K | Open or close search: commands, board text, reply pieces, bookmarks, Ask about selection. |
 | Alt+Shift+1–9 | Save the current view in that bookmark slot. |
 | Alt+1–9 | Jump to that bookmark. |
 | Alt+0 | Go back to where you were before the last jump. |
-| Bookmarks button | Save to the next free slot, jump, rename, delete and go back without keys. Icon on the left of the prompt box. |
-| Map button, or Toggle mini-map in search | Show or hide the overview in the top-right, under the board name and Invite. There is no key for it. |
-| Alt+G (Option on a Mac), or the dock button | Show only the latest generated reply. Esc or the chip turns it off. |
-| K | Marker: paint highlighter on an overlay to mark context. Commands box or K. Pan and zoom while it is on. Esc stops painting. Clear marker in the Commands box or prompt bar removes the marks. |
+| Bookmarks button | Save to the next free slot, jump, rename, delete and go back without keys. Lives in the Commands sidebar. |
+| Map button, or Toggle mini-map in search | Show or hide the overview in the top-right, under the board name and Invite. Map lives in the Commands sidebar. There is no key for it. |
+| Alt+G (Option on a Mac), or the Commands sidebar | Show only the latest generated reply. Esc or the chip turns it off. |
+| K | Marker: paint highlighter on an overlay to mark context. Commands box or K. Pan and zoom while it is on. Esc stops painting. Clear marker next to Marker in the Commands box removes the marks. |
 | Double-click / Ctrl-click | Pick one piece of a long reply. |
 | Alt-drag | Copy a picked piece out of its reply. |
 | Edit, highlight, drag | Drag part of a text onto the board as its own text. The original stays. |
 | Right-click | Commands for the selection, and Pull out term on math pieces. Press and hold on touch. |
 | Cmd+Shift+D / Ctrl+Shift+D | Show or hide the capture log. |
-| Esc | Turn off latest-only view if it is on. Otherwise blur the prompt box, or close search, menus, the bookmark list, the capture log and this sheet. While editing text it ends the edit; otherwise it clears the tool or selection. |
+| Esc | Turn off latest-only view if it is on. Otherwise close search, menus, the bookmark list, the capture log and this sheet. While editing text it ends the edit; otherwise it clears the tool or selection. |
 | Typing in a text box or field | Our shortcuts stay out of the way while you type. Cmd/Ctrl+K still opens search. Cmd/Ctrl+Shift+D still toggles the capture log. |
 
 Excalidraw's own shortcuts still apply. Plain number keys pick tools (1 select, 2 rectangle, 3 diamond, 4 ellipse, 5 arrow, 6 line, 7 draw, 8 text, 9 image, 0 eraser), Cmd/Ctrl+F finds text, Cmd/Ctrl+Z undoes and Cmd/Ctrl+Shift+Z redoes. Excalidraw's Help (?) has the full list.
@@ -136,7 +133,7 @@ Excalidraw's npm component can **draw** other people's cursors (`collaborators`,
 
 1. Host passes `collaboration={createUnsysCanvasWebsocketTransport({ url: "wss://relay.example" })}` (or any object with `open(roomId, handlers)` that sends and receives `Uint8Array` frames).
 2. A user clicks **Invite**. The library writes `#uc1.<roomId>.<key>` (AES-256-GCM key in the fragment only), copies the URL, and shows a short "Link copied" toast.
-3. Anyone who opens that URL joins the same room. Command results (Simplify, Subdivide, Concepts, Do, Refactor, and host extras) are normal scene elements, so they sync with the board.
+3. Anyone who opens that URL joins the same room. Command results (Simplify, Subdivide, Concepts, Run, Refactor, and host extras) are normal scene elements, so they sync with the board.
 
 The GitHub Pages demo defaults to the hosted Railway relay (`wss://unsys-canvas-collab-relay-production.up.railway.app`), so **Invite** works without local setup. Override the URL in **Settings**, or at build time with `NEXT_PUBLIC_COLLAB_RELAY_URL`. To run your own relay:
 

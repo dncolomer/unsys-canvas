@@ -187,8 +187,8 @@ export interface ExcalidrawCanvasProps {
    */
   onLearnerWaitChange?: (wait: { canvasLoading: boolean; waitingForAskReply: boolean }) => void;
   /**
-   * Live speech-bar text. Pass it (even when empty) to show the mic in the
-   * prompt box. Omit it on boards with no microphone.
+   * Live speech-bar text. Pass it (even when empty) to keep dictation wired.
+   * Omit it on boards with no microphone.
    */
   dictateTranscript?: string;
   /** True while the microphone is live. */
@@ -196,7 +196,7 @@ export interface ExcalidrawCanvasProps {
   /** Live think-aloud text without re-rendering the board on every speech tick. */
   getLiveTranscript?: () => string;
   /**
-   * Fires when the prompt-box microphone is turned on or off. Omitted callers
+   * Fires when auto-dictation listening turns on or off. Omitted callers
    * keep the existing transcript feed and do not start a recognizer.
    */
   onDictateActive?: (active: boolean) => void;
@@ -898,10 +898,9 @@ export function ExcalidrawCanvas({
   }, [minimapEnabled]);
   paletteActionsRef.current = {
     runCommand: (id) => handleQuickActionRef.current(id),
-    askSelection: () => commandBridge?.prompt?.focus(),
-    focusPrompt: () => commandBridge?.prompt?.focus(),
+    askSelection: () => handleQuickActionRef.current("ask"),
+    focusPrompt: () => {},
     startDictate: () => {
-      commandBridge?.prompt?.focus();
       commandBridge?.prompt?.toggleMic();
     },
     jumpToElements: (ids) => {
@@ -1037,12 +1036,6 @@ export function ExcalidrawCanvas({
           focusLatest.turnOff();
           return;
         }
-      }
-      if (!typingInField && key === "/" && !event.metaKey && !event.ctrlKey && !event.altKey) {
-        event.preventDefault();
-        event.stopPropagation();
-        commandBridge?.prompt?.focus();
-        return;
       }
       if (
         !typingInField &&
@@ -1638,7 +1631,7 @@ export function ExcalidrawCanvas({
 
 /**
  * Learn/Verify work board — same component, same features. Required props
- * keep Commands, the board prompt, Ask thinking, and XAI apply on.
+ * keep Commands, Ask thinking, and XAI apply on.
  */
 export type WorkCanvasProps = ExcalidrawCanvasProps & {
   boardId: string;

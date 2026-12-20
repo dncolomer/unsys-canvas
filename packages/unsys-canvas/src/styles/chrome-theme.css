@@ -45,54 +45,12 @@
   color: var(--unsys-canvas-sidebar-muted) !important;
 }
 
-[data-unsys-canvas-theme="light"] [data-unsys-canvas-prompt-frame],
-[data-unsys-canvas-theme="light"] [data-unsys-canvas-prompt-frame] form,
-[data-unsys-canvas-theme="light"] [data-unsys-canvas-prompt-chip] {
-  background-color: var(--unsys-canvas-sidebar-panel) !important;
-  border-color: var(--unsys-canvas-sidebar-border) !important;
-  color: var(--unsys-canvas-sidebar-text) !important;
-}
-
-[data-unsys-canvas-theme="light"] [data-unsys-canvas-prompt-field],
-[data-unsys-canvas-theme="light"] [data-unsys-canvas-prompt-input] {
-  background-color: var(--unsys-canvas-sidebar-bg) !important;
-  border-color: var(--unsys-canvas-sidebar-border) !important;
-  color: var(--unsys-canvas-sidebar-text) !important;
-}
-
-[data-unsys-canvas-theme="light"] [data-unsys-canvas-prompt-input]::placeholder {
-  color: var(--unsys-canvas-sidebar-muted) !important;
-}
-
-[data-unsys-canvas-theme="light"] [data-unsys-canvas-prompt-dock] button,
 [data-unsys-canvas-theme="light"] [data-unsys-canvas-minimap-toggle],
 [data-unsys-canvas-theme="light"] [data-unsys-canvas-bookmark-button],
 [data-unsys-canvas-theme="light"] [data-unsys-canvas-focus-latest-toggle] {
   background-color: var(--unsys-canvas-sidebar-panel) !important;
   border-color: var(--unsys-canvas-sidebar-border) !important;
   color: var(--unsys-canvas-sidebar-text) !important;
-}
-
-[data-unsys-canvas-theme="light"] [data-unsys-canvas-prompt-keep] {
-  color: var(--unsys-canvas-sidebar-text) !important;
-}
-
-[data-unsys-canvas-theme="light"] [data-unsys-canvas-prompt-mic]:not([aria-pressed="true"]):not(:disabled) {
-  background-color: var(--unsys-canvas-sidebar-panel) !important;
-  border-color: var(--unsys-canvas-sidebar-border) !important;
-  color: var(--unsys-canvas-sidebar-text) !important;
-}
-
-[data-unsys-canvas-theme="light"] [data-unsys-canvas-prompt-run]:not(:disabled) {
-  background-color: var(--unsys-canvas-sidebar-accent) !important;
-  border-color: var(--unsys-canvas-sidebar-accent) !important;
-  color: var(--unsys-canvas-sidebar-bg) !important;
-}
-
-[data-unsys-canvas-theme="light"] [data-unsys-canvas-prompt-run]:disabled {
-  background-color: var(--unsys-canvas-sidebar-panel) !important;
-  border-color: var(--unsys-canvas-sidebar-border) !important;
-  color: var(--unsys-canvas-sidebar-muted) !important;
 }
 
 [data-unsys-canvas-theme="light"] [data-unsys-canvas-invite],

@@ -39,7 +39,7 @@ describe("command model errors", () => {
       "Questions couldn't run: no xAI API key. Check the API key.",
     );
     expect(formatUnsysCanvasCommandError(new Error("the xAI API returned 429"), { commandId: "draw" })).toMatch(
-      /Do\/run couldn't run: the xAI API returned 429/,
+      /Run couldn't run: the xAI API returned 429/,
     );
     expect(formatUnsysCanvasCommandError(new Error("The operation was aborted"), { commandId: "questions" })).toBe(
       "Questions couldn't run: the xAI API timed out.",

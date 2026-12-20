@@ -20,6 +20,7 @@ import { useExtraCommands } from "@/components/extra-commands-context";
 import { useExtendedCommands } from "@/components/session-view/extended-commands-context";
 import { ExtendedCommandsPanel } from "@/components/session-view/extended-commands-panel";
 import { UNSYS_CANVAS_COMMANDS_TAB_ID } from "@/lib/extended-commands";
+import { WorkCanvasBoardTools } from "@/components/session-view/work-canvas-board-tools";
 import { CANVAS_HELP, SESSION_INSTRUCTIONS, type SessionGuideId } from "@/lib/session-instructions";
 
 const TAB_CLASS =
@@ -46,7 +47,7 @@ export function CanvasCommandRail({
   inertCommands?: boolean;
   /** Icon-only command stripe. */
   collapsed?: boolean;
-  /** Unused. Dictation lives in the prompt box. Kept so hosts can keep passing it. */
+  /** Unused. Auto-dictation lives on board text. Kept so hosts can keep passing it. */
   dictateListening?: boolean;
 }) {
   void dictateListening;
@@ -124,6 +125,7 @@ export function CanvasCommandRail({
           <div data-unsys-canvas-commands-inert="" className="absolute inset-0 z-10" aria-hidden />
         ) : null}
         {commandTiles}
+        <WorkCanvasBoardTools collapsed inert={inertCommands} />
       </div>
     );
   }
@@ -159,11 +161,12 @@ export function CanvasCommandRail({
         </div>
       </div>
       {commandsOpen ? (
-        <div data-unsys-canvas-commands className="relative flex flex-col overflow-hidden">
+        <div data-unsys-canvas-commands className="relative flex min-h-0 flex-col overflow-x-visible overflow-y-auto">
           {inertCommands ? (
             <div data-unsys-canvas-commands-inert="" className="absolute inset-0 z-10" aria-hidden />
           ) : null}
           {commandTiles}
+          <WorkCanvasBoardTools inert={inertCommands} />
           <ExtendedCommandsPanel tabId={UNSYS_CANVAS_COMMANDS_TAB_ID} />
         </div>
       ) : tab === "help" ? (

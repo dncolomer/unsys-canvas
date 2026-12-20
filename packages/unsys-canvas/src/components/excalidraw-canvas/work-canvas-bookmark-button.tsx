@@ -11,15 +11,15 @@ import {
   unsysCanvasBookmarkShortcutLabels,
   type UnsysCanvasBookmark,
 } from "@/lib/work-canvas/work-canvas-bookmarks";
-import { unsysCanvasPromptPanelOffsetLeftPx } from "@/lib/work-canvas/work-canvas-chrome";
 
 const SMALL_BUTTON_CLASS =
   "border border-white/35 bg-black px-1.5 py-0.5 font-mono text-[10px] text-white/85 hover:border-white hover:text-white disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-white/35";
 
 /**
- * Bookmarks toggle inside the bottom prompt widget. Everything the Alt shortcuts
+ * Bookmarks toggle in the Commands sidebar. Everything the Alt shortcuts
  * do, without key combos: save the current view in the next free slot, jump,
- * rename, delete, and go back. The list opens above the widget.
+ * rename, delete, and go back. The list is position:fixed so the sidebar
+ * cannot clip it.
  */
 export function WorkCanvasBookmarkButton({
   bookmarks,
@@ -30,6 +30,7 @@ export function WorkCanvasBookmarkButton({
   onDelete,
   onBack,
   onOpenChange,
+  disabled = false,
 }: {
   bookmarks: readonly UnsysCanvasBookmark[];
   canGoBack: boolean;
@@ -39,11 +40,12 @@ export function WorkCanvasBookmarkButton({
   onDelete: (slot: number) => void;
   onBack: () => void;
   onOpenChange?: (open: boolean) => void;
+  disabled?: boolean;
 }) {
   const [open, setOpenState] = useState(false);
   const [name, setName] = useState("");
   const [editing, setEditing] = useState<{ slot: number; value: string } | null>(null);
-  const [offsetLeft, setOffsetLeft] = useState(0);
+  const [panelPos, setPanelPos] = useState({ top: 0, left: 0 });
   const rootRef = useRef<HTMLDivElement | null>(null);
   const full = bookmarks.length >= UNSYS_CANVAS_BOOKMARK_SLOTS.length;
 
@@ -58,28 +60,32 @@ export function WorkCanvasBookmarkButton({
     const anchor = rootRef.current;
     if (!anchor) return;
     const place = () => {
-      const dock = anchor.closest("[data-unsys-canvas-prompt-frame]");
       const panel = anchor.querySelector("[data-unsys-canvas-bookmark-popover]");
-      if (!dock) return;
-      const next = unsysCanvasPromptPanelOffsetLeftPx({
-        dockLeft: dock.getBoundingClientRect().left,
-        anchorLeft: anchor.getBoundingClientRect().left,
-        panelWidth: panel?.getBoundingClientRect().width || 288,
-        viewportWidth: window.innerWidth,
-      });
-      setOffsetLeft((prev) => (prev === next ? prev : next));
+      const rect = anchor.getBoundingClientRect();
+      const width = panel?.getBoundingClientRect().width || 288;
+      const height = panel?.getBoundingClientRect().height || 240;
+      const pad = 8;
+      let left = rect.right + pad;
+      let top = rect.top;
+      if (left + width > window.innerWidth - pad) {
+        left = Math.max(pad, rect.left - width - pad);
+      }
+      if (top + height > window.innerHeight - pad) {
+        top = Math.max(pad, window.innerHeight - height - pad);
+      }
+      setPanelPos((prev) => (prev.top === top && prev.left === left ? prev : { top, left }));
     };
     place();
     const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(place) : null;
     ro?.observe(anchor);
-    const dock = anchor.closest("[data-unsys-canvas-prompt-frame]");
-    if (dock) ro?.observe(dock);
     const panel = anchor.querySelector("[data-unsys-canvas-bookmark-popover]");
     if (panel) ro?.observe(panel);
     window.addEventListener("resize", place);
+    window.addEventListener("scroll", place, true);
     return () => {
       ro?.disconnect();
       window.removeEventListener("resize", place);
+      window.removeEventListener("scroll", place, true);
     };
   }, [open]);
 
@@ -122,7 +128,11 @@ export function WorkCanvasBookmarkButton({
         aria-expanded={open}
         aria-label="Bookmarks"
         title="Bookmarks: save this view, jump to a saved one, or go back"
-        onClick={() => setOpen(!open)}
+        disabled={disabled}
+        onClick={() => {
+          if (disabled) return;
+          setOpen(!open);
+        }}
         className={open ? UNSYS_CANVAS_DOCK_ICON_ACTIVE_CLASS : UNSYS_CANVAS_DOCK_ICON_CLASS}
       >
         <CommandMark id="bookmark" className="h-3.5 w-3.5" />
@@ -141,10 +151,10 @@ export function WorkCanvasBookmarkButton({
           role="dialog"
           aria-label="Bookmarks"
           data-unsys-canvas-bookmark-popover
-          className="pointer-events-auto absolute bottom-full z-[60] w-72 border border-white bg-black p-3 text-white shadow-lg"
+          className="pointer-events-auto fixed z-[80] w-72 border border-white bg-black p-3 text-white shadow-lg"
           style={{
-            marginBottom: "var(--unsys-canvas-prompt-panel-clearance, 2.75rem)",
-            left: offsetLeft,
+            top: panelPos.top,
+            left: panelPos.left,
           }}
           onKeyDown={(event) => event.stopPropagation()}
         >

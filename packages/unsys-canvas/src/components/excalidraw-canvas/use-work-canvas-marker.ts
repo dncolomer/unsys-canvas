@@ -70,11 +70,27 @@ export function useWorkCanvasMarker(input: {
     const api = apiRef.current;
     if (!host || !api) return;
 
-    const scenePoint = (event: PointerEvent): UnsysCanvasPoint =>
-      unsysCanvasClientToScene(
+    const scenePoint = (event: PointerEvent): UnsysCanvasPoint => {
+      const appState = (api.getAppState() ?? {}) as {
+        scrollX?: number;
+        scrollY?: number;
+        zoom?: { value?: number } | number;
+        offsetLeft?: number;
+        offsetTop?: number;
+      };
+      const hostBox = host.getBoundingClientRect();
+      return unsysCanvasClientToScene(
         { clientX: event.clientX, clientY: event.clientY },
-        api.getAppState() ?? {},
+        {
+          scrollX: appState.scrollX,
+          scrollY: appState.scrollY,
+          zoom: appState.zoom,
+          offsetLeft: appState.offsetLeft,
+          offsetTop: appState.offsetTop,
+        },
+        { left: hostBox.left, top: hostBox.top },
       );
+    };
 
     const onDown = (event: PointerEvent) => {
       const target = event.target as HTMLElement | null;

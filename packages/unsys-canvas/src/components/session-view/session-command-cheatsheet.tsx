@@ -160,7 +160,7 @@ export function CanvasCommandCheatsheet({
                 </span>
               </div>
               <p className="mt-1 font-mono text-[11px] leading-snug text-white/70">
-                Opens Excalidraw&apos;s command palette with this board&apos;s commands, text and reply pieces, bookmarks, and Ask about selection (focuses the prompt box). Canvas text search remains Cmd/Ctrl+F.
+                Opens Excalidraw&apos;s command palette with this board&apos;s commands, text and reply pieces, bookmarks, and Ask about selection. Canvas text search remains Cmd/Ctrl+F.
               </p>
             </div>
           </li>
@@ -176,7 +176,7 @@ export function CanvasCommandCheatsheet({
                 </span>
               </div>
               <p className="mt-1 font-mono text-[11px] leading-snug text-white/70">
-                Excalidraw&apos;s overview, opened from the Map icon on the left of the prompt box. It appears in the top-right, under the board name and Invite. Click or drag it to pan.
+                Excalidraw&apos;s overview, opened from Map in the Commands sidebar. It appears in the top-right, under the board name and Invite. Click or drag it to pan.
               </p>
             </div>
           </li>
@@ -192,7 +192,7 @@ export function CanvasCommandCheatsheet({
                 </span>
               </div>
               <p className="mt-1 font-mono text-[11px] leading-snug text-white/70">
-                Alt+Shift+1–9 saves this view (scroll, zoom, and a selected mark if there is one). Alt+1–9 jumps there. Alt+0 returns to where you were before the last jump. Plain number keys keep switching tools. Or use the Bookmarks icon on the left of the prompt box: save to the next free slot, jump, rename, delete and go back. The list opens above the box. They save with the board.
+                Alt+Shift+1–9 saves this view (scroll, zoom, and a selected mark if there is one). Alt+1–9 jumps there. Alt+0 returns to where you were before the last jump. Plain number keys keep switching tools. Or use Bookmarks in the Commands sidebar: save to the next free slot, jump, rename, delete and go back. They save with the board.
               </p>
             </div>
           </li>

@@ -231,66 +231,149 @@ export function unsysCanvasMarkerHitsElement(
   return false;
 }
 
-function wrapLine(line: string, maxWidth: number, charWidth: number): string[] {
-  const width = Math.max(8, maxWidth);
-  const cw = Math.max(0.5, charWidth);
-  if (!line) return [""];
-  if (line.length * cw <= width + 0.5) return [line];
-  const words = line.split(/(\s+)/);
-  const rows: string[] = [];
-  let current = "";
-  for (const piece of words) {
-    const next = `${current}${piece}`;
-    if (current && next.length * cw > width && piece.trim()) {
-      rows.push(current.replace(/\s+$/g, ""));
-      current = piece.replace(/^\s+/g, "");
-    } else {
-      current = next;
-    }
+function cssFontForFamily(fontFamily: number, fontSize: number): string {
+  const family =
+    fontFamily === 2
+      ? "Helvetica, Arial, sans-serif"
+      : fontFamily === 3
+        ? "Cascadia, Consolas, monospace"
+        : "Virgil, Segoe UI Emoji, sans-serif";
+  return `${Math.max(8, fontSize)}px ${family}`;
+}
+
+/** Proportional glyph widths when Canvas 2D measureText is unavailable (Node tests). */
+export function unsysCanvasEstimateGlyphWidth(text: string, fontSize: number): number {
+  const size = Math.max(8, fontSize);
+  let width = 0;
+  for (const ch of text) {
+    if (ch === " " || ch === "\t") width += size * 0.33;
+    else if (",.;:!'".includes(ch)) width += size * 0.28;
+    else if ("iIlj1".includes(ch)) width += size * 0.3;
+    else if ("mwMW@".includes(ch)) width += size * 0.82;
+    else width += size * 0.56;
   }
-  if (current.trim() || !rows.length) rows.push(current.replace(/\s+$/g, ""));
-  return rows.length ? rows : [line];
+  return width;
+}
+
+let measureCtx: CanvasRenderingContext2D | null | undefined;
+
+function canvasMeasureContext(): CanvasRenderingContext2D | null {
+  if (measureCtx !== undefined) return measureCtx;
+  try {
+    if (typeof OffscreenCanvas !== "undefined") {
+      const canvas = new OffscreenCanvas(1, 1);
+      measureCtx = canvas.getContext("2d") as unknown as CanvasRenderingContext2D | null;
+      return measureCtx;
+    }
+    if (typeof document !== "undefined") {
+      const canvas = document.createElement("canvas");
+      measureCtx = canvas.getContext("2d");
+      return measureCtx;
+    }
+  } catch {
+    /* Node / jsdom without canvas */
+  }
+  measureCtx = null;
+  return null;
+}
+
+export function unsysCanvasMeasureTextWidth(
+  text: string,
+  fontSize: number,
+  fontFamily = 1,
+): number {
+  const ctx = canvasMeasureContext();
+  if (ctx) {
+    ctx.font = cssFontForFamily(fontFamily, fontSize);
+    const width = ctx.measureText(text).width;
+    if (Number.isFinite(width) && width > 0) return width;
+  }
+  return unsysCanvasEstimateGlyphWidth(text, fontSize);
+}
+
+export function unsysCanvasRenderedTextLines(el: UnsysCanvasElement): string[] {
+  const rendered = String(el.text ?? "")
+    .replace(/\r\n/g, "\n")
+    .replace(/\u000b/g, "\n");
+  if (rendered.length) return rendered.split("\n");
+  return [];
+}
+
+export function unsysCanvasTextLineHeightPx(el: UnsysCanvasElement, lineCount: number): number {
+  const fontSize = Math.max(8, finite(el.fontSize, 20));
+  const lineHeight = finite(el.lineHeight, 1.25) || 1.25;
+  const fromFont = fontSize * lineHeight;
+  const height = finite(el.height);
+  if (lineCount > 0 && height > 0) return height / lineCount;
+  return fromFont;
+}
+
+function rotateAround(
+  point: UnsysCanvasPoint,
+  origin: UnsysCanvasPoint,
+  angle: number,
+): UnsysCanvasPoint {
+  if (!angle) return point;
+  const dx = point.x - origin.x;
+  const dy = point.y - origin.y;
+  const cos = Math.cos(angle);
+  const sin = Math.sin(angle);
+  return {
+    x: origin.x + dx * cos - dy * sin,
+    y: origin.y + dx * sin + dy * cos,
+  };
+}
+
+function lineOriginX(
+  boxX: number,
+  boxWidth: number,
+  lineWidth: number,
+  textAlign: string,
+): number {
+  if (textAlign === "center") return boxX + (boxWidth - lineWidth) / 2;
+  if (textAlign === "right") return boxX + boxWidth - lineWidth;
+  return boxX;
 }
 
 export function unsysCanvasTextWordBoxes(el: UnsysCanvasElement): UnsysCanvasTextWordBox[] {
-  const raw = String(el.originalText ?? el.text ?? "");
-  if (!raw.trim() || el.isDeleted) return [];
+  if (el.isDeleted) return [];
+  const lines = unsysCanvasRenderedTextLines(el);
+  if (!lines.length || !lines.some((line) => line.trim())) return [];
   const x = finite(el.x);
   const y = finite(el.y);
   const width = Math.max(1, finite(el.width, 1));
+  const height = Math.max(0, finite(el.height));
   const fontSize = Math.max(8, finite(el.fontSize, 20));
-  const lineHeight = finite(el.lineHeight, 1.25) || 1.25;
-  const linePx = fontSize * lineHeight;
-  const charWidth = fontSize * 0.62;
-  const sourceLines = raw.replace(/\r\n/g, "\n").split("\n");
-  const rows: { text: string; y: number }[] = [];
-  for (const source of sourceLines) {
-    const wrapped = wrapLine(source, width, charWidth);
-    for (const row of wrapped) {
-      rows.push({ text: row, y: y + rows.length * linePx });
-    }
-  }
+  const fontFamily = Number(el.fontFamily) || 1;
+  const textAlign = String(el.textAlign || "left").toLowerCase();
+  const verticalAlign = String(el.verticalAlign || "top").toLowerCase();
+  const linePx = unsysCanvasTextLineHeightPx(el, lines.length);
+  const contentH = linePx * lines.length;
+  let originY = y;
+  if (verticalAlign === "middle") originY = y + (height - contentH) / 2;
+  else if (verticalAlign === "bottom") originY = y + height - contentH;
   const boxes: UnsysCanvasTextWordBox[] = [];
   let index = 0;
-  rows.forEach((row, line) => {
-    const text = row.text;
-    const rowWidth = Math.max(width, Math.max(1, text.length) * charWidth);
-    const unit = text.length ? rowWidth / text.length : charWidth;
+  lines.forEach((line, lineIndex) => {
+    const lineWidth = unsysCanvasMeasureTextWidth(line, fontSize, fontFamily);
+    const startX = lineOriginX(x, width, lineWidth, textAlign);
+    const rowY = originY + lineIndex * linePx;
     const re = /\S+/g;
     let match: RegExpExecArray | null;
-    while ((match = re.exec(text))) {
-      const start = match.index;
+    while ((match = re.exec(line))) {
       const word = match[0]!;
-      const minX = x + start * unit;
+      const prefix = line.slice(0, match.index);
+      const minX = startX + unsysCanvasMeasureTextWidth(prefix, fontSize, fontFamily);
+      const wordW = unsysCanvasMeasureTextWidth(word, fontSize, fontFamily);
       boxes.push({
         text: word,
-        line,
+        line: lineIndex,
         index,
         rect: {
           minX,
-          minY: row.y,
-          maxX: minX + word.length * unit,
-          maxY: row.y + linePx,
+          minY: rowY,
+          maxX: minX + Math.max(1, wordW),
+          maxY: rowY + linePx,
         },
       });
       index += 1;
@@ -305,9 +388,7 @@ function phrasesFromMarkedWords(words: readonly UnsysCanvasTextWordBox[]): strin
   let current: string[] = [];
   let prev: UnsysCanvasTextWordBox | null = null;
   for (const word of words) {
-    if (prev && word.index === prev.index + 1 && word.line === prev.line) {
-      current.push(word.text);
-    } else if (prev && word.index === prev.index + 1) {
+    if (prev && word.line === prev.line && word.index === prev.index + 1) {
       current.push(word.text);
     } else {
       if (current.length) phrases.push(current.join(" "));
@@ -319,6 +400,91 @@ function phrasesFromMarkedWords(words: readonly UnsysCanvasTextWordBox[]): strin
   return phrases;
 }
 
+/** Core of the airbrush, not the outer blur. Never as tall as a neighboring line. */
+export function unsysCanvasMarkerWordHitRadius(
+  stroke: Pick<UnsysCanvasMarkerStroke, "radius">,
+  lineHeight: number,
+): number {
+  const visual = Math.max(0, finite(stroke.radius, UNSYS_CANVAS_MARKER_RADIUS));
+  const line = Math.max(8, finite(lineHeight, 20));
+  return Math.min(visual * 0.52, line * 0.36);
+}
+
+function insetWordRect(rect: UnsysCanvasRect, lineHeight: number): UnsysCanvasRect {
+  const padY = Math.min(5, Math.max(1.5, lineHeight * 0.18));
+  const padX = 0.5;
+  const next = {
+    minX: rect.minX + padX,
+    maxX: rect.maxX - padX,
+    minY: rect.minY + padY,
+    maxY: rect.maxY - padY,
+  };
+  if (next.maxX <= next.minX) {
+    next.minX = rect.minX;
+    next.maxX = rect.maxX;
+  }
+  if (next.maxY <= next.minY) {
+    next.minY = rect.minY;
+    next.maxY = rect.maxY;
+  }
+  return next;
+}
+
+function pointHitsWordBand(
+  point: UnsysCanvasPoint,
+  rect: UnsysCanvasRect,
+  horizRadius: number,
+): boolean {
+  const dy = Math.max(rect.minY - point.y, 0, point.y - rect.maxY);
+  const dx = Math.max(rect.minX - point.x, 0, point.x - rect.maxX);
+  return dy <= 0.85 && dx <= horizRadius + 1e-6;
+}
+
+export function unsysCanvasStrokeHitsWord(
+  stroke: Pick<UnsysCanvasMarkerStroke, "points" | "radius">,
+  rect: UnsysCanvasRect | null | undefined,
+  lineHeight: number,
+  localPoints?: readonly UnsysCanvasPoint[] | null,
+): boolean {
+  if (!rect) return false;
+  const radius = unsysCanvasMarkerWordHitRadius(stroke, lineHeight);
+  const tight = insetWordRect(rect, lineHeight);
+  const points = (localPoints ?? stroke.points ?? []).filter(
+    (point) => Number.isFinite(point.x) && Number.isFinite(point.y),
+  );
+  if (!points.length) return false;
+  const hits = (point: UnsysCanvasPoint) => pointHitsWordBand(point, tight, radius);
+  if (points.some(hits)) return true;
+  for (let i = 0; i < points.length - 1; i += 1) {
+    const a = points[i]!;
+    const b = points[i + 1]!;
+    const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+    const nearest = closestPointOnSegment(
+      { x: (tight.minX + tight.maxX) / 2, y: (tight.minY + tight.maxY) / 2 },
+      a,
+      b,
+    );
+    if (hits(mid) || hits(nearest)) return true;
+  }
+  return false;
+}
+
+function localStrokePoints(
+  stroke: Pick<UnsysCanvasMarkerStroke, "points">,
+  el: UnsysCanvasElement,
+): UnsysCanvasPoint[] {
+  const points = (stroke.points ?? []).filter(
+    (point) => Number.isFinite(point.x) && Number.isFinite(point.y),
+  );
+  const angle = finite(el.angle);
+  if (!angle) return points;
+  const origin = {
+    x: finite(el.x) + finite(el.width) / 2,
+    y: finite(el.y) + finite(el.height) / 2,
+  };
+  return points.map((point) => rotateAround(point, origin, -angle));
+}
+
 export function unsysCanvasMarkerTextExcerpt(
   el: UnsysCanvasElement,
   strokes: readonly UnsysCanvasMarkerStroke[],
@@ -326,27 +492,17 @@ export function unsysCanvasMarkerTextExcerpt(
   if (!strokes.length) return "";
   const boxes = unsysCanvasTextWordBoxes(el);
   if (!boxes.length) return "";
+  const linePx = unsysCanvasTextLineHeightPx(el, Math.max(1, unsysCanvasRenderedTextLines(el).length));
   const marked = boxes.filter((box) =>
-    strokes.some((stroke) => unsysCanvasStrokeHitsRect(stroke, box.rect)),
+    strokes.some((stroke) =>
+      unsysCanvasStrokeHitsWord(stroke, box.rect, linePx, localStrokePoints(stroke, el)),
+    ),
   );
   if (!marked.length) return "";
-  const full = String(el.originalText ?? el.text ?? "").replace(/\s+/g, " ").trim();
+  const rendered = unsysCanvasRenderedTextLines(el).join(" ").replace(/\s+/g, " ").trim();
   const shortNote = boxes.length <= 6;
   const coverage = marked.length / boxes.length;
-  const textRect = unsysCanvasMarkRect(el);
-  const markedUnion = unsysCanvasUnionRects(marked.map((box) => box.rect));
-  const areaCovered =
-    textRect && markedUnion
-      ? Math.max(
-          0,
-          (Math.min(textRect.maxX, markedUnion.maxX) - Math.max(textRect.minX, markedUnion.minX)) *
-            (Math.min(textRect.maxY, markedUnion.maxY) - Math.max(textRect.minY, markedUnion.minY)),
-        ) /
-        Math.max(1, (textRect.maxX - textRect.minX) * (textRect.maxY - textRect.minY))
-      : 0;
-  if ((shortNote && coverage >= 0.5) || coverage >= 0.72 || areaCovered >= 0.7) {
-    return full;
-  }
+  if (shortNote && coverage >= 0.5) return rendered;
   return phrasesFromMarkedWords(marked).join(" … ");
 }
 
@@ -400,6 +556,11 @@ export function unsysCanvasMarkerContext(
   const excerpts: string[] = [];
   const marked: UnsysCanvasElement[] = [];
   const command: UnsysCanvasElement[] = [];
+  const boundTextContainerIds = new Set(
+    live
+      .filter((el) => el.type === "text" && typeof el.containerId === "string" && el.containerId)
+      .map((el) => String(el.containerId)),
+  );
   for (const el of live) {
     if (el.type === "text") {
       const excerpt = unsysCanvasMarkerTextExcerpt(el, ink);
@@ -409,6 +570,7 @@ export function unsysCanvasMarkerContext(
       command.push({ ...el, text: excerpt, originalText: excerpt });
       continue;
     }
+    if (boundTextContainerIds.has(el.id)) continue;
     if (unsysCanvasMarkerHitsElement(ink, el)) {
       marked.push(el);
       command.push(el);

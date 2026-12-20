@@ -162,6 +162,16 @@ describe("layer 2: drop placement and fragments", () => {
       ),
     ).toEqual({ x: 200, y: 30 });
     expect(unsysCanvasClientToScene({ clientX: 10, clientY: 10 }, { zoom: 0 })).toEqual({ x: 10, y: 10 });
+    expect(
+      unsysCanvasClientToScene(
+        { clientX: 420, clientY: 260 },
+        { scrollX: -40, scrollY: 20, zoom: { value: 1.5 }, offsetLeft: 0, offsetTop: 0 },
+        { left: 120, top: 80 },
+      ),
+    ).toEqual({
+      x: (420 - 120) / 1.5 - -40,
+      y: (260 - 80) / 1.5 - 20,
+    });
   });
 
   it("finds where a ray leaves a box", () => {

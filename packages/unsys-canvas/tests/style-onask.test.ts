@@ -104,7 +104,8 @@ describe("clean board defaults", () => {
     expect(readRepo("UnsysCanvas.tsx")).toContain("unsysCanvasResolvedTheme");
     const chrome = readRepo("styles/chrome-theme.css");
     expect(chrome).toContain('[data-unsys-canvas-theme="light"]');
-    expect(chrome).toContain("[data-unsys-canvas-prompt-frame]");
+    expect(chrome).toContain("[data-unsys-canvas-minimap-toggle]");
+    expect(chrome).toContain("[data-unsys-canvas-bookmark-button]");
     expect(readRepo("styles.css")).toContain("chrome-theme.css");
   });
 });
@@ -114,7 +115,8 @@ describe("command chrome", () => {
     const surface = readRepo("components/ExcalidrawCanvas.tsx");
     const bar = readRepo("components/excalidraw-canvas/canvas-prompt-bar.tsx");
     expect(surface + bar).not.toMatch(/command-dock/);
-    expect(bar).toContain("CanvasPromptComposer");
+    expect(bar).not.toContain("CanvasPromptComposer");
+    expect(bar).toContain("usePublishCanvasCommandApi");
     expect(bar).not.toMatch(/command-dock/);
     expect(readRepo("components/session-view/session-guide-panel.tsx")).toContain(
       "data-unsys-canvas-command=",

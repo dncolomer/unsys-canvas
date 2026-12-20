@@ -57,7 +57,7 @@ export function UnsysCanvasDictateButton({
   onLiveText: (text: string) => void;
   /** Stop. The canvas records the finished transcript. */
   onCommit: (text: string) => void;
-  /** Stop and run Do/run on the dictate note. */
+  /** Stop and run Run on the dictate note. */
   onRun?: (text: string) => void;
   /** Optional. Calibration starts speech only while this button is active. */
   onActiveChange?: (active: boolean) => void;
@@ -69,7 +69,7 @@ export function UnsysCanvasDictateButton({
   plate?: boolean;
   /** Collapsed rail: square icon, no label. */
   iconOnly?: boolean;
-  /** When the shared mic stops (Do/run, etc.), drop out of the recording UI. */
+  /** When the shared mic stops (Run, etc.), drop out of the recording UI. */
   listening?: boolean;
 }) {
   const [dictating, setDictating] = useState(false);

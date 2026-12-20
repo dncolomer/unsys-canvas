@@ -43,7 +43,7 @@ export function WorkCanvasFocusLatestChip({
   return (
     <div
       data-unsys-canvas-focus-latest-chip
-      className="pointer-events-auto absolute bottom-24 left-1/2 z-30 flex -translate-x-1/2 items-center gap-1 border border-white/45 bg-black px-1.5 py-0.5 font-mono text-[11px] text-white/90"
+      className="pointer-events-auto absolute bottom-4 left-1/2 z-30 flex -translate-x-1/2 items-center gap-1 border border-white/45 bg-black px-1.5 py-0.5 font-mono text-[11px] text-white/90"
       role="status"
     >
       <span>{UNSYS_CANVAS_FOCUS_LATEST_CHIP_LABEL}</span>
@@ -66,7 +66,7 @@ export function WorkCanvasFocusLatestHint({ message }: { message: string | null 
   return (
     <div
       data-unsys-canvas-focus-latest-hint
-      className="pointer-events-none absolute bottom-24 left-1/2 z-30 -translate-x-1/2 border border-white/40 bg-black px-3 py-2 font-mono text-[11px] text-white"
+      className="pointer-events-none absolute bottom-4 left-1/2 z-30 -translate-x-1/2 border border-white/40 bg-black px-3 py-2 font-mono text-[11px] text-white"
       role="status"
     >
       {message}
