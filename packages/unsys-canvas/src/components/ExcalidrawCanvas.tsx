@@ -1591,7 +1591,6 @@ export function ExcalidrawCanvas({
           autoDictation={autoDictation.autoDictation}
           onAutoDictationChange={autoDictation.setAutoDictation}
           autoDictationListening={autoDictation.listening}
-          autoDictationInterim={autoDictation.interim}
           autoDictationUnsupported={autoDictation.unsupported}
           autoDictationDenied={autoDictation.denied}
           onSubmitPrompt={submitPrompt}

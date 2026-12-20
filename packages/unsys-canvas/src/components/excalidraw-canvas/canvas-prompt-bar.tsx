@@ -30,7 +30,6 @@ export function CanvasPromptBar({
   autoDictation = true,
   onAutoDictationChange,
   autoDictationListening = false,
-  autoDictationInterim = "",
   autoDictationUnsupported = false,
   autoDictationDenied = false,
   markMode,
@@ -68,7 +67,6 @@ export function CanvasPromptBar({
   autoDictation?: boolean;
   onAutoDictationChange?: (value: boolean) => void;
   autoDictationListening?: boolean;
-  autoDictationInterim?: string;
   autoDictationUnsupported?: boolean;
   autoDictationDenied?: boolean;
   markMode?: MarkMode | null;
@@ -175,7 +173,6 @@ export function CanvasPromptBar({
       autoDictation={autoDictation}
       onAutoDictationChange={onAutoDictationChange}
       autoDictationListening={autoDictationListening}
-      autoDictationInterim={autoDictationInterim}
       autoDictationUnsupported={autoDictationUnsupported}
       autoDictationDenied={autoDictationDenied}
       askInFlight={askInFlight}

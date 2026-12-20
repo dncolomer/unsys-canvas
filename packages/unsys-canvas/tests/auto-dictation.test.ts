@@ -1,12 +1,18 @@
 import { describe, expect, it } from "vitest";
 import {
+  applyUnsysCanvasDictationResult,
   applyUnsysCanvasDictationSpeech,
   applyUnsysCanvasDictationTyping,
+  emptyUnsysCanvasDictationMerge,
+  emptyUnsysCanvasDictationSession,
   insertUnsysCanvasDictationFinal,
   readUnsysCanvasAutoDictation,
+  reduceUnsysCanvasDictation,
   unsysCanvasDictationFinalDelta,
+  unsysCanvasSpeechShouldRestart,
   writeUnsysCanvasAutoDictation,
 } from "@/lib/work-canvas/work-canvas-auto-dictation";
+import { readExcalidrawSurface, readRepo } from "./helpers/surface-source";
 
 describe("auto-dictation merge", () => {
   it("defaults on and persists the toggle", () => {
@@ -26,7 +32,7 @@ describe("auto-dictation merge", () => {
 
   it("inserts finalized speech at the caret without clobbering typed text", () => {
     const typed = applyUnsysCanvasDictationTyping({ value: "", cursor: 0 }, "hello", 5);
-    const spoken = applyUnsysCanvasDictationSpeech(typed, { lastFinal: "" }, "world");
+    const spoken = applyUnsysCanvasDictationSpeech(typed, emptyUnsysCanvasDictationMerge(), "world");
     expect(spoken.field.value).toBe("hello world");
     expect(spoken.field.cursor).toBe(spoken.field.value.length);
     const moreType = applyUnsysCanvasDictationTyping(spoken.field, "hello world!", 12);
@@ -43,5 +49,121 @@ describe("auto-dictation merge", () => {
     expect(unsysCanvasDictationFinalDelta("one two", "one two three")).toBe("three");
     expect(unsysCanvasDictationFinalDelta("one two", "one two")).toBe("");
     expect(unsysCanvasDictationFinalDelta("one two three", "one two")).toBe("");
+  });
+
+  it("writes live speech into the board editor at the caret, not a separate bar buffer", () => {
+    const board = applyUnsysCanvasDictationTyping(
+      { value: "", cursor: 0 },
+      "Notes",
+      5,
+    );
+    const live = applyUnsysCanvasDictationResult(board, emptyUnsysCanvasDictationMerge(), {
+      final: "the slope",
+      interim: "is",
+    });
+    expect(live.field.value).toBe("Notes the slope is");
+    expect(live.state.interim).toBe("is");
+    expect(live.state.interimAt).toBe(live.field.value.lastIndexOf("is"));
+    const typedOver = applyUnsysCanvasDictationTyping(
+      live.field,
+      "Notes the slope is 2",
+      20,
+    );
+    const next = applyUnsysCanvasDictationResult(
+      typedOver,
+      { ...live.state, interim: "", interimAt: null },
+      { final: "the slope", interim: "" },
+    );
+    expect(next.field.value).toBe("Notes the slope is 2");
+    expect(next.inserted).toBe("");
+  });
+
+  it("replaces only the bounded interim span so concurrent typing is kept", () => {
+    const first = applyUnsysCanvasDictationResult(
+      { value: "Q: ", cursor: 3 },
+      emptyUnsysCanvasDictationMerge(),
+      { final: "", interim: "hello" },
+    );
+    expect(first.field.value).toBe("Q: hello");
+    const midType = applyUnsysCanvasDictationTyping(first.field, "Q: hello!", 9);
+    const second = applyUnsysCanvasDictationResult(midType, {
+      ...first.state,
+      interim: "",
+      interimAt: null,
+    }, { final: "hello", interim: "there" });
+    expect(second.field.value).toContain("hello!");
+    expect(second.field.value).toContain("there");
+    expect(second.field.value.startsWith("Q:")).toBe(true);
+  });
+});
+
+describe("auto-dictation stops with the typing head", () => {
+  it("does not restart recognition once the typing head is inactive", () => {
+    expect(unsysCanvasSpeechShouldRestart(true, true)).toBe(true);
+    expect(unsysCanvasSpeechShouldRestart(true, false)).toBe(false);
+    expect(unsysCanvasSpeechShouldRestart(false, true)).toBe(false);
+    expect(unsysCanvasSpeechShouldRestart(false, false)).toBe(false);
+  });
+
+  it("stops listening on tool change, editor unmount, and blur, and ignores later speech", () => {
+    let session = reduceUnsysCanvasDictation(emptyUnsysCanvasDictationSession(), {
+      type: "focus",
+      field: { value: "", cursor: 0 },
+    });
+    session = reduceUnsysCanvasDictation(session, {
+      type: "speech",
+      final: "draw a circle",
+      interim: "",
+    });
+    expect(session.listening).toBe(true);
+    expect(session.field?.value).toContain("circle");
+
+    const afterTool = reduceUnsysCanvasDictation(session, { type: "tool-change" });
+    expect(afterTool.listening).toBe(false);
+    const speechAfterTool = reduceUnsysCanvasDictation(afterTool, {
+      type: "speech",
+      final: "draw a circle extra",
+      interim: "words",
+    });
+    expect(speechAfterTool.listening).toBe(false);
+    expect(speechAfterTool.field?.value).toBe(afterTool.field?.value);
+
+    session = reduceUnsysCanvasDictation(emptyUnsysCanvasDictationSession(), {
+      type: "focus",
+      field: { value: "hi", cursor: 2 },
+    });
+    const afterGone = reduceUnsysCanvasDictation(session, { type: "editor-gone" });
+    expect(afterGone.listening).toBe(false);
+    expect(
+      reduceUnsysCanvasDictation(afterGone, { type: "speech", final: "nope", interim: "x" }).field?.value,
+    ).toBe(afterGone.field?.value);
+
+    session = reduceUnsysCanvasDictation(emptyUnsysCanvasDictationSession(), {
+      type: "focus",
+      field: { value: "prompt", cursor: 6 },
+    });
+    const afterBlur = reduceUnsysCanvasDictation(session, { type: "blur" });
+    expect(afterBlur.listening).toBe(false);
+  });
+
+  it("keeps the prompt bar free of a live transcript buffer", () => {
+    const composer = readRepo("components/excalidraw-canvas/canvas-prompt-composer.tsx");
+    const bar = readRepo("components/excalidraw-canvas/canvas-prompt-bar.tsx");
+    const canvas = readRepo("components/ExcalidrawCanvas.tsx");
+    const hook = readRepo("components/excalidraw-canvas/use-work-canvas-auto-dictation.ts");
+    const speech = readRepo("components/excalidraw-canvas/use-work-canvas-speech.ts");
+    expect(composer).not.toContain("autoDictationInterim");
+    expect(bar).not.toContain("autoDictationInterim");
+    expect(canvas).not.toContain("autoDictationInterim");
+    expect(composer).not.toContain(".slice(0, 42)");
+    expect(composer).toContain("UNSYS_CANVAS_AUTO_DICTATION_LISTENING");
+    expect(hook).toContain("unsysCanvasActiveTypingHead");
+    expect(hook).toContain("setNativeTextareaValue");
+    expect(hook).toContain('event.key === "Escape"');
+    expect(hook).toContain("MutationObserver");
+    expect(speech).toContain("unsysCanvasSpeechShouldRestart");
+    expect(speech).toContain("canRestart");
+    const surface = readExcalidrawSurface();
+    expect(surface).toContain("data-unsys-canvas-auto-dictation");
   });
 });

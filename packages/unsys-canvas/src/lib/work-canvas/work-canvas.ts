@@ -412,16 +412,24 @@ export {
   UNSYS_CANVAS_AUTO_DICTATION_LISTENING,
   UNSYS_CANVAS_AUTO_DICTATION_STORAGE_KEY,
   UNSYS_CANVAS_AUTO_DICTATION_UNSUPPORTED,
+  applyUnsysCanvasDictationInterim,
+  applyUnsysCanvasDictationResult,
   applyUnsysCanvasDictationSpeech,
   applyUnsysCanvasDictationTyping,
+  emptyUnsysCanvasDictationMerge,
+  emptyUnsysCanvasDictationSession,
   insertUnsysCanvasDictationFinal,
   readUnsysCanvasAutoDictation,
+  reduceUnsysCanvasDictation,
   unsysCanvasDictationFinalDelta,
+  unsysCanvasSpeechShouldRestart,
   writeUnsysCanvasAutoDictation,
 } from "@/lib/work-canvas/work-canvas-auto-dictation";
 export type {
   UnsysCanvasDictationField,
   UnsysCanvasDictationMergeState,
+  UnsysCanvasDictationSession,
+  UnsysCanvasDictationSessionEvent,
 } from "@/lib/work-canvas/work-canvas-auto-dictation";
 export {
   unsysCanvasSplitTextChunks,

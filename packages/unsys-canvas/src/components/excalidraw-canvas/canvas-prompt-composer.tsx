@@ -126,7 +126,6 @@ export function CanvasPromptComposer({
   autoDictation = true,
   onAutoDictationChange,
   autoDictationListening = false,
-  autoDictationInterim = "",
   autoDictationUnsupported = false,
   autoDictationDenied = false,
   askInFlight = 0,
@@ -143,7 +142,6 @@ export function CanvasPromptComposer({
   autoDictation?: boolean;
   onAutoDictationChange?: (value: boolean) => void;
   autoDictationListening?: boolean;
-  autoDictationInterim?: string;
   autoDictationUnsupported?: boolean;
   autoDictationDenied?: boolean;
   askInFlight?: number;
@@ -439,9 +437,7 @@ export function CanvasPromptComposer({
               data-unsys-canvas-auto-dictation-listening
               className="text-white/55"
             >
-              {autoDictationInterim
-                ? autoDictationInterim.slice(0, 42)
-                : UNSYS_CANVAS_AUTO_DICTATION_LISTENING}
+              {UNSYS_CANVAS_AUTO_DICTATION_LISTENING}
             </span>
           ) : null}
           {autoDictationDenied ? (

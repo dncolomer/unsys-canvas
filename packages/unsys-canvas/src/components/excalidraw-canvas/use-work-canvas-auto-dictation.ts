@@ -2,25 +2,19 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
-  applyUnsysCanvasDictationSpeech,
+  applyUnsysCanvasDictationResult,
   applyUnsysCanvasDictationTyping,
+  emptyUnsysCanvasDictationMerge,
   readUnsysCanvasAutoDictation,
   setNativeTextareaValue,
+  stripUnsysCanvasDictationInterim,
+  unsysCanvasActiveTypingHead,
+  unsysCanvasIsTypingHead,
   writeUnsysCanvasAutoDictation,
   type UnsysCanvasDictationField,
   type UnsysCanvasDictationMergeState,
 } from "@/lib/work-canvas/work-canvas-auto-dictation";
 import { useWorkCanvasSpeech } from "@/components/excalidraw-canvas/use-work-canvas-speech";
-
-const BOARD_EDITOR = "textarea.excalidraw-wysiwyg";
-const PROMPT_INPUT = "[data-unsys-canvas-prompt-input]";
-
-function isDictationField(el: Element | null): el is HTMLTextAreaElement | HTMLInputElement {
-  if (!el) return false;
-  if (el instanceof HTMLTextAreaElement) return true;
-  if (el instanceof HTMLInputElement && (el.type === "text" || el.type === "search")) return true;
-  return false;
-}
 
 function fieldFrom(el: HTMLTextAreaElement | HTMLInputElement): UnsysCanvasDictationField {
   return {
@@ -35,25 +29,80 @@ export function useWorkCanvasAutoDictation(input: {
 }) {
   const { hostRef, disabled = false } = input;
   const [enabled, setEnabledState] = useState(true);
-  const speech = useWorkCanvasSpeech();
   const fieldRef = useRef<HTMLTextAreaElement | HTMLInputElement | null>(null);
-  const mergeRef = useRef<UnsysCanvasDictationMergeState>({ lastFinal: "" });
+  const mergeRef = useRef<UnsysCanvasDictationMergeState>(emptyUnsysCanvasDictationMerge());
   const fieldStateRef = useRef<UnsysCanvasDictationField>({ value: "", cursor: 0 });
+  const writingRef = useRef(false);
+  const enabledRef = useRef(true);
+  enabledRef.current = enabled && !disabled;
+
+  const typingHeadActive = useCallback(() => {
+    const host = hostRef.current;
+    if (!host || !enabledRef.current) return false;
+    const el = unsysCanvasActiveTypingHead(host);
+    return Boolean(el && el.isConnected);
+  }, [hostRef]);
+
+  const speech = useWorkCanvasSpeech({ canRestart: typingHeadActive });
+  const speechRef = useRef(speech);
+  speechRef.current = speech;
 
   useEffect(() => {
     setEnabledState(readUnsysCanvasAutoDictation());
+  }, []);
+
+  const detach = useCallback(() => {
+    const el = fieldRef.current;
+    if (el?.isConnected) {
+      const stripped = stripUnsysCanvasDictationInterim(fieldFrom(el), mergeRef.current);
+      if (stripped.field.value !== el.value) {
+        writingRef.current = true;
+        setNativeTextareaValue(el, stripped.field.value, stripped.field.cursor);
+        writingRef.current = false;
+      }
+    }
+    fieldRef.current = null;
+    mergeRef.current = emptyUnsysCanvasDictationMerge();
+    speechRef.current.setActive(false);
+  }, []);
+
+  const attach = useCallback((el: HTMLTextAreaElement | HTMLInputElement) => {
+    const speechNow = speechRef.current;
+    if (fieldRef.current !== el) {
+      fieldRef.current = el;
+      fieldStateRef.current = fieldFrom(el);
+      mergeRef.current = emptyUnsysCanvasDictationMerge();
+    }
+    if (enabledRef.current && !speechNow.unsupported) speechNow.setActive(true);
   }, []);
 
   const setEnabled = useCallback(
     (next: boolean) => {
       setEnabledState(next);
       writeUnsysCanvasAutoDictation(next);
-      if (!next) speech.setActive(false);
+      enabledRef.current = next && !disabled;
+      if (!next) detach();
+      else {
+        const el = unsysCanvasActiveTypingHead(hostRef.current);
+        if (el) attach(el);
+      }
     },
-    [speech],
+    [attach, detach, disabled, hostRef],
   );
 
-  const applyToField = useCallback((nextFinal: string) => {
+  const writeField = useCallback((next: UnsysCanvasDictationField) => {
+    const el = fieldRef.current;
+    if (!el || !el.isConnected) return;
+    fieldStateRef.current = next;
+    if (el.value !== next.value || (el.selectionStart ?? next.cursor) !== next.cursor) {
+      writingRef.current = true;
+      setNativeTextareaValue(el, next.value, next.cursor);
+      writingRef.current = false;
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!speech.listening) return;
     const el = fieldRef.current;
     if (!el || !el.isConnected) return;
     fieldStateRef.current = applyUnsysCanvasDictationTyping(
@@ -61,75 +110,86 @@ export function useWorkCanvasAutoDictation(input: {
       el.value,
       el.selectionStart ?? el.value.length,
     );
-    const applied = applyUnsysCanvasDictationSpeech(
-      fieldStateRef.current,
-      mergeRef.current,
-      nextFinal,
-    );
+    const applied = applyUnsysCanvasDictationResult(fieldStateRef.current, mergeRef.current, {
+      final: speech.finalTranscript,
+      interim: speech.interimTranscript,
+    });
     mergeRef.current = applied.state;
-    if (!applied.inserted) return;
-    fieldStateRef.current = applied.field;
-    setNativeTextareaValue(el, applied.field.value, applied.field.cursor);
-  }, []);
+    writeField(applied.field);
+  }, [speech.finalTranscript, speech.interimTranscript, speech.listening, writeField]);
 
   useEffect(() => {
-    if (!speech.listening) return;
-    applyToField(speech.finalTranscript);
-  }, [applyToField, speech.finalTranscript, speech.listening]);
-
-  useEffect(() => {
-    if (disabled) {
-      speech.setActive(false);
-      fieldRef.current = null;
-    }
-  }, [disabled, speech]);
+    if (disabled) detach();
+  }, [detach, disabled]);
 
   useEffect(() => {
     const host = hostRef.current;
     if (!host || disabled) return;
-    const onFocusIn = (event: FocusEvent) => {
-      const target = event.target as Element | null;
-      if (!isDictationField(target)) return;
-      const isBoard = target.matches(BOARD_EDITOR);
-      const isPrompt = Boolean(target.closest(PROMPT_INPUT) || target.matches(PROMPT_INPUT));
-      if (!isBoard && !isPrompt) return;
-      fieldRef.current = target;
-      fieldStateRef.current = fieldFrom(target);
-      mergeRef.current = { lastFinal: "" };
-      if (enabled && !speech.unsupported) speech.setActive(true);
-    };
-    const onFocusOut = (event: FocusEvent) => {
-      const next = event.relatedTarget as Element | null;
-      if (next && isDictationField(next) && (next.matches(BOARD_EDITOR) || next.matches(PROMPT_INPUT))) {
+
+    const syncFromDom = () => {
+      const el = unsysCanvasActiveTypingHead(host);
+      if (!el) {
+        if (fieldRef.current || speechRef.current.listening) detach();
         return;
       }
-      fieldRef.current = null;
-      speech.setActive(false);
+      attach(el);
+    };
+
+    const onFocusIn = () => syncFromDom();
+    const onFocusOut = () => {
+      window.setTimeout(syncFromDom, 0);
+    };
+    const onPointerDown = (event: PointerEvent) => {
+      const target = event.target as Element | null;
+      if (target && unsysCanvasIsTypingHead(target)) return;
+      detach();
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") detach();
     };
     const onInput = (event: Event) => {
+      if (writingRef.current) return;
       const target = event.target as Element | null;
-      if (!isDictationField(target) || target !== fieldRef.current) return;
+      if (target !== fieldRef.current) return;
+      if (!(target instanceof HTMLTextAreaElement) && !(target instanceof HTMLInputElement)) return;
       fieldStateRef.current = applyUnsysCanvasDictationTyping(
         fieldStateRef.current,
         target.value,
         target.selectionStart ?? target.value.length,
       );
+      mergeRef.current = { ...mergeRef.current, interim: "", interimAt: null };
     };
+
     host.addEventListener("focusin", onFocusIn);
     host.addEventListener("focusout", onFocusOut);
+    window.addEventListener("pointerdown", onPointerDown, true);
+    window.addEventListener("keydown", onKeyDown, true);
     host.addEventListener("input", onInput, true);
+
+    const observer = new MutationObserver(() => {
+      const el = fieldRef.current;
+      if (el && !el.isConnected) detach();
+      else syncFromDom();
+    });
+    observer.observe(host, { childList: true, subtree: true });
+
+    const poll = window.setInterval(syncFromDom, 80);
+
     return () => {
       host.removeEventListener("focusin", onFocusIn);
       host.removeEventListener("focusout", onFocusOut);
+      window.removeEventListener("pointerdown", onPointerDown, true);
+      window.removeEventListener("keydown", onKeyDown, true);
       host.removeEventListener("input", onInput, true);
+      observer.disconnect();
+      window.clearInterval(poll);
     };
-  }, [disabled, enabled, hostRef, speech]);
+  }, [attach, detach, disabled, hostRef]);
 
   return {
     autoDictation: enabled,
     setAutoDictation: setEnabled,
     listening: speech.listening && enabled,
-    interim: speech.interimTranscript,
     unsupported: speech.unsupported,
     denied: speech.denied,
   };

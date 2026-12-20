@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { unsysCanvasSpeechShouldRestart } from "@/lib/work-canvas/work-canvas-auto-dictation";
 
 export type UnsysCanvasSpeechRecognition = EventTarget & {
   continuous: boolean;
@@ -57,7 +58,9 @@ function transcriptFromEvent(event: UnsysCanvasSpeechEvent): { final: string; in
   };
 }
 
-export function useWorkCanvasSpeech() {
+export function useWorkCanvasSpeech(input?: { canRestart?: () => boolean }) {
+  const canRestartRef = useRef(input?.canRestart);
+  canRestartRef.current = input?.canRestart;
   const [finalTranscript, setFinalTranscript] = useState("");
   const [interimTranscript, setInterimTranscript] = useState("");
   const [listening, setListening] = useState(false);
@@ -75,6 +78,7 @@ export function useWorkCanvasSpeech() {
     }
     recognitionRef.current = null;
     setListening(false);
+    setInterimTranscript("");
   }, []);
 
   const startRecognition = useCallback(() => {
@@ -98,6 +102,7 @@ export function useWorkCanvasSpeech() {
     recognition.interimResults = true;
     recognition.lang = typeof navigator !== "undefined" ? navigator.language || "en-US" : "en-US";
     recognition.onresult = (event) => {
+      if (!shouldListenRef.current) return;
       const next = transcriptFromEvent(event);
       setFinalTranscript(next.final);
       setInterimTranscript(next.interim);
@@ -110,11 +115,23 @@ export function useWorkCanvasSpeech() {
       }
     };
     recognition.onend = () => {
-      if (!shouldListenRef.current) return;
+      const typingHeadActive = canRestartRef.current ? canRestartRef.current() : true;
+      if (!unsysCanvasSpeechShouldRestart(shouldListenRef.current, typingHeadActive)) {
+        shouldListenRef.current = false;
+        setListening(false);
+        setInterimTranscript("");
+        return;
+      }
       window.setTimeout(() => {
-        if (!shouldListenRef.current || !recognitionRef.current) return;
+        const still = canRestartRef.current ? canRestartRef.current() : true;
+        if (!unsysCanvasSpeechShouldRestart(shouldListenRef.current, still) || !recognitionRef.current) {
+          shouldListenRef.current = false;
+          setListening(false);
+          return;
+        }
         try {
           recognitionRef.current.start();
+          setListening(true);
         } catch {
           /* Chrome rejects an immediate restart */
         }
@@ -140,6 +157,7 @@ export function useWorkCanvasSpeech() {
         setUnsupported(true);
         return;
       }
+      if (shouldListenRef.current && recognitionRef.current) return;
       setDenied(false);
       shouldListenRef.current = true;
       setFinalTranscript("");
