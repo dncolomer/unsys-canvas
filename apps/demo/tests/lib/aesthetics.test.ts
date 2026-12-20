@@ -74,5 +74,8 @@ describe("ported aesthetic stills", () => {
     expect(app).toContain("unsysCanvasStyleForTheme");
     expect(app).toContain("style={boardStyle}");
     expect(app).not.toMatch(/matchMedia/);
+    const settings = readRepo("components/unsys-canvas-settings.tsx");
+    expect(settings).toContain("WorkCanvasAutoDictationSettings");
+    expect(app).toContain("autoDictationInHelp={false}");
   });
 });

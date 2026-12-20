@@ -23,7 +23,6 @@ import {
   unsysCanvasRevealScroll,
   unsysCanvasThinkingOverlayStyle,
   applyUnsysCanvasAskReply,
-  expandUnsysCanvasCommandSelection,
   layoutUnsysCanvasBoard,
   mergeUnsysCanvasTurnOntoLiveWorkCanvas,
   runUnsysCanvasCommand,
@@ -35,6 +34,7 @@ import {
   type UnsysCanvasElement,
   type UnsysCanvasScene,
   type UnsysCanvasSkeleton,
+  unsysCanvasCommandElementsFromMarker,
 } from "@/lib/work-canvas/work-canvas";
 import {
   placeUnsysCanvasPromptAnswer,
@@ -51,6 +51,7 @@ import {
   type LiveExcalidrawAPI,
 } from "@/components/excalidraw-canvas/excalidraw-api";
 import type { WorkCanvasThinkingChip } from "@/components/excalidraw-canvas/use-work-canvas-thinking";
+import type { UnsysCanvasMarkerStroke } from "@/lib/work-canvas/work-canvas-marker";
 
 export function useWorkCanvasCommands(input: {
   apiRef: MutableRefObject<LiveExcalidrawAPI | null>;
@@ -91,7 +92,10 @@ export function useWorkCanvasCommands(input: {
   askInFlightRef: MutableRefObject<number>;
   extraCommands?: readonly UnsysCanvasHostCommand[];
   onFocusLatest?: () => void;
+  onToggleMarker?: () => void;
+  onClearMarker?: () => void;
   onCaptureLogCommand?: () => void;
+  markerStrokesRef?: MutableRefObject<readonly UnsysCanvasMarkerStroke[]>;
 }) {
   const {
     apiRef,
@@ -112,10 +116,17 @@ export function useWorkCanvasCommands(input: {
     askInFlightRef,
     extraCommands = [],
     onFocusLatest,
+    onToggleMarker,
+    onClearMarker,
     onCaptureLogCommand,
+    markerStrokesRef,
   } = input;
   const onFocusLatestRef = useRef(onFocusLatest);
   onFocusLatestRef.current = onFocusLatest;
+  const onToggleMarkerRef = useRef(onToggleMarker);
+  onToggleMarkerRef.current = onToggleMarker;
+  const onClearMarkerRef = useRef(onClearMarker);
+  onClearMarkerRef.current = onClearMarker;
   const extraCommandsRef = useRef(extraCommands);
   extraCommandsRef.current = extraCommands;
   const handleQuickActionRef = useRef<
@@ -132,12 +143,14 @@ export function useWorkCanvasCommands(input: {
 
   const selectedCanvasElements = useCallback((): UnsysCanvasElement[] => {
     const api = apiRef.current;
+    const live = (api?.getSceneElements() ?? []) as UnsysCanvasElement[];
     const appState = api?.getAppState() ?? {};
     const selectedIds = appState.selectedElementIds ?? {};
-    return (api?.getSceneElements() ?? []).filter(
-      (el) => el?.id && selectedIds[el.id] && !el.isDeleted,
-    );
-  }, [apiRef]);
+    const fallback = live.filter((el) => el?.id && selectedIds[el.id] && !el.isDeleted);
+    const strokes = markerStrokesRef?.current ?? [];
+    if (!strokes.length) return fallback;
+    return unsysCanvasCommandElementsFromMarker(live, strokes, fallback);
+  }, [apiRef, markerStrokesRef]);
 
   const enqueueCanvasAskApply = useCallback((task: () => void) => {
     const run = applyChainRef.current.then(task, task);
@@ -317,39 +330,12 @@ export function useWorkCanvasCommands(input: {
       };
       try {
         const scene = liveWorkCanvasScene(api);
-        // Pretty tidies in code. The model only proofreads wording, so it is
-        // skipped when there is no text, and a model failure never blocks the tidy.
-        const prettyNeedsModel =
-          askInput.kind === "pretty" &&
-          expandUnsysCanvasCommandSelection(scene, askInput.selectedElements).some(
-            (el) => el.type === "text" && String(el.originalText || el.text || "").trim(),
-          );
-        let reply: Awaited<ReturnType<typeof ask>> | undefined;
-        if (askInput.kind === "pretty" && !prettyNeedsModel) {
-          reply = { text: "", raw: "", elements: null, origin: null };
-        } else if (askInput.kind === "pretty") {
-          try {
-            reply = await ask({
-              prompt,
-              selectedElements: askInput.selectedElements,
-              scene,
-              kind: askInput.kind,
-            });
-          } catch (err) {
-            console.warn(
-              "[ExcalidrawCanvas] Pretty proofreading skipped:",
-              err instanceof Error ? err.message : String(err),
-            );
-            reply = { text: "", raw: "", elements: null, origin: null };
-          }
-        } else {
-          reply = await ask({
-            prompt,
-            selectedElements: askInput.selectedElements,
-            scene,
-            kind: askInput.kind,
-          });
-        }
+        const reply = await ask({
+          prompt,
+          selectedElements: askInput.selectedElements,
+          scene,
+          kind: askInput.kind,
+        });
         await enqueueCanvasAskApply(() => {
           applyReply({
             text: reply?.text || (askInput.kind && askInput.kind !== "ask" ? "" : "No reply"),
@@ -442,6 +428,14 @@ export function useWorkCanvasCommands(input: {
       }
       if (action === "focus-latest") {
         onFocusLatestRef.current?.();
+        return;
+      }
+      if (action === "marker") {
+        onToggleMarkerRef.current?.();
+        return;
+      }
+      if (action === "clear-marker") {
+        onClearMarkerRef.current?.();
         return;
       }
       if (action === "ask") {

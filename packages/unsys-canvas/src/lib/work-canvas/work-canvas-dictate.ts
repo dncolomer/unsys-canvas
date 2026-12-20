@@ -21,7 +21,7 @@ import {
 
 export const UNSYS_CANVAS_DICTATE_LABEL = "dictate";
 export const UNSYS_CANVAS_DICTATE_STOP_LABEL = "stop";
-export const UNSYS_CANVAS_DICTATE_RUN_LABEL = "Do/run";
+export const UNSYS_CANVAS_DICTATE_RUN_LABEL = "Run";
 export const UNSYS_CANVAS_DICTATE_AUTHOR = "dictate";
 
 export type UnsysDictateCapture = {

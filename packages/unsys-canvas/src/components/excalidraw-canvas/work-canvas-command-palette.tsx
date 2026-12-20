@@ -88,7 +88,7 @@ export function UnsysCommandPalette({
         const actions = actionsRef.current;
         if (entry.kind === "command" && entry.commandId) actions.runCommand(entry.commandId);
         else if (entry.kind === "dictate") actions.startDictate();
-        else if (entry.kind === "ask") actions.focusPrompt();
+        else if (entry.kind === "ask") actions.askSelection();
         else if (entry.kind === "text" && entry.elementIds?.length) actions.jumpToElements(entry.elementIds);
         else if (entry.kind === "bookmark" && entry.bookmarkSlot) actions.jumpBookmark(entry.bookmarkSlot);
       },

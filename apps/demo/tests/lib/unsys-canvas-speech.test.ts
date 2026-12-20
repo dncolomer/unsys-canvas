@@ -15,10 +15,13 @@ describe("unsys-canvas dictate microphone", () => {
     expect(app).toContain("onDictateActive={speech.onDictateActive}");
     expect(app).toContain("dictateListening={speech.listening}");
     expect(speech).toContain("setListening(false)");
-    const composer = readRepo("../../packages/unsys-canvas/src/components/excalidraw-canvas/canvas-prompt-composer.tsx");
-    expect(composer).toContain("onActiveRef.current?.(true)");
-    expect(composer).toContain("onActiveRef.current?.(false)");
-    expect(composer).toContain("data-unsys-canvas-prompt-mic");
-    expect(composer).not.toContain("data-unsys-canvas-canvas-dictate-run");
+    const hook = readRepo("../../packages/unsys-canvas/src/components/excalidraw-canvas/use-work-canvas-auto-dictation.ts");
+    const settings = readRepo("../../packages/unsys-canvas/src/components/session-view/work-canvas-auto-dictation-settings.tsx");
+    const demoSettings = readRepo("components/unsys-canvas-settings.tsx");
+    expect(hook).toContain("speechNow.setActive(true)");
+    expect(hook).toContain("unsysCanvasActiveTypingHead");
+    expect(settings).toContain("data-unsys-canvas-auto-dictation");
+    expect(demoSettings).toContain("WorkCanvasAutoDictationSettings");
+    expect(settings).not.toContain("data-unsys-canvas-canvas-dictate-run");
   });
 });

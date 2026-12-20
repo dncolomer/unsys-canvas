@@ -14,7 +14,7 @@ import {
 } from "@/lib/work-canvas/work-canvas-chrome";
 import { unsysCanvasContentBounds } from "@/lib/work-canvas/work-canvas-scene";
 
-/** Icon toggle that lives in the bottom prompt widget. */
+/** Icon toggle kept for hosts that still mount it. Search is the live control. */
 export function WorkCanvasMinimapToggle({
   enabled,
   onToggle,

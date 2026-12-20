@@ -2,38 +2,37 @@
 
 import { useLayoutEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import { setLiveActiveTool, type LiveExcalidrawAPI } from "@/components/excalidraw-canvas/excalidraw-api";
+import { UNSYS_CANVAS_MARKER_LABEL, UNSYS_CANVAS_MARKER_SHORTCUT } from "@/lib/work-canvas/work-canvas-marker";
 
-const LASER_ICON = (
-  <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
-    <path d="M6.2 11.8a5.3 5.3 0 1 1 5.3-5.3l8.8 8.8a3.3 3.3 0 0 1-4.7 4.7z" />
-    <path d="m14.2 14.2 3.3 3.3M11 11.6l2 2M6.2 6.2l3 3" />
+const MARKER_ICON = (
+  <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6">
+    <path d="M5 16.5l9.2-9.2a2.2 2.2 0 0 1 3.1 3.1L8.1 19.6H5v-3.1z" />
+    <path d="M13.2 8.6l2.6 2.6" />
+    <path d="M4.5 20.5h15" strokeOpacity="0.45" />
   </svg>
 );
 
-export function UnsysLaserToolbarSlot({
+export function UnsysMarkerToolbarSlot({
   hostRef,
-  apiRef,
   active,
   onToggle,
 }: {
   hostRef: { current: HTMLElement | null };
-  apiRef: { current: LiveExcalidrawAPI | null };
   active: boolean;
-  onToggle?: () => void;
+  onToggle: () => void;
 }) {
   const [slot, setSlot] = useState<HTMLElement | null>(null);
 
   useLayoutEffect(() => {
     const host = hostRef.current;
     if (!host) return;
-    let node = host.querySelector("[data-unsys-canvas-toolbar-laser-slot]") as HTMLElement | null;
+    let node = host.querySelector("[data-unsys-canvas-toolbar-marker-slot]") as HTMLElement | null;
     const place = () => {
       const toolbar = host.querySelector(".App-toolbar") as HTMLElement | null;
       if (!toolbar) return;
       if (!node) {
         node = document.createElement("div");
-        node.setAttribute("data-unsys-canvas-toolbar-laser-slot", "");
+        node.setAttribute("data-unsys-canvas-toolbar-marker-slot", "");
         node.style.display = "contents";
       }
       const divider = toolbar.querySelector(".App-toolbar__divider");
@@ -81,16 +80,14 @@ export function UnsysLaserToolbarSlot({
   return createPortal(
     <button
       type="button"
-      data-unsys-canvas-toolbar-laser
+      data-unsys-canvas-toolbar-marker
       className={`ToolIcon ToolIcon_type_toggle${active ? " ToolIcon--checked" : ""}`}
-      title="Laser pointer — K"
-      aria-label="Laser pointer"
+      title={`${UNSYS_CANVAS_MARKER_LABEL} (${UNSYS_CANVAS_MARKER_SHORTCUT})`}
+      aria-label={UNSYS_CANVAS_MARKER_LABEL}
       aria-pressed={active ? "true" : "false"}
-      onClick={() =>
-        onToggle ? onToggle() : setLiveActiveTool(apiRef.current, { type: "laser" })
-      }
+      onClick={onToggle}
     >
-      <div className="ToolIcon__icon">{LASER_ICON}</div>
+      <div className="ToolIcon__icon">{MARKER_ICON}</div>
     </button>,
     slot,
   );

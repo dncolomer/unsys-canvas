@@ -26,15 +26,15 @@ describe("right-click command menu", () => {
     expect(entries.map((entry) => entry.id)).toEqual(
       unsysCanvasCommandsFor(null, extras).map((command) => command.id),
     );
-    for (const id of ["simplify", "draw", "refactor", "pretty", "connect", "host-note"]) {
+    for (const id of ["simplify", "draw", "refactor", "questions", "host-note"]) {
       expect(entries.map((entry) => entry.id)).toContain(id);
     }
     const host = entries.find((entry) => entry.id === "host-note");
     expect(host?.label).toBe("Host note");
     expect(host?.title).toBe("Add a note");
     expect(host?.shortcut).toMatch(/H/);
-    const pretty = entries.find((entry) => entry.id === "pretty");
-    expect(pretty?.shortcut).toMatch(/[⌥].*Alt/);
+    const questions = entries.find((entry) => entry.id === "questions");
+    expect(questions?.shortcut).toMatch(/[⌥].*Alt/);
   });
 
   it("only decorates the menu Excalidraw opens for a selection", () => {
@@ -81,15 +81,16 @@ describe("right-click command menu", () => {
     expect(canvas).not.toContain("CommandPicker");
     expect(canvas).not.toContain("slashBarOpen");
     expect(sheet).toContain("UNSYS_CANVAS_CONTEXT_MENU_ROW_LABEL");
-    expect(sheet).toContain("data-unsys-canvas-command-cheatsheet-gesture");
+    expect(sheet).not.toContain("data-unsys-canvas-command-cheatsheet-gesture");
+    expect(sheet).not.toContain("Pointer gestures");
   });
 
   it("still fuzzy-filters commands and parses typed slash drafts", () => {
     const extras = [{ id: "host-note", label: "Host note", shortcut: "h" }];
-    expect(fuzzyFilterUnsysCanvasCommands("pr", null, extras).map((row) => row.id)).toContain(
-      "pretty",
+    expect(fuzzyFilterUnsysCanvasCommands("ques", null, extras).map((row) => row.id)).toContain(
+      "questions",
     );
     expect(fuzzyFilterUnsysCanvasCommands("zzz", null, extras)).toEqual([]);
-    expect(unsysCanvasCommandDraft("/pretty").exactId).toBe("pretty");
+    expect(unsysCanvasCommandDraft("/questions").exactId).toBe("questions");
   });
 });

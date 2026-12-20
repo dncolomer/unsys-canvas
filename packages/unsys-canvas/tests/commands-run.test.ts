@@ -3,7 +3,6 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import {
   applyUnsysCanvasAskReply,
-  buildUnsysCanvasPrettyUserMessage,
   buildUnsysCanvasSimplifyUserMessage,
   convertToExcalidrawElements,
   expandUnsysCanvasCommandSelection,
@@ -44,18 +43,20 @@ describe("work-canvas command buttons actually mutate the board", () => {
       "concepts",
       "draw",
       "refactor",
-      "pretty",
-      "connect",
+      "questions",
+      "marker",
+      "clear-marker",
       "focus-latest",
     ]);
     expect(UNSYS_CANVAS_COMMANDS.map((command) => command.label)).toEqual([
       "Simplify",
       "Subdivide",
       "Concepts",
-      "Do/run",
+      "Run",
       "Refactor",
-      "Pretty",
-      "Connect",
+      "Questions",
+      "Marker",
+      "Clear marker",
       "Latest",
     ]);
     const canvas = readExcalidrawSurface();
@@ -260,7 +261,7 @@ describe("work-canvas command buttons actually mutate the board", () => {
     expect(unsysCanvasCommandReplacesSelection("breakdown")).toBe(false);
     expect(unsysCanvasCommandReplacesSelection("concepts")).toBe(false);
     expect(unsysCanvasCommandReplacesSelection("draw")).toBe(false);
-    expect(unsysCanvasCommandReplacesSelection("pretty")).toBe(false);
+    expect(unsysCanvasCommandReplacesSelection("questions")).toBe(false);
     expect(unsysCanvasCommandReplacesSelection("refactor")).toBe(true);
     expect(
       unsysCanvasCommandsFor(null, [
@@ -271,7 +272,8 @@ describe("work-canvas command buttons actually mutate the board", () => {
       /replace/i,
     );
     expect(unsysCanvasCommandDraft("/simplify").exactId).toBe("simplify");
-    expect(unsysCanvasCommandDraft("/pretty").exactId).toBe("pretty");
+    expect(unsysCanvasCommandDraft("/questions").exactId).toBe("questions");
+    expect(unsysCanvasCommandDraft("/run").exactId).toBe("draw");
   });
 
   it("Simplify keeps the original marks and places a rewrite beside them", () => {
@@ -319,7 +321,7 @@ describe("work-canvas command buttons actually mutate the board", () => {
     expect(prompt).toContain("Last resort");
   });
 
-  it("Simplify, Do/run, and Refactor ask XAI, and replies always land on the board", () => {
+  it("Simplify, Run, and Refactor ask XAI, and replies always land on the board", () => {
     const text = convertToExcalidrawElements([
       {
         type: "text",
@@ -419,39 +421,4 @@ describe("work-canvas command buttons actually mutate the board", () => {
     expect(simplify.ask?.kind).toBe("simplify");
   });
 
-  it("Pretty keeps the original marks and places a tidied copy beside them", () => {
-    const source = "force gravity distance inverse square";
-    const free = convertToExcalidrawElements([{ type: "text", text: source, x: 40, y: 80 }]);
-    const originalId = free[0]!.id;
-    const asked = runUnsysCanvasCommand({
-      action: "pretty",
-      scene: sceneOf(free),
-      selectedElements: free,
-    });
-    expect(asked.changed).toBe(false);
-    expect(asked.ask).toEqual({ kind: "pretty", prompt: "Pretty" });
-    expect(asked.scene.elements.some((el) => el.id === originalId && !el.isDeleted)).toBe(true);
-    const placed = applyUnsysCanvasAskReply({
-      kind: "pretty",
-      live: asked.scene,
-      selectedElements: asked.selected,
-      // Prose and shapes from a model are ignored: Pretty never adds content.
-      payload: {
-        text: "Inverse square\n\n- Force falls with distance squared\n- Gravity is the example",
-      },
-    });
-    expect(placed.elements.some((el) => el.id === originalId && !el.isDeleted)).toBe(true);
-    const copies = placed.elements.filter((el) => el.customData?.ilePretty && el.type === "text");
-    expect(copies.map((el) => el.originalText)).toEqual([source]);
-    expect(liveText(placed).join(" ")).not.toMatch(/Inverse square|Force falls/);
-    expect(placed.elements.some((el) => el.type === "arrow" && el.customData?.ilePretty)).toBe(true);
-    const original = placed.elements.find((el) => el.id === originalId)!;
-    const rewrite = copies[0]!;
-    expect(Number(rewrite.x)).toBeGreaterThan(Number(original.x) + Number(original.width || 0));
-    const prompt = buildUnsysCanvasPrettyUserMessage({ selectedElements: free });
-    expect(prompt).toMatch(/Tidy the wording/i);
-    expect(prompt).toMatch(/Do not add marks, titles, labels or notes/i);
-    expect(prompt).not.toMatch(/container or frame/i);
-    expect(prompt).not.toMatch(/deleted and replaced/i);
-  });
 });

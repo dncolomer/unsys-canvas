@@ -1,13 +1,14 @@
 "use client";
 
 import { createContext, useContext, useState, type ReactNode } from "react";
+import type { UnsysCanvasBookmark } from "@/lib/work-canvas/work-canvas-bookmarks";
 import type { UnsysCanvasCommandId } from "@/lib/work-canvas/work-canvas-commands";
 
 export type CanvasDictateApi = {
   transcript: string;
   getLiveTranscript?: () => string;
   onActive?: (active: boolean) => void;
-  /** Focus the prompt box and start or stop the microphone. */
+  /** Toggle auto-dictation. Kept for hosts that still call start(). */
   start?: () => void;
 };
 
@@ -18,12 +19,34 @@ export type CanvasPromptApi = {
   isFocused: () => boolean;
 };
 
+export type CanvasBoardToolsApi = {
+  autoDictation: boolean;
+  setAutoDictation: (value: boolean) => void;
+  autoDictationListening: boolean;
+  autoDictationUnsupported: boolean;
+  autoDictationDenied: boolean;
+  mapEnabled: boolean;
+  toggleMap: () => void;
+  focusLatestEnabled: boolean;
+  toggleFocusLatest: () => void;
+  bookmarks: readonly UnsysCanvasBookmark[];
+  canGoBack: boolean;
+  saveNextBookmark: (name?: string) => unknown;
+  jumpBookmark: (slot: number) => void;
+  renameBookmark: (slot: number, name: string) => void;
+  deleteBookmark: (slot: number) => void;
+  backBookmark: () => void;
+};
+
 export type CanvasCommandApi = {
   selectionActive: boolean;
+  markerActive?: boolean;
+  markerHasStrokes?: boolean;
+  focusLatestActive?: boolean;
   run: (id: UnsysCanvasCommandId) => void;
   dictate: CanvasDictateApi | null;
   prompt: CanvasPromptApi | null;
-  /** Laser pointer mode. Click on, click again off. */
+  board?: CanvasBoardToolsApi | null;
   pointer: { active: boolean; toggle: () => void } | null;
   /** Craft insight is unmounted. Always empty. */
   craft: { open: () => void } | null;

@@ -15,7 +15,7 @@ import {
   type UnsysCanvasElement,
 } from "@/lib/work-canvas/work-canvas";
 import { UNSYS_CANVAS_PROMPT_CUSTOM_DATA_KEY } from "@/lib/work-canvas/work-canvas-prompt";
-import { readExcalidrawSurface } from "./helpers/surface-source";
+import { readExcalidrawSurface, readRepo } from "./helpers/surface-source";
 
 function live(elements: readonly UnsysCanvasElement[]) {
   return elements.filter((el) => el && !el.isDeleted);
@@ -130,12 +130,16 @@ describe("focus latest command catalog", () => {
     expect(unsysCanvasCommandDraft("/latest").exactId).toBe("focus-latest");
   });
 
-  it("wires a dock toggle, chip, and palette through the board surface", () => {
+  it("wires a sidebar toggle, chip, and palette through the board surface", () => {
     const surface = readExcalidrawSurface();
     expect(surface).toContain("focus-latest");
-    expect(surface).toContain("data-unsys-canvas-focus-latest-toggle");
     expect(surface).toContain("data-unsys-canvas-focus-latest-chip");
     expect(surface).toContain("stripForPersist");
     expect(surface).not.toMatch(/openLesson|openlesson/i);
+    const tools = readRepo("components/session-view/work-canvas-board-tools.tsx");
+    expect(tools).not.toContain("data-unsys-canvas-focus-latest-toggle");
+    const guide = readRepo("components/session-view/session-guide-panel.tsx");
+    expect(guide).toContain('command.id === "focus-latest"');
+    expect(guide).toContain("data-unsys-canvas-command={command.id}");
   });
 });

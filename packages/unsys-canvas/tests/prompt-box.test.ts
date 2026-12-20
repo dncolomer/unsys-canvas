@@ -160,45 +160,38 @@ describe("keep question on canvas", () => {
 });
 
 describe("prompt box chrome", () => {
-  it("docks one Run in the persistent box and keeps Dictate off the rail", () => {
+  it("does not mount a prompt composer; Board is bookmarks and Latest is a Commands tile", () => {
     const surface = readExcalidrawSurface();
-    expect(surface).toContain("data-unsys-canvas-prompt");
-    expect(surface).toContain("data-unsys-canvas-prompt-run");
-    expect(surface).toContain("UNSYS_CANVAS_KEEP_QUESTION_LABEL");
+    expect(surface).toContain("CanvasPromptBar");
+    expect(surface).toContain("CanvasSubmitBar");
     expect(surface).toContain("placeUnsysCanvasPromptAnswer");
-    expect(readRepo("lib/work-canvas/work-canvas-prompt.ts")).toContain(
-      'export const UNSYS_CANVAS_KEEP_QUESTION_LABEL = "Keep question on canvas"',
-    );
-    const guide = readRepo("components/session-view/session-guide-panel.tsx");
-    expect(guide).not.toContain("UnsysCanvasDictateButton");
-    expect(guide).not.toContain('command.id === "draw" && dictating');
-    expect(surface.match(/data-unsys-canvas-prompt-run/g)?.length).toBe(1);
-    const composer = readRepo("components/excalidraw-canvas/canvas-prompt-composer.tsx");
-    expect(composer).not.toContain("data-unsys-canvas-canvas-dictate-run");
-    expect(composer).toContain("UNSYS_CANVAS_PROMPT_RUN_LABEL");
-    expect(composer).toContain("data-unsys-canvas-prompt-keep");
-    const chipAt = composer.indexOf("data-unsys-canvas-prompt-chip");
-    const formAt = composer.indexOf("<form");
-    const inputAt = composer.indexOf("data-unsys-canvas-prompt-input");
-    const runAt = composer.indexOf("data-unsys-canvas-prompt-run");
-    const keepAt = composer.indexOf("data-unsys-canvas-prompt-keep");
-    expect(chipAt).toBeGreaterThan(-1);
-    expect(formAt).toBeGreaterThan(chipAt);
-    expect(inputAt).toBeGreaterThan(formAt);
-    expect(runAt).toBeGreaterThan(inputAt);
-    expect(keepAt).toBeGreaterThan(runAt);
-    expect(composer).toContain("bottom-full left-0");
-    expect(composer).toContain("block min-h-9 w-full");
-    expect(composer).not.toContain("max-w-2xl");
-    expect(composer).not.toContain("bottom-14");
-    expect(composer).toContain("data-unsys-canvas-prompt-layout");
-    expect(composer).toContain("unsysCanvasPromptDockMetrics");
-    expect(composer).toContain("UNSYS_CANVAS_PROMPT_PANEL_CLEARANCE_VAR");
-    expect(composer).toContain("data-unsys-canvas-prompt-dock");
-    expect(composer).toContain("dockStart");
+    expect(surface).not.toContain("data-unsys-canvas-prompt-run");
+    expect(surface).not.toContain("data-unsys-canvas-prompt-input");
+    expect(surface).not.toContain("key === \"/\"");
     const bar = readRepo("components/excalidraw-canvas/canvas-prompt-bar.tsx");
-    expect(bar).toContain("WorkCanvasMinimapToggle");
-    expect(bar).toContain("WorkCanvasBookmarkButton");
+    expect(bar).not.toContain("CanvasPromptComposer");
+    expect(bar).toContain("return null");
+    expect(bar).toContain("board:");
+    expect(bar).toContain("usePublishCanvasCommandApi");
+    expect(bar).toContain("handlersRef");
+    expect(bar).toContain("bookmarkKey");
+    const guide = readRepo("components/session-view/session-guide-panel.tsx");
+    expect(guide).toContain("WorkCanvasBoardTools");
+    expect(guide).toContain("WorkCanvasAutoDictationSettings");
+    expect(guide).toContain('command.id === "focus-latest"');
+    expect(guide).toContain("data-unsys-canvas-help-settings");
+    expect(guide).not.toContain("UnsysCanvasDictateButton");
+    const tools = readRepo("components/session-view/work-canvas-board-tools.tsx");
+    expect(tools).toContain("data-unsys-canvas-board-tools");
+    expect(tools).toContain("WorkCanvasBookmarkList");
+    expect(tools).toContain("Add bookmark");
+    expect(tools).not.toContain("data-unsys-canvas-minimap-toggle");
+    expect(tools).not.toContain("data-unsys-canvas-focus-latest-toggle");
+    expect(tools).not.toContain("data-unsys-canvas-auto-dictation");
+    const settings = readRepo("components/session-view/work-canvas-auto-dictation-settings.tsx");
+    expect(settings).toContain("data-unsys-canvas-auto-dictation");
+    expect(settings).toContain("data-unsys-canvas-auto-dictation-listening");
+    expect(settings).toContain("data-unsys-canvas-auto-dictation-denied");
     const canvas = readRepo("components/ExcalidrawCanvas.tsx");
     expect(canvas).not.toContain("WorkCanvasBookmarkButton");
     expect(canvas).not.toContain("left-[17rem]");
@@ -215,9 +208,6 @@ describe("prompt box chrome", () => {
     expect(minimap).toContain("[data-unsys-canvas-top-right]");
     expect(minimap).not.toContain("[data-unsys-canvas-bookmark-popover]");
     expect(minimap).not.toContain("[data-unsys-canvas-prompt-frame]");
-    expect(composer).toContain("data-unsys-canvas-prompt-frame");
-    expect(composer).not.toContain("bandGuards");
-    expect(composer).not.toContain(".minimap");
   });
 });
 

@@ -1,13 +1,6 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import {
-  CanvasPromptComposer,
-  type CanvasPromptComposerHandle,
-} from "@/components/excalidraw-canvas/canvas-prompt-composer";
-import { WorkCanvasBookmarkButton } from "@/components/excalidraw-canvas/work-canvas-bookmark-button";
-import { WorkCanvasFocusLatestToggle } from "@/components/excalidraw-canvas/work-canvas-focus-latest-toggle";
-import { WorkCanvasMinimapToggle } from "@/components/excalidraw-canvas/work-canvas-minimap-chrome";
 import { usePublishCanvasCommandApi } from "@/components/session-view/session-command-bridge";
 import { usePublishMarkDraft } from "@/components/session-view/session-policy-context";
 import type { MarkMode } from "@/lib/session-marks";
@@ -16,8 +9,9 @@ import type { UnsysCanvasCommandId } from "@/lib/work-canvas/work-canvas-command
 import type { UnsysCanvasElement } from "@/lib/work-canvas/work-canvas";
 
 /**
- * Persistent prompt composer plus the sidebar command bridge.
- * Dictation and typing share this box; it is not a canvas element.
+ * Headless command-bridge publisher. The bottom prompt composer is gone;
+ * Latest is a Commands tile, bookmarks live in the Board section, and
+ * Auto-dictation lives in Settings. Props stay so hosts that still pass them do not break.
  */
 export function CanvasPromptBar({
   canvasSelectionActive,
@@ -27,17 +21,18 @@ export function CanvasPromptBar({
   getLiveTranscript,
   viewModeEnabled,
   onDictateActive,
-  pointerActive = false,
-  onTogglePointer,
+  autoDictation = true,
+  onAutoDictationChange,
+  autoDictationListening = false,
+  autoDictationUnsupported = false,
+  autoDictationDenied = false,
+  markerStrokeCount = 0,
+  markerPainting = false,
   markMode,
   markQuestions,
   markListKey,
   selectedMarkTexts,
   markSpeech,
-  selectedElements,
-  askInFlight,
-  onSubmitPrompt,
-  dictateListening = false,
   mapEnabled = false,
   onToggleMap,
   focusLatestEnabled = false,
@@ -61,8 +56,14 @@ export function CanvasPromptBar({
   getLiveTranscript?: () => string;
   viewModeEnabled?: boolean;
   onDictateActive?: (active: boolean) => void;
-  pointerActive?: boolean;
-  onTogglePointer?: () => void;
+  autoDictation?: boolean;
+  onAutoDictationChange?: (value: boolean) => void;
+  autoDictationListening?: boolean;
+  autoDictationUnsupported?: boolean;
+  autoDictationDenied?: boolean;
+  markerStrokeCount?: number;
+  markerPainting?: boolean;
+  onClearMarker?: () => void;
   markMode?: MarkMode | null;
   markQuestions?: readonly { id?: string | null; text?: string | null }[];
   markListKey?: string | null;
@@ -87,17 +88,43 @@ export function CanvasPromptBar({
 }) {
   const publishDraft = usePublishMarkDraft();
   const publishCommands = usePublishCanvasCommandApi();
-  const runCommandRef = useRef(handleQuickAction);
-  const clearCommandRef = useRef(setCommandText);
-  const dictateActiveRef = useRef(onDictateActive);
-  const composerHandle = useRef<CanvasPromptComposerHandle | null>(null);
-  runCommandRef.current = handleQuickAction;
-  clearCommandRef.current = setCommandText;
-  dictateActiveRef.current = onDictateActive;
+  const handlersRef = useRef({
+    run: handleQuickAction,
+    clearCommand: setCommandText,
+    onDictateActive,
+    getLiveTranscript,
+    onAutoDictationChange,
+    onToggleMap,
+    onToggleFocusLatest,
+    onSaveNextBookmark,
+    onJumpBookmark,
+    onRenameBookmark,
+    onDeleteBookmark,
+    onBackBookmark,
+  });
+  handlersRef.current = {
+    run: handleQuickAction,
+    clearCommand: setCommandText,
+    onDictateActive,
+    getLiveTranscript,
+    onAutoDictationChange,
+    onToggleMap,
+    onToggleFocusLatest,
+    onSaveNextBookmark,
+    onJumpBookmark,
+    onRenameBookmark,
+    onDeleteBookmark,
+    onBackBookmark,
+  };
+  const autoDictationRef = useRef(autoDictation);
+  autoDictationRef.current = autoDictation;
+  const bookmarksRef = useRef(bookmarks);
+  bookmarksRef.current = bookmarks;
   const questionKey = (markQuestions ?? [])
     .map((question) => `${question.id || ""}:${question.text || ""}`)
     .join("|");
   const selectionKey = selectedMarkTexts.join("\n");
+  const bookmarkKey = bookmarks.map((row) => `${row.slot}:${row.name}`).join("|");
   useEffect(() => {
     if (!markMode) {
       publishDraft(null);
@@ -123,79 +150,74 @@ export function CanvasPromptBar({
     selectedMarkTexts,
   ]);
   const dictateOn = dictateTranscript !== undefined && !viewModeEnabled;
-  const togglePointerRef = useRef(onTogglePointer);
-  togglePointerRef.current = onTogglePointer;
+  const boardReady = Boolean(!viewModeEnabled && onToggleMap && onToggleFocusLatest && onSaveNextBookmark);
   useEffect(() => {
+    const h = handlersRef.current;
     publishCommands({
       selectionActive: canvasSelectionActive,
+      markerActive: markerPainting,
+      markerHasStrokes: markerStrokeCount > 0,
+      focusLatestActive: focusLatestEnabled,
       run(id) {
-        clearCommandRef.current("");
-        runCommandRef.current(id);
+        h.clearCommand("");
+        h.run(id);
       },
       dictate: dictateOn
         ? {
             transcript: dictateTranscript ?? "",
-            getLiveTranscript,
-            onActive: (active) => dictateActiveRef.current?.(active),
-            start: () => composerHandle.current?.toggleMic(),
+            getLiveTranscript: () => h.getLiveTranscript?.() ?? "",
+            onActive: (active) => h.onDictateActive?.(active),
+            start: () => h.onAutoDictationChange?.(!autoDictationRef.current),
           }
         : null,
       prompt: {
-        focus: () => composerHandle.current?.focus(),
-        blur: () => composerHandle.current?.blur(),
-        toggleMic: () => composerHandle.current?.toggleMic(),
-        isFocused: () => Boolean(composerHandle.current?.isFocused()),
+        focus: () => {},
+        blur: () => {},
+        toggleMic: () => h.onAutoDictationChange?.(!autoDictationRef.current),
+        isFocused: () => false,
       },
-      pointer: togglePointerRef.current
+      board: boardReady
         ? {
-            active: pointerActive,
-            toggle: () => togglePointerRef.current?.(),
+            autoDictation,
+            setAutoDictation: (value) => h.onAutoDictationChange?.(value),
+            autoDictationListening,
+            autoDictationUnsupported,
+            autoDictationDenied,
+            mapEnabled,
+            toggleMap: () => h.onToggleMap?.(),
+            focusLatestEnabled,
+            toggleFocusLatest: () => h.onToggleFocusLatest?.(),
+            bookmarks: bookmarksRef.current,
+            canGoBack,
+            saveNextBookmark: (name) => h.onSaveNextBookmark?.(name),
+            jumpBookmark: (slot) => h.onJumpBookmark?.(slot),
+            renameBookmark: (slot, name) => h.onRenameBookmark?.(slot, name),
+            deleteBookmark: (slot) => h.onDeleteBookmark?.(slot),
+            backBookmark: () => h.onBackBookmark?.(),
           }
         : null,
+      pointer: null,
       craft: null,
       autoLayout: null,
     });
   }, [
+    autoDictation,
+    autoDictationDenied,
+    autoDictationListening,
+    autoDictationUnsupported,
+    boardReady,
+    bookmarkKey,
+    canGoBack,
     canvasSelectionActive,
     dictateOn,
     dictateTranscript,
-    getLiveTranscript,
-    pointerActive,
+    focusLatestEnabled,
+    mapEnabled,
+    markerPainting,
+    markerStrokeCount,
     publishCommands,
+    viewModeEnabled,
   ]);
   useEffect(() => () => publishCommands(null), [publishCommands]);
-  if (viewModeEnabled) return null;
-  return (
-    <CanvasPromptComposer
-      selectedElements={selectedElements}
-      dictateTranscript={dictateTranscript}
-      dictateListening={dictateListening}
-      getLiveTranscript={getLiveTranscript}
-      onDictateActive={onDictateActive}
-      askInFlight={askInFlight}
-      onSubmit={onSubmitPrompt}
-      handleRef={composerHandle}
-      dockStart={
-        <>
-          {onToggleMap ? (
-            <WorkCanvasMinimapToggle enabled={mapEnabled} onToggle={onToggleMap} />
-          ) : null}
-          {onToggleFocusLatest ? (
-            <WorkCanvasFocusLatestToggle enabled={focusLatestEnabled} onToggle={onToggleFocusLatest} />
-          ) : null}
-          {onSaveNextBookmark && onJumpBookmark && onRenameBookmark && onDeleteBookmark && onBackBookmark ? (
-            <WorkCanvasBookmarkButton
-              bookmarks={bookmarks}
-              canGoBack={canGoBack}
-              onSaveNext={onSaveNextBookmark}
-              onJump={onJumpBookmark}
-              onRename={onRenameBookmark}
-              onDelete={onDeleteBookmark}
-              onBack={onBackBookmark}
-            />
-          ) : null}
-        </>
-      }
-    />
-  );
+  return null;
 }

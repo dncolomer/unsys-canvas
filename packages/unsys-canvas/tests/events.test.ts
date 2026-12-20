@@ -51,7 +51,7 @@ describe("UnsysCanvasEventCollector", () => {
     expect(seqs).toEqual([...seqs].sort((a, b) => a - b));
   });
 
-  it("records commands, prompt submits, dictation, laser, latex, undo/redo", () => {
+  it("records commands, prompt submits, dictation, latex, undo/redo", () => {
     const collector = new UnsysCanvasEventCollector();
     const events = [
       ...collector.command("simplify", { prompt: "make it plain", selectedElements: [{ id: "a" }] }),
@@ -59,7 +59,6 @@ describe("UnsysCanvasEventCollector", () => {
       ...collector.dictate({ phase: "start" }),
       ...collector.dictate({ phase: "text", text: "force" }),
       ...collector.dictate({ phase: "stop" }),
-      ...collector.laser({ command: "concepts", targetId: "a" }),
       ...collector.latex({ ids: ["math-1"], count: 1 }),
       ...collector.history("undo"),
       ...collector.history("redo"),
@@ -72,7 +71,6 @@ describe("UnsysCanvasEventCollector", () => {
       "dictate:start",
       "dictate:text",
       "dictate:stop",
-      "laser:gesture",
       "latex:render",
       "undo",
       "redo",

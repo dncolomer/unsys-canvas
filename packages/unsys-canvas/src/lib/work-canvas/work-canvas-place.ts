@@ -11,6 +11,7 @@ import {
   type UnsysCanvasRectSource,
 } from "@/lib/work-canvas/work-canvas-geometry";
 import {
+  BOARD_INSTRUCTION_NOTE_HEADER_HEIGHT,
   BOARD_INSTRUCTION_NOTE_KEY,
   BOARD_INSTRUCTION_NOTE_LABEL,
   DEFAULT_DIMENSION,
@@ -32,6 +33,7 @@ import {
   nextXaiTextOrigin,
   normalizeExtraSkeletons,
   serializeUnsysCanvasScene,
+  wrapUnsysCanvasText,
   type UnsysCanvasElement,
   type UnsysCanvasScene,
   type UnsysCanvasSkeleton,
@@ -658,6 +660,7 @@ function unsysCanvasBoxMisses(
   boxW: number,
   boxH: number,
   obstacles: readonly UnsysCanvasRect[],
+  pad = 0,
 ): boolean {
   const box = {
     minX: slot.x,
@@ -665,7 +668,196 @@ function unsysCanvasBoxMisses(
     maxX: slot.x + boxW,
     maxY: slot.y + boxH,
   };
-  return !obstacles.some((rect) => unsysCanvasPositiveAreaOverlap(box, rect));
+  return !obstacles.some((rect) => unsysCanvasRectsOverlap(box, rect, pad));
+}
+
+const NOTE_BODY_PAD_X = 14;
+const NOTE_BODY_PAD_Y = 12;
+
+/** Pixel size of a Work note for the given copy, including header and wrap. */
+export function unsysCanvasEstimateNoteSize(
+  text: string,
+  textWidth = UNSYS_CANVAS_TEXT_BOX_WIDTH,
+): { width: number; height: number } {
+  const wrapped = wrapUnsysCanvasText(String(text || " "), textWidth);
+  return {
+    width: wrapped.width + NOTE_BODY_PAD_X * 2,
+    height: BOARD_INSTRUCTION_NOTE_HEADER_HEIGHT + NOTE_BODY_PAD_Y + wrapped.height + NOTE_BODY_PAD_Y,
+  };
+}
+
+export function unsysCanvasPaddedObstacleRects(
+  elements: readonly UnsysCanvasRectSource[] | null | undefined,
+  pad = UNSYS_CANVAS_OVERLAP_GAP,
+): UnsysCanvasRect[] {
+  const extra = Math.max(0, pad);
+  return unsysCanvasObstacleRects(elements ?? []).map((rect) => ({
+    minX: rect.minX - extra,
+    minY: rect.minY - extra,
+    maxX: rect.maxX + extra,
+    maxY: rect.maxY + extra,
+  }));
+}
+
+function unsysCanvasRectFromBox(
+  slot: { x: number; y: number },
+  boxW: number,
+  boxH: number,
+): UnsysCanvasRect {
+  return {
+    minX: slot.x,
+    minY: slot.y,
+    maxX: slot.x + boxW,
+    maxY: slot.y + boxH,
+  };
+}
+
+function unsysCanvasAnchorCandidates(input: {
+  anchor: UnsysCanvasRect;
+  boxW: number;
+  boxH: number;
+  gap: number;
+  rings: number;
+}): { x: number; y: number; bias: number }[] {
+  const { anchor, boxW, boxH, gap, rings } = input;
+  const step = Math.max(gap, 28);
+  const out: { x: number; y: number; bias: number }[] = [];
+  const push = (x: number, y: number, bias: number) => {
+    out.push({ x, y, bias });
+  };
+  for (let ring = 0; ring < rings; ring += 1) {
+    const xRight = anchor.maxX + gap + ring * step;
+    const xLeft = anchor.minX - boxW - gap - ring * step;
+    const yBelow = anchor.maxY + gap + ring * step;
+    const yAbove = anchor.minY - boxH - gap - ring * step;
+    const yAlign = anchor.minY;
+    const yMid = (anchor.minY + anchor.maxY) / 2 - boxH / 2;
+    const xAlign = anchor.minX;
+    const xMid = (anchor.minX + anchor.maxX) / 2 - boxW / 2;
+    const rightBias = ring * 400;
+    const belowBias = 20 + ring * 12;
+    push(xRight, yAlign, rightBias);
+    push(xRight, yMid, rightBias + 8);
+    push(xRight, yBelow - gap, rightBias + 16);
+    push(xAlign, yBelow, belowBias);
+    push(xMid, yBelow, belowBias + 4);
+    push(xAlign, yAbove, 80 + ring * 400);
+    push(xMid, yAbove, 84 + ring * 400);
+    push(xLeft, yAlign, 120 + ring * 400);
+    push(xLeft, yMid, 126 + ring * 400);
+    for (let k = 1; k <= 6; k += 1) {
+      push(xRight, yAlign + k * step, rightBias + 12 + k);
+      push(xAlign + k * step, yBelow, belowBias + 8 + k);
+      push(xAlign + k * step, yAbove, 90 + ring * 400 + k);
+      push(xLeft, yAlign + k * step, 130 + ring * 400 + k);
+    }
+  }
+  return out;
+}
+
+/**
+ * Collision-aware slot search. Prefers right of the anchor, then below, then
+ * above/left, then expanding rings. Scores closeness to the anchor and viewport.
+ */
+export function unsysCanvasFindClearOrigin(input: {
+  box: { width: number; height: number };
+  obstacles?: readonly UnsysCanvasRectSource[] | null;
+  obstacleRects?: readonly UnsysCanvasRect[] | null;
+  anchor?: UnsysCanvasRect | null;
+  viewportCenter?: { x: number; y: number } | null;
+  gap?: number;
+}): { x: number; y: number } {
+  const boxW = Math.max(1, Number(input.box.width) || 1);
+  const boxH = Math.max(1, Number(input.box.height) || 1);
+  const gap = Number(input.gap) > 0 ? Number(input.gap) : UNSYS_CANVAS_LOADING_GAP;
+  const obstacles = input.obstacleRects?.length
+    ? [...input.obstacleRects]
+    : unsysCanvasPaddedObstacleRects(input.obstacles, 0);
+  const bounds = unsysCanvasUnionRect(obstacles) ?? input.anchor ?? null;
+  const anchor = input.anchor ?? bounds;
+  if (!anchor) return { x: TEXT_ORIGIN_X, y: TEXT_ORIGIN_Y };
+  const viewport = input.viewportCenter;
+  const candidates = unsysCanvasAnchorCandidates({
+    anchor,
+    boxW,
+    boxH,
+    gap,
+    rings: UNSYS_CANVAS_PLACEMENT_RINGS,
+  });
+  let best: { x: number; y: number; score: number } | null = null;
+  const ax = (anchor.minX + anchor.maxX) / 2;
+  const ay = (anchor.minY + anchor.maxY) / 2;
+  for (const slot of candidates) {
+    if (!unsysCanvasBoxMisses(slot, boxW, boxH, obstacles, gap)) continue;
+    const cx = slot.x + boxW / 2;
+    const cy = slot.y + boxH / 2;
+    const distAnchor = Math.hypot(cx - ax, cy - ay);
+    const distView =
+      viewport && Number.isFinite(viewport.x) && Number.isFinite(viewport.y)
+        ? Math.hypot(cx - viewport.x, cy - viewport.y)
+        : 0;
+    const score = slot.bias * 1000 + distAnchor + distView * 0.2;
+    if (!best || score < best.score) best = { x: slot.x, y: slot.y, score };
+  }
+  if (best) return { x: Math.round(best.x), y: Math.round(best.y) };
+  return unsysCanvasFirstClearSlot({ obstacles, boxW, boxH, gap });
+}
+
+/**
+ * Place several cards as a vertical stack (or wrapping grid) with no overlaps
+ * against existing marks or each other.
+ */
+export function unsysCanvasPlaceCardStack(input: {
+  boxes: readonly { width: number; height: number }[];
+  obstacles?: readonly UnsysCanvasRectSource[] | null;
+  obstacleRects?: readonly UnsysCanvasRect[] | null;
+  anchor?: UnsysCanvasRect | null;
+  viewportCenter?: { x: number; y: number } | null;
+  gap?: number;
+}): { x: number; y: number }[] {
+  const gap = Number(input.gap) > 0 ? Number(input.gap) : UNSYS_CANVAS_OVERLAP_GAP;
+  const boxes = input.boxes.map((box) => ({
+    width: Math.max(1, Number(box.width) || 1),
+    height: Math.max(1, Number(box.height) || 1),
+  }));
+  if (!boxes.length) return [];
+  const liveObstacles = [
+    ...(input.obstacleRects ?? unsysCanvasPaddedObstacleRects(input.obstacles, 0)),
+  ];
+  const colWidth = Math.max(...boxes.map((box) => box.width));
+  const stackHeight =
+    boxes.reduce((sum, box) => sum + box.height, 0) + gap * Math.max(0, boxes.length - 1);
+  const origin = unsysCanvasFindClearOrigin({
+    box: { width: colWidth, height: stackHeight },
+    obstacleRects: liveObstacles,
+    obstacles: input.obstacles,
+    anchor: input.anchor,
+    viewportCenter: input.viewportCenter,
+    gap,
+  });
+  const origins: { x: number; y: number }[] = [];
+  let y = origin.y;
+  for (const box of boxes) {
+    let slot = { x: origin.x, y };
+    if (!unsysCanvasBoxMisses(slot, box.width, box.height, liveObstacles, gap)) {
+      slot = unsysCanvasFindClearOrigin({
+        box,
+        obstacleRects: liveObstacles,
+        anchor: input.anchor ?? {
+          minX: origin.x,
+          minY: origin.y,
+          maxX: origin.x + colWidth,
+          maxY: y,
+        },
+        viewportCenter: input.viewportCenter,
+        gap,
+      });
+    }
+    origins.push({ x: Math.round(slot.x), y: Math.round(slot.y) });
+    liveObstacles.push(unsysCanvasRectFromBox(slot, box.width, box.height));
+    y = slot.y + box.height + gap;
+  }
+  return origins;
 }
 
 /**
@@ -711,57 +903,16 @@ export function unsysCanvasClusteredOrigin(input: {
   elements?: readonly UnsysCanvasBox[] | null;
   box: { width: number; height: number };
   gap?: number;
+  viewportCenter?: { x: number; y: number } | null;
 }): { x: number; y: number } {
   const boxW = Math.max(1, Number(input.box.width) || UNSYS_CANVAS_LOADING_BOX_WIDTH);
   const boxH = Math.max(1, Number(input.box.height) || UNSYS_CANVAS_LOADING_BOX_HEIGHT);
   const gap = Number(input.gap) > 0 ? Number(input.gap) : UNSYS_CANVAS_LOADING_GAP;
   const live = (input.elements ?? []).filter((el) => !el.isDeleted);
-  const obstacles = unsysCanvasObstacleRects(live);
-  const bounds = unsysCanvasUnionRect(obstacles);
-  if (!bounds) return { x: TEXT_ORIGIN_X, y: TEXT_ORIGIN_Y };
-  const clusterMidX = (bounds.minX + bounds.maxX) / 2;
-  const clusterMidY = (bounds.minY + bounds.maxY) / 2;
-  const step = Math.max(gap, 36);
-  const candidates: { x: number; y: number }[] = [];
-  for (let ring = 0; ring < UNSYS_CANVAS_PLACEMENT_RINGS; ring += 1) {
-    const yBelow = bounds.maxY + gap + ring * step;
-    const yAbove = bounds.minY - boxH - gap - ring * step;
-    const xRight = bounds.maxX + gap + ring * step;
-    const xLeft = bounds.minX - boxW - gap - ring * step;
-    const xAligned = bounds.minX;
-    const xCentered = clusterMidX - boxW / 2;
-    candidates.push(
-      { x: xAligned, y: yBelow },
-      { x: xCentered, y: yBelow },
-      { x: xRight, y: bounds.minY },
-      { x: xRight, y: bounds.maxY - boxH },
-      { x: xLeft, y: bounds.minY },
-      { x: xAligned, y: yAbove },
-      { x: xCentered, y: yAbove },
-    );
-  }
-  let best: { x: number; y: number; score: number } | null = null;
-  for (const slot of candidates) {
-    const box = {
-      minX: slot.x,
-      minY: slot.y,
-      maxX: slot.x + boxW,
-      maxY: slot.y + boxH,
-    };
-    if (obstacles.some((rect) => unsysCanvasPositiveAreaOverlap(box, rect))) continue;
-    const growX =
-      Math.max(0, box.maxX - bounds.maxX) + Math.max(0, bounds.minX - box.minX);
-    const growY =
-      Math.max(0, box.maxY - bounds.maxY) + Math.max(0, bounds.minY - box.minY);
-    const dist = Math.hypot(slot.x + boxW / 2 - clusterMidX, slot.y + boxH / 2 - clusterMidY);
-    const score = growX * 4 + growY + dist * 0.05;
-    if (!best || score < best.score) best = { x: slot.x, y: slot.y, score };
-  }
-  if (best) return { x: Math.round(best.x), y: Math.round(best.y) };
-  return unsysCanvasFirstClearSlot({
-    obstacles,
-    boxW,
-    boxH,
+  return unsysCanvasFindClearOrigin({
+    box: { width: boxW, height: boxH },
+    obstacles: live,
+    viewportCenter: input.viewportCenter,
     gap,
   });
 }
@@ -875,24 +1026,6 @@ function unsysCanvasPlacementObstacles(
   ];
 }
 
-function unsysCanvasLoadingSlots(
-  near: { minX: number; minY: number; maxX: number; maxY: number },
-  boxW: number,
-  boxH: number,
-  gap: number,
-): { x: number; y: number }[] {
-  return [
-    { x: near.maxX + gap, y: near.minY },
-    { x: near.minX, y: near.maxY + gap },
-    { x: near.minX - boxW - gap, y: near.minY },
-    { x: near.minX, y: near.minY - boxH - gap },
-    { x: near.maxX + gap, y: near.maxY + gap },
-    { x: near.minX - boxW - gap, y: near.maxY + gap },
-    { x: near.maxX + gap, y: near.minY - boxH - gap },
-    { x: near.minX - boxW - gap, y: near.minY - boxH - gap },
-  ];
-}
-
 /** Place a box in empty space beside the closest cluster, skipping overlaps. */
 export function unsysCanvasEmptyNearbyOrigin(input: {
   elements?: readonly Pick<UnsysCanvasElement, "x" | "y" | "width" | "height" | "isDeleted">[] | null;
@@ -906,32 +1039,11 @@ export function unsysCanvasEmptyNearbyOrigin(input: {
   const nearBounds =
     unsysCanvasContentBounds(input.near ?? []) ??
     unsysCanvasContentBounds(input.elements ?? []);
-  if (!nearBounds) return { x: TEXT_ORIGIN_X, y: TEXT_ORIGIN_Y };
-  const obstacles = (input.elements ?? input.near ?? [])
-    .filter((el) => !el.isDeleted)
-    .map((el) => unsysCanvasMarkRect(el))
-    .filter((rect): rect is NonNullable<typeof rect> => Boolean(rect));
-  const clearance = UNSYS_CANVAS_LOADING_CLEARANCE;
-  for (let ring = 1; ring <= UNSYS_CANVAS_PLACEMENT_RINGS; ring += 1) {
-    for (const slot of unsysCanvasLoadingSlots(nearBounds, boxW, boxH, gap * ring)) {
-      const box = {
-        minX: slot.x,
-        minY: slot.y,
-        maxX: slot.x + boxW,
-        maxY: slot.y + boxH,
-      };
-      if (obstacles.some((rect) => unsysCanvasRectsOverlap(box, rect, clearance))) continue;
-      return { x: Math.round(slot.x), y: Math.round(slot.y) };
-    }
-  }
-  const obstacleRects = (input.elements ?? input.near ?? [])
-    .filter((el) => !el.isDeleted)
-    .map((el) => unsysCanvasMarkRect(el))
-    .filter((rect): rect is NonNullable<typeof rect> => Boolean(rect));
-  return unsysCanvasFirstClearSlot({
-    obstacles: obstacleRects,
-    boxW,
-    boxH,
+  const obstacles = (input.elements ?? input.near ?? []).filter((el) => !el.isDeleted);
+  return unsysCanvasFindClearOrigin({
+    box: { width: boxW, height: boxH },
+    obstacles,
+    anchor: nearBounds,
     gap,
   });
 }
@@ -990,6 +1102,58 @@ export function mergeUnsysCanvasTurnOntoLiveWorkCanvas(
     origin,
     reserved: input?.reserved,
   });
+}
+
+export function placeUnsysCanvasLabeledNotes(input: {
+  scene: UnsysCanvasScene | null | undefined;
+  labels: readonly string[];
+  near?: readonly UnsysCanvasElement[] | null;
+  viewportCenter?: { x: number; y: number } | null;
+  noteLabel?: string | null;
+  customData?: Record<string, unknown> | null;
+  width?: number | null;
+}): { scene: UnsysCanvasScene; parts: UnsysCanvasElement[] } {
+  const current = serializeUnsysCanvasScene(input.scene);
+  const labels = input.labels.map((label) => String(label || "").trim()).filter(Boolean);
+  if (!labels.length) return { scene: current, parts: [] };
+  const textWidth = unsysCanvasXaiTextWidth(input.width) ?? UNSYS_CANVAS_TEXT_BOX_WIDTH;
+  const sizes = labels.map((text) => unsysCanvasEstimateNoteSize(text, textWidth));
+  const near = (input.near ?? []).filter((el) => el && !el.isDeleted);
+  const anchor =
+    unsysCanvasContentBounds(near) ??
+    unsysCanvasContentBounds(current.elements.filter((el) => !el.isDeleted));
+  const origins = unsysCanvasPlaceCardStack({
+    boxes: sizes,
+    obstacles: current.elements.filter((el) => !el.isDeleted),
+    anchor,
+    viewportCenter: input.viewportCenter,
+    gap: UNSYS_CANVAS_OVERLAP_GAP + 8,
+  });
+  const created: UnsysCanvasElement[] = [];
+  labels.forEach((text, index) => {
+    const origin = origins[index] ?? { x: TEXT_ORIGIN_X, y: TEXT_ORIGIN_Y + index * 80 };
+    const note = unsysCanvasXaiNoteElements({
+      text,
+      x: origin.x,
+      y: origin.y,
+      width: textWidth,
+      label: input.noteLabel,
+      customData: input.customData,
+    });
+    created.push(...note.elements);
+  });
+  const settled = settleUnsysCanvasIncoming(
+    created,
+    current.elements.filter((el) => !el.isDeleted),
+  );
+  return {
+    scene: withUnsysCanvasAutoLayout({
+      elements: [...current.elements, ...settled],
+      appState: current.appState,
+      files: current.files,
+    }),
+    parts: settled,
+  };
 }
 
 export function unsysCanvasReplyOriginFromSelection(

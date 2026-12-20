@@ -236,13 +236,13 @@ export function UnsysCanvasApp() {
     >
       <CanvasRailToggle collapsed={railCollapsed} onToggle={toggleRailCollapsed} />
       {railCollapsed ? (
-        <CanvasCommandRail collapsed dictateListening={speech.listening} />
+        <CanvasCommandRail collapsed dictateListening={speech.listening} autoDictationInHelp={false} />
       ) : (
         <>
           <CanvasTopicCard
             id="unsys-canvas"
             title="Unsys Canvas"
-            subtitle="Select marks, then Simplify, Subdivide, Concepts, Do/run, Refactor, or Pretty."
+            subtitle="Select marks, then Simplify, Subdivide, Concepts, Run, Refactor, or Questions."
             images={SYSTEM_AESTHETIC_IMAGES}
             resolveUrl={withPublicBase}
           />
@@ -260,7 +260,7 @@ export function UnsysCanvasApp() {
             }}
           />
           <div className="shrink-0">
-            <CanvasCommandRail dictateListening={speech.listening} />
+            <CanvasCommandRail dictateListening={speech.listening} autoDictationInHelp={false} />
           </div>
         </>
       )}

@@ -12,6 +12,7 @@ import {
   type UnsysCanvasAppearance,
   type UnsysCanvasCapturePrefs,
 } from "@/lib/ai/local-settings";
+import { WorkCanvasAutoDictationSettings } from "unsys-canvas";
 import { UnsysCanvasDataCaptureSettings } from "@/components/unsys-canvas-data-capture";
 
 export function UnsysCanvasSettings({
@@ -88,6 +89,12 @@ export function UnsysCanvasSettings({
             save();
           }}
         >
+          <fieldset className="flex flex-col gap-1">
+            <legend className="font-mono text-[10px] uppercase tracking-wider" style={{ color: "var(--unsys-canvas-sidebar-muted)" }}>
+              Dictation
+            </legend>
+            <WorkCanvasAutoDictationSettings />
+          </fieldset>
           <fieldset className="flex flex-col gap-1">
             <legend className="font-mono text-[10px] uppercase tracking-wider" style={{ color: "var(--unsys-canvas-sidebar-muted)" }}>
               Board look

@@ -19,7 +19,7 @@ export const UNSYS_CANVAS_SEARCH_SHORTCUT = "Mod+K";
 export const UNSYS_CANVAS_ASK_SELECTION_ID = "ask-selection";
 export const UNSYS_CANVAS_ASK_SELECTION_LABEL = "Ask about selection";
 export const UNSYS_CANVAS_ASK_SELECTION_PROMPT = "What is this?";
-export const UNSYS_CANVAS_ASK_SELECTION_HINT = "Focus the prompt box with the current selection as context.";
+export const UNSYS_CANVAS_ASK_SELECTION_HINT = "Ask about the current selection or Marker marks.";
 
 export const UNSYS_CANVAS_DICTATE_PROMPT_ID = "dictate-prompt";
 export const UNSYS_CANVAS_DICTATE_PROMPT_LABEL = "Dictate";
@@ -180,7 +180,7 @@ export function unsysCanvasSearchEntries(input: {
         label: UNSYS_CANVAS_ASK_SELECTION_LABEL,
         hint: input.hasSelection
           ? UNSYS_CANVAS_ASK_SELECTION_HINT
-          : "Focus the prompt box. With no selection it asks about the board.",
+          : "Ask about the board when nothing is selected.",
         keywords: ["ask", "selection", "question", "prompt"],
         score: query ? score + 5 : 1.2,
         commandId: "ask",
@@ -195,7 +195,7 @@ export function unsysCanvasSearchEntries(input: {
         id: UNSYS_CANVAS_DICTATE_PROMPT_ID,
         kind: "dictate",
         label: UNSYS_CANVAS_DICTATE_PROMPT_LABEL,
-        hint: "Focus the prompt box and start the microphone.",
+        hint: "Turn auto-dictation on or off. Speech writes into the board text you are editing.",
         keywords: ["dictate", "mic", "speech"],
         score: query ? score : 1.1,
         shortcut: "⌥M",

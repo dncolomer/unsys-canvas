@@ -262,15 +262,29 @@ function zoomOf(view: UnsysCanvasViewportState | null | undefined): number {
   return Number.isFinite(value) && value > 0 ? value : 1;
 }
 
+export type UnsysCanvasClientHostRect = {
+  left?: number;
+  top?: number;
+};
+
 /** Viewport (client) point → scene point, same math as Excalidraw. */
 export function unsysCanvasClientToScene(
   point: { clientX: number; clientY: number },
   view: UnsysCanvasViewportState | null | undefined,
+  hostRect?: UnsysCanvasClientHostRect | null,
 ): { x: number; y: number } {
   const zoom = zoomOf(view);
+  const offsetLeft =
+    hostRect && Number.isFinite(Number(hostRect.left))
+      ? Number(hostRect.left)
+      : Number(view?.offsetLeft) || 0;
+  const offsetTop =
+    hostRect && Number.isFinite(Number(hostRect.top))
+      ? Number(hostRect.top)
+      : Number(view?.offsetTop) || 0;
   return {
-    x: (point.clientX - (Number(view?.offsetLeft) || 0)) / zoom - (Number(view?.scrollX) || 0),
-    y: (point.clientY - (Number(view?.offsetTop) || 0)) / zoom - (Number(view?.scrollY) || 0),
+    x: (point.clientX - offsetLeft) / zoom - (Number(view?.scrollX) || 0),
+    y: (point.clientY - offsetTop) / zoom - (Number(view?.scrollY) || 0),
   };
 }
 

@@ -14,12 +14,6 @@ import {
 } from "@/lib/work-canvas/work-canvas-commands";
 import { UNSYS_CANVAS_FRAGMENT_HINTS } from "@/lib/work-canvas/work-canvas-fragments";
 import {
-  UNSYS_CANVAS_LASER_GESTURES,
-  UNSYS_CANVAS_POINTER_LABEL,
-  UNSYS_CANVAS_POINTER_SHORTCUT,
-  UNSYS_CANVAS_POINTER_TOOLTIP,
-} from "@/lib/work-canvas/work-canvas-laser-gestures";
-import {
   UNSYS_CANVAS_EXCALIDRAW_SHORTCUTS_NOTE,
   UNSYS_CANVAS_SHORTCUT_TABLE,
 } from "@/lib/work-canvas/work-canvas-shortcuts";
@@ -127,50 +121,6 @@ export function CanvasCommandCheatsheet({
               </p>
             </div>
           </li>
-          <li
-            data-unsys-canvas-command-cheatsheet-row="pointer"
-            className="flex items-start gap-2 border border-white/20 px-2 py-2"
-          >
-            <CommandMark id="pointer" label={UNSYS_CANVAS_POINTER_LABEL} className="mt-0.5 h-4 w-4 shrink-0" />
-            <div className="min-w-0 flex-1">
-              <div className="flex items-baseline justify-between gap-2">
-                <span className="font-mono text-[12px] font-semibold">{UNSYS_CANVAS_POINTER_LABEL}</span>
-                <span className="flex shrink-0 items-baseline gap-1.5 font-mono text-[10px] text-white/55">
-                  <kbd data-shortcut-apple={UNSYS_CANVAS_POINTER_SHORTCUT}>
-                    {UNSYS_CANVAS_POINTER_SHORTCUT.toUpperCase()}
-                  </kbd>
-                </span>
-              </div>
-              <p className="mt-1 font-mono text-[11px] leading-snug text-white/70">
-                Toggle. {UNSYS_CANVAS_POINTER_TOOLTIP}
-              </p>
-            </div>
-          </li>
-        </ul>
-        <h3 className="mb-2 mt-4 font-mono text-[11px] font-semibold uppercase tracking-[0.16em] text-white/80">
-          Pointer gestures
-        </h3>
-        <ul className="flex flex-col gap-2">
-          {UNSYS_CANVAS_LASER_GESTURES.map((row) => (
-            <li
-              key={row.command}
-              data-unsys-canvas-command-cheatsheet-gesture={row.command}
-              className="flex items-start gap-2 border border-white/20 px-2 py-2"
-            >
-              <CommandMark
-                id={row.command as UnsysCanvasCommandId}
-                label={row.label}
-                className="mt-0.5 h-4 w-4 shrink-0"
-              />
-              <div className="min-w-0 flex-1">
-                <div className="flex items-baseline justify-between gap-2">
-                  <span className="font-mono text-[12px] font-semibold">{row.label}</span>
-                  <span className="shrink-0 font-mono text-[10px] text-white/55">{row.gesture}</span>
-                </div>
-                <p className="mt-1 font-mono text-[11px] leading-snug text-white/70">{row.hint}</p>
-              </div>
-            </li>
-          ))}
         </ul>
         <h3 className="mb-2 mt-4 font-mono text-[11px] font-semibold uppercase tracking-[0.16em] text-white/80">
           Pieces
@@ -210,7 +160,7 @@ export function CanvasCommandCheatsheet({
                 </span>
               </div>
               <p className="mt-1 font-mono text-[11px] leading-snug text-white/70">
-                Opens Excalidraw&apos;s command palette with this board&apos;s commands, text and reply pieces, bookmarks, and Ask about selection (focuses the prompt box). Canvas text search remains Cmd/Ctrl+F.
+                Opens Excalidraw&apos;s command palette with this board&apos;s commands, text and reply pieces, bookmarks, and Ask about selection. Canvas text search remains Cmd/Ctrl+F.
               </p>
             </div>
           </li>
@@ -222,11 +172,11 @@ export function CanvasCommandCheatsheet({
               <div className="flex items-baseline justify-between gap-2">
                 <span className="font-mono text-[12px] font-semibold">Mini-map</span>
                 <span className="shrink-0 font-mono text-[10px] text-white/55">
-                  <kbd>Map</kbd>
+                  <kbd>⌘K</kbd>
                 </span>
               </div>
               <p className="mt-1 font-mono text-[11px] leading-snug text-white/70">
-                Excalidraw&apos;s overview, opened from the Map icon on the left of the prompt box. It appears in the top-right, under the board name and Invite. Click or drag it to pan.
+                Excalidraw&apos;s overview, opened from Toggle mini-map in search. It appears in the top-right, under the board name and Invite. Click or drag it to pan.
               </p>
             </div>
           </li>
@@ -242,7 +192,7 @@ export function CanvasCommandCheatsheet({
                 </span>
               </div>
               <p className="mt-1 font-mono text-[11px] leading-snug text-white/70">
-                Alt+Shift+1–9 saves this view (scroll, zoom, and a selected mark if there is one). Alt+1–9 jumps there. Alt+0 returns to where you were before the last jump. Plain number keys keep switching tools. Or use the Bookmarks icon on the left of the prompt box: save to the next free slot, jump, rename, delete and go back. The list opens above the box. They save with the board.
+                Alt+Shift+1–9 saves this view (scroll, zoom, and a selected mark if there is one). Alt+1–9 jumps there. Alt+0 returns to where you were before the last jump. Plain number keys keep switching tools. Or use the Board list: add a bookmark, jump, rename, delete and go back. They save with the board.
               </p>
             </div>
           </li>

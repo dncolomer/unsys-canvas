@@ -2,35 +2,22 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import {
-  applyUnsysCanvasAskReply,
-  buildUnsysCanvasCommandPrompt,
   convertToExcalidrawElements,
   emptyUnsysCanvasBookmarksState,
-  extractUnsysCanvasCommandContext,
-  getUnsysCanvasCommand,
-  isUnsysCanvasKnownCommandId,
   jumpBackUnsysCanvasBookmark,
   jumpUnsysCanvasBookmark,
-  placeUnsysCanvasConnectReply,
   readUnsysCanvasBookmarks,
-  restoreUnsysCanvasOrigins,
-  runUnsysCanvasCommand,
   saveUnsysCanvasBookmark,
   serializeUnsysCanvasScene,
-  snapshotUnsysCanvasOrigins,
   unsysCanvasBookmarkDigitFromEvent,
   unsysCanvasBookmarkKeyAction,
   nextFreeUnsysCanvasBookmarkSlot,
   renameUnsysCanvasBookmark,
   deleteUnsysCanvasBookmark,
   unsysCanvasBookmarkShortcutLabels,
-  unsysCanvasConnectTargetAt,
-  unsysCanvasConnectablePiece,
   unsysCanvasSearchEntries,
   UNSYS_CANVAS_ASK_SELECTION_LABEL,
   UNSYS_CANVAS_BOOKMARKS_APP_STATE_KEY,
-  UNSYS_CANVAS_CONNECT_CUSTOM_DATA_KEY,
-  UNSYS_CANVAS_CONNECT_PROMPT,
   type UnsysCanvasElement,
   type UnsysCanvasScene,
 } from "@/lib/work-canvas/work-canvas";
@@ -180,72 +167,9 @@ describe("bookmarks", () => {
   });
 });
 
-describe("connect", () => {
-  it("is a registry model command with its own prompt", () => {
-    expect(getUnsysCanvasCommand("connect")?.label).toBe("Connect");
-    expect(getUnsysCanvasCommand("connect")?.needsModel).toBe(true);
-    expect(isUnsysCanvasKnownCommandId("connect")).toBe(true);
-    const [left, right] = convertToExcalidrawElements([
-      { type: "text", text: "mass", x: 0, y: 0 },
-      { type: "text", text: "weight", x: 240, y: 0 },
-    ]);
-    const scene = sceneOf([left!, right!]);
-    const run = runUnsysCanvasCommand({
-      action: "connect",
-      scene,
-      selectedElements: [left!, right!],
-    });
-    expect(run.ask?.kind).toBe("connect");
-    expect(run.ask?.prompt).toBe(UNSYS_CANVAS_CONNECT_PROMPT);
-    const context = extractUnsysCanvasCommandContext({
-      commandId: "connect",
-      scene,
-      selectedElements: [left!, right!],
-    });
-    const prompt = buildUnsysCanvasCommandPrompt("connect", context);
-    expect(prompt.messages[1]?.content).toMatch(/how do they relate/i);
-  });
-
-  it("places a short note between two pieces with arrows from both", () => {
-    const [left, right] = convertToExcalidrawElements([
-      { type: "text", text: "cause", x: 0, y: 40 },
-      { type: "text", text: "effect", x: 400, y: 40 },
-    ]);
-    const scene = sceneOf([left!, right!]);
-    const next = placeUnsysCanvasConnectReply(scene, [left!, right!], {
-      text: "One follows the other.",
-      turnId: "connect-test",
-    });
-    const added = next.elements.filter((el) => el.id !== left!.id && el.id !== right!.id && !el.isDeleted);
-    expect(added.some((el) => String(el.originalText || el.text || "").includes("follows"))).toBe(true);
-    const arrows = added.filter((el) => el.type === "arrow");
-    expect(arrows.length).toBe(2);
-    expect(arrows.every((el) => el.customData?.[UNSYS_CANVAS_CONNECT_CUSTOM_DATA_KEY])).toBe(true);
-    const applied = applyUnsysCanvasAskReply({
-      kind: "connect",
-      live: scene,
-      selectedElements: [left!, right!],
-      payload: { text: "They name the same idea.", turnId: "connect-ask" },
-    });
-    expect(
-      applied.elements.some((el) => String(el.originalText || el.text || "").includes("same idea")),
-    ).toBe(true);
-  });
-
-  it("does not connect a quick overlap; restore origins and hit-test the target", () => {
-    const [left, right] = convertToExcalidrawElements([
-      { type: "text", text: "alpha", x: 0, y: 0, width: 80, height: 40 },
-      { type: "text", text: "beta", x: 200, y: 0, width: 80, height: 40 },
-    ]);
-    expect(unsysCanvasConnectablePiece(left!)).toBe(true);
-    const origins = snapshotUnsysCanvasOrigins([left!]);
-    const moved = sceneOf([{ ...left!, x: 200, y: 0 }, right!]);
-    const restored = restoreUnsysCanvasOrigins(moved, origins);
-    expect(restored.elements.find((el) => el.id === left!.id)?.x).toBe(0);
-    const hit = unsysCanvasConnectTargetAt(restored.elements, { x: 220, y: 10 }, new Set([left!.id]));
-    expect(hit?.id).toBe(right!.id);
-    const miss = unsysCanvasConnectTargetAt(restored.elements, { x: 20, y: 10 }, new Set([left!.id]));
-    expect(miss).toBeNull();
+describe("removed connect command", () => {
+  it("is no longer a built-in command", () => {
+    expect(readExcalidrawSurface()).not.toContain("UNSYS_CANVAS_CONNECT_DWELL_MS");
   });
 });
 
@@ -255,7 +179,7 @@ describe("new events", () => {
     const events = [
       ...collector.bookmarkSave({ id: "bm-1", slot: 1, name: "Home" }),
       ...collector.bookmarkJump({ id: "bm-1", slot: 1 }),
-      ...collector.command("connect", { selectedElements: [{ id: "a" }, { id: "b" }] }),
+      ...collector.command("questions", { selectedElements: [{ id: "a" }] }),
     ];
     expect(events.map((event) => event.type)).toEqual(["bookmark:save", "bookmark:jump", "command:run"]);
     expect(UNSYS_CANVAS_EVENT_TYPES).toEqual(expect.arrayContaining(["bookmark:save", "bookmark:jump"]));
@@ -269,7 +193,8 @@ describe("surface wiring", () => {
     expect(surface).toContain("customCommandPaletteItems");
     expect(surface).toContain("minimapEnabled");
     expect(surface).toContain("commandPalette");
-    expect(surface).toContain("UNSYS_CANVAS_CONNECT_DWELL_MS");
+    expect(surface).not.toContain("UNSYS_CANVAS_CONNECT_DWELL_MS");
+    expect(surface).toContain("useWorkCanvasMarker");
     expect(surface).toContain("bookmarkSave");
     expect(surface).toContain("bookmarkJump");
     expect(surface).toContain("Show capture log");
@@ -308,7 +233,7 @@ describe("bookmark button helpers", () => {
     expect(unsysCanvasBookmarkShortcutLabels(4)).toEqual({ jump: "Alt+4", save: "Alt+Shift+4" });
   });
 
-  it("popover lists save, jump, rename, delete and back, and opens above the prompt widget", () => {
+  it("popover lists save, jump, rename, delete and back, and opens beside the sidebar without clipping", () => {
     const source = readFileSync(
       path.resolve(__dirname, "../src/components/excalidraw-canvas/work-canvas-bookmark-button.tsx"),
       "utf8",
@@ -319,15 +244,15 @@ describe("bookmark button helpers", () => {
       "data-unsys-canvas-bookmark-rename",
       "data-unsys-canvas-bookmark-delete",
       "data-unsys-canvas-bookmark-back",
+      "Add bookmark",
       "Bookmark this view",
     ]) {
       expect(source).toContain(hook);
     }
-    expect(source).toContain("bottom-full");
-    expect(source).toContain("unsysCanvasPromptPanelOffsetLeftPx");
-    expect(source).toContain("data-unsys-canvas-prompt-frame");
-    expect(source).toContain("z-[60]");
-    expect(source).toContain("--unsys-canvas-prompt-panel-clearance");
+    expect(source).toContain("fixed");
+    expect(source).toContain("z-[80]");
+    expect(source).not.toContain("data-unsys-canvas-prompt-frame");
+    expect(source).not.toContain("unsysCanvasPromptPanelOffsetLeftPx");
     expect(source).not.toContain("mb-8");
     expect(source).not.toContain("bottom-3 left-[17rem]");
     expect(source).not.toMatch(/openlesson|skill|scoring|profiling|landed|full privacy|anonymous/i);
@@ -343,19 +268,17 @@ describe("shortcut table", () => {
       "Alt+Shift+1–9",
       "Alt+1–9",
       "Alt+0",
-      "Bookmarks button",
-      "Map button",
-      "Shift while dragging",
-      "hold about half a second",
+      "Board bookmarks",
+      "Toggle mini-map in search",
       "Alt-drag",
       "Edit, highlight, drag",
       "Double-click",
       "Right-click",
       "Esc",
-      "Alt+S / B / C / D / R / P",
+      "Alt+S / B / C / D / R / Q",
       "Alt+G",
-      "/",
       "Alt+M",
+      "Auto-dictation in Settings",
       "Cmd+Shift+D",
     ]) {
       expect(keys).toContain(needle);

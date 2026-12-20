@@ -9,8 +9,8 @@ The `unsys-canvas` package owns **all command behavior**. A host supplies a thin
 │            context extract, prompt, parse, placement    │
 │  board: apply reply next to selection (Refactor only    │
 │         replaces)                                       │
-│  prompt box: docked composer; Keep question on canvas   │
-│  (default on) places Q then A next to the selection     │
+│  board is spatial: type/dictate on the board; Marker    │
+│  marks context; commands run from the Commands box      │
 │  events: command:run / command:complete                 │
 │  optional: presence.upsert / travelTo (collaborators)   │
 │  optional: Extended Commands UI → commandBridge only    │
@@ -38,14 +38,14 @@ Hosts import `FieldSpec`, `CommandDef`, and `ProblemCommandsConfig` from `unsys-
 | Field | Role |
 | --- | --- |
 | `id`, `label`, `shortcut`, `slash` | Catalog, rail, right-click menu |
-| `gesture`, `gestureHint` | Pointer (laser) mapping and cheat sheet |
+| `gesture`, `gestureHint` | Optional host gesture hint on the cheat sheet |
 | `needsSelection`, `placement` | `beside` vs `replace` (only Refactor replaces) |
 | `extractContext` | Compact selected/live marks (no open prompt field except Ask) |
 | `buildPrompt` | System + user messages, `responseFormat` / schema, token budget |
 | `parseResponse` | Validate / salvage the model string |
 | `run` | Optional local host handler (no model) |
 
-Built-in catalog: Simplify, Subdivide, Concepts, Do/run, Refactor, Pretty, Connect. Hidden model kinds (`ask`, `check`, `selective-compress`, …) live in the same registry so a host API route cannot invent prompts.
+Built-in catalog: Simplify, Subdivide, Concepts, Run, Refactor, Questions, Marker, Clear marker, Latest. Hidden model kinds (`ask`, `check`, `selective-compress`, …) live in the same registry so a host API route cannot invent prompts.
 
 Host extras use **the same definition shape** via the `commands` prop (and the same object passed into `handleCanvasModelRequest({ extras })` on the server).
 
@@ -139,7 +139,8 @@ Delete the host copies of:
 
 - `work-canvas-commands.ts`
 - `work-canvas-prompts.ts`
-- `work-canvas-laser-gestures.ts`
+- `work-canvas-lasso.ts`
+- `work-canvas-marker.ts`
 - `work-canvas-scene.ts`
 - `work-canvas-xai.ts` / parse helpers
 
@@ -166,7 +167,7 @@ Excalidraw 0.18.0-c0a0ca3 has no supported way to add context-menu items (the li
 
 ## Pieces and fragments
 
-All model replies placed through `placeTurn` (Ask, Do/run and every command that writes a note) go through `unsysCanvasXaiNoteElements({ split: true })`. `unsysCanvasReplyPieces` splits a reply of 140+ characters into paragraphs, list items, `$$…$$` / `\[…\]` blocks, and the lines of math-only paragraphs (never inside a display block; at most 16 pieces, the tail merged). Two or more pieces render as one card: the header, then a stack of body rectangles with bound text, all sharing the card's group id so overlap separation and the rest of the note helpers treat it as one unit. Each piece's rectangle and text carry `customData.unsysCanvasPiece = { source, index, count, origin }`. Bodies whose text has math stay unfilled so the KaTeX overlay (painted under Excalidraw's canvases) shows, and display-math pieces get extra height. Short replies and fan-out notes keep the single-body card.
+All model replies placed through `placeTurn` (Ask, Run and every command that writes a note) go through `unsysCanvasXaiNoteElements({ split: true })`. `unsysCanvasReplyPieces` splits a reply of 140+ characters into paragraphs, list items, `$$…$$` / `\[…\]` blocks, and the lines of math-only paragraphs (never inside a display block; at most 16 pieces, the tail merged). Two or more pieces render as one card: the header, then a stack of body rectangles with bound text, all sharing the card's group id so overlap separation and the rest of the note helpers treat it as one unit. Each piece's rectangle and text carry `customData.unsysCanvasPiece = { source, index, count, origin }`. Bodies whose text has math stay unfilled so the KaTeX overlay (painted under Excalidraw's canvases) shows, and display-math pieces get extra height. Short replies and fan-out notes keep the single-body card.
 
 Excalidraw keeps an Alt-drag copy inside the group being edited. After each user change with no pointer held, `unsysCanvasDetachCopiedPieces` finds piece copies (`origin` differs from the element id), removes the groups they share with their original, re-keys `origin`, records `copiedFrom`, and emits `fragment:extract` (`via: "piece-copy"`). Copying a whole reply gives it new group ids and emits nothing.
 
@@ -174,23 +175,22 @@ Drag-out (`use-work-canvas-fragments.ts`): a capture `dragstart` on the editor t
 
 LaTeX terms: hit-testing KaTeX's DOM per term is not reliable (the overlay sits under the canvases and is pointer-transparent), so term pull-out is a right-click **Pull out term** section instead of hover outlines. `unsysCanvasLatexTopLevelTerms` tokenises the TeX and splits at depth 0 (outside braces, brackets and `\left…\right`) on relations, then on binary `+` / `−` / `\pm` (subtraction keeps its sign). `unsysCanvasLatexTermsForText` lists those terms per math span, plus whole spans when the text also has prose. The term is placed beside the source with `unsysCanvasEmptyNearbyOrigin` and wrapped in its original delimiters so it renders.
 
-## Search, mini-map, bookmarks, Connect
+## Search, mini-map, bookmarks
 
 Excalidraw 0.18.0-c0a0ca3 already ships a command palette (`CommandPalette` child, Cmd/Ctrl+Shift+P or Cmd/Ctrl+/), canvas text search (`searchMenu`, Cmd/Ctrl+F), zen/view modes, `setViewport` / `scrollToContent`, frames, element links, the library sidebar, and a minimap (`minimapEnabled`, `.minimap`, footer toggle). This package does not rebuild those.
 
 **Search.** `<CommandPalette customCommandPaletteItems={…} />` is mounted inside Excalidraw. Cmd/Ctrl+K also opens it (Excalidraw's own shortcut stays). Custom rows are rebuilt when the palette opens: `unsysCanvasCommandsFor` (host extras included), board text and reply pieces (jump via `setViewport`), bookmarks, **Ask about selection** (runs Ask with “What is this?”), plus Bookmark this view / Jump back / Toggle mini-map.
 
-**Connect.** Registry id `connect`, model command, `command:run` / `command:complete` with that id. Prompt: how the two marks relate, short. Placement: a Connect note between them and an arrow from each. Gesture: drag one text/reply piece onto another and hover ~480ms (highlight uses Excalidraw `elementsToHighlight`); Shift skips the wait. A quick drop is still a move; Alt-drag copy is unchanged. The dragged piece is restored to its start before the model runs. Two selected pieces can also run Connect from the palette, rail, or right-click menu.
+**Marker.** Toolbar button, Commands-box tile, or `K` (when not typing) paints a soft circular airbrush overlay in scene coordinates. Strokes never select, move, or persist into the Excalidraw scene. Word-level excerpts and touched marks become command context, with placement anchored to the marked bounds. Esc or another tool stops painting. With marks on the board, **Clear marker** sits next to Marker in the Commands box. Pan, zoom, and Space-drag still move the camera while Marker is on.
 
-**Mini-map.** Toggles Excalidraw `minimapEnabled`. The **Map** icon sits on the left of the prompt box (same widget as dictation and Run), not on the top-right menu and not on "Exit zen mode". Zen mode normally hides the footer map; with Map on, CSS keeps Excalidraw's `.minimap` visible and JS parks it in the top-right under the board-name / Invite cluster (same right inset, a small gap below, clear of the shape toolbar). Click/drag on Excalidraw's map pans. Bookmark pins overlay the overview. The bookmarks list still opens above the prompt dock.
+**Questions.** Registry id `questions`, shortcut Alt+Q. Asks for three follow-up questions that reduce uncertainty, parses JSON or prose, and places three notes with the overlap-aware layout engine.
 
-**Bookmarks.** Stored on the scene as `appState.unsysCanvasBookmarks` so they save with the board. Alt+Shift+1–9 saves scroll+zoom (and a selected element/frame when present). Alt+1–9 jumps with `setViewport` animation. Alt+0 jumps back to the view before the last jump. Keys match `event.code` (`Digit0`–`Digit9`; `event.key` is a special character for Alt+digit on macOS) and are listened for on `window` in the capture phase, because Excalidraw handles digits on `document` and would otherwise swallow them while the board is focused. Only Alt combinations call `preventDefault`; plain digits are never intercepted, and key events from inputs, textareas, selects and contenteditable are ignored. The **Bookmarks** icon (`work-canvas-bookmark-button.tsx`, left of the prompt input, next to Map) opens a list above the widget that uses the same hook: `saveNext(name?)` (lowest free slot, no-op when all nine are used), `jumpSlot`, `renameSlot`, `deleteSlot`, `jumpBack`, so it emits the same `bookmark:save` / `bookmark:jump` events. The cheat sheet's **All shortcuts** table renders `UNSYS_CANVAS_SHORTCUT_TABLE` (`work-canvas-shortcuts.ts`), and the README table repeats it; `tests/search-bookmarks-connect.test.ts` keeps both in step. Events: `bookmark:save`, `bookmark:jump`.
+**Mini-map.** Toggles Excalidraw `minimapEnabled` from search (Toggle mini-map), not from the sidebar. Zen mode normally hides the footer map; with the map on, CSS keeps Excalidraw's `.minimap` visible and JS parks it in the top-right under the board-name / Invite cluster (same right inset, a small gap below, clear of the shape toolbar). Click/drag on Excalidraw's map pans. Bookmark pins overlay the overview.
 
-## Pretty
+**Bookmarks.** Stored on the scene as `appState.unsysCanvasBookmarks` so they save with the board. Alt+Shift+1–9 saves scroll+zoom (and a selected element/frame when present). Alt+1–9 jumps with `setViewport` animation. Alt+0 jumps back to the view before the last jump. Keys match `event.code` (`Digit0`–`Digit9`; `event.key` is a special character for Alt+digit on macOS) and are listened for on `window` in the capture phase, because Excalidraw handles digits on `document` and would otherwise swallow them while the board is focused. Only Alt combinations call `preventDefault`; plain digits are never intercepted, and key events from inputs, textareas, selects and contenteditable are ignored. The **Board** section (`work-canvas-board-tools.tsx`) lists bookmarks inline and uses the same hook: `saveNext(name?)` (lowest free slot, no-op when all nine are used), `jumpSlot`, `renameSlot`, `deleteSlot`, `jumpBack`, so it emits the same `bookmark:save` / `bookmark:jump` events. The cheat sheet's **All shortcuts** table renders `UNSYS_CANVAS_SHORTCUT_TABLE` (`work-canvas-shortcuts.ts`), and the README table repeats it; `tests/search-bookmarks-connect.test.ts` keeps both in step. Events: `bookmark:save`, `bookmark:jump`.
 
-Pretty is a faithful tidy-up, built in code from the selected marks (`work-canvas-pretty.ts`). It does not use the note card.
+## Placement and auto-dictation
 
-- **What is copied.** Every selected shape, text, arrow, line and drawing is copied with a fresh id (`customData.ilePretty`, `ilePrettyFrom` = source id). The originals stay. The result is placed to the right of the selection, top-aligned, and one link arrow joins the selection to it, as for Simplify.
-- **What is kept.** Kinds and wording. Text inside a shape stays inside it (`containerId` and `boundElements` are rebuilt). Arrows keep their source and target; an arrow end that sits on a shape is bound to it. Relative order and layout are kept.
-- **What gets neater.** Rows share a centre line, columns a left edge (text) or a centre (shapes); loose lines and clean rows or columns get even gaps; boxes of one kind and similar size share a size; one font family and a few font steps; straight arrows with room to be seen; arrows with a free end snap to 45 degrees when close.
-- **What the model does.** It receives the marks with their structure (`inside`, `from`, `to`) and a proofreading-only system prompt, and replies `{"marks":[{"id","text"}]}`. An edit is applied only to an existing text mark and only if it still reads as the same mark (typo, spacing, or the same content as LaTeX); invented text, placeholders and any prose or shapes in the reply are ignored. With no text in the selection the model is not called, and if it fails the tidy still runs.
+Generated notes (Ask replies, Run, Questions, Subdivide, Concepts, Simplify) use a collision-aware slot search: padded obstacle boxes, estimated note size from wrapped text, then candidate slots to the right, below, above, and left of the selection, expanding in rings. Multi-card output is a vertical stack with per-card reflow if a sibling would overlap.
+
+**Auto-dictation** is on by default and stored on the device. Focusing Excalidraw's text editor starts Web Speech transcription. Finalized chunks insert at the caret; typing is kept. Unsupported browsers and denied microphone access show a quiet label instead of looping a prompt. The toggle lives in Settings (Help tab in the package rail, or the host Settings panel).

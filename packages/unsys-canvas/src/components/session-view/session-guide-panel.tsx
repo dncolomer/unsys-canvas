@@ -8,7 +8,6 @@ import {
   UNSYS_CANVAS_COMMAND_STRIPE_CLASS,
   UNSYS_CANVAS_COMMAND_STRIPE_MARK_CLASS,
 } from "@/components/excalidraw-canvas/command-plate";
-import { UnsysCanvasPointerButton } from "@/components/session-view/work-canvas-pointer-button";
 import { CanvasCommandCheatsheet } from "@/components/session-view/session-command-cheatsheet";
 import { useCanvasCommandApi } from "@/components/session-view/session-command-bridge";
 import {
@@ -21,6 +20,8 @@ import { useExtraCommands } from "@/components/extra-commands-context";
 import { useExtendedCommands } from "@/components/session-view/extended-commands-context";
 import { ExtendedCommandsPanel } from "@/components/session-view/extended-commands-panel";
 import { UNSYS_CANVAS_COMMANDS_TAB_ID } from "@/lib/extended-commands";
+import { WorkCanvasAutoDictationSettings } from "@/components/session-view/work-canvas-auto-dictation-settings";
+import { WorkCanvasBoardTools } from "@/components/session-view/work-canvas-board-tools";
 import { CANVAS_HELP, SESSION_INSTRUCTIONS, type SessionGuideId } from "@/lib/session-instructions";
 
 const TAB_CLASS =
@@ -40,6 +41,7 @@ export function CanvasCommandRail({
   inertCommands = false,
   collapsed = false,
   dictateListening = false,
+  autoDictationInHelp = true,
 }: {
   guide?: SessionGuideId | string;
   remainingSeconds?: number;
@@ -47,8 +49,10 @@ export function CanvasCommandRail({
   inertCommands?: boolean;
   /** Icon-only command stripe. */
   collapsed?: boolean;
-  /** Unused. Dictation lives in the prompt box. Kept so hosts can keep passing it. */
+  /** Unused. Auto-dictation lives on board text. Kept so hosts can keep passing it. */
   dictateListening?: boolean;
+  /** When false, the host Settings panel owns Auto-dictation. */
+  autoDictationInHelp?: boolean;
 }) {
   void dictateListening;
   const canvasCommands = true;
@@ -76,23 +80,41 @@ export function CanvasCommandRail({
           : "grid shrink-0 grid-cols-2 gap-0.5 px-1.5 pt-0.5"
       }
     >
-      {catalog.map((command) => {
+      {catalog
+        .filter((command) => {
+          if (command.id === "clear-marker") {
+            return inertCommands || Boolean(bridge?.markerHasStrokes);
+          }
+          return true;
+        })
+        .map((command) => {
         const needsSelection = unsysCanvasCommandNeedsSelection(command.id);
+        const markerOn = command.id === "marker" && Boolean(bridge?.markerActive);
+        const latestOn =
+          command.id === "focus-latest" && Boolean(bridge?.focusLatestActive ?? bridge?.board?.focusLatestEnabled);
+        const pressed = markerOn || latestOn;
         const ready =
-          inertCommands || (Boolean(bridge) && (!needsSelection || bridge?.selectionActive));
+          command.id === "clear-marker"
+            ? inertCommands || Boolean(bridge?.markerHasStrokes)
+            : inertCommands || (Boolean(bridge) && (!needsSelection || bridge?.selectionActive));
+        const shortcut = command.id === "marker" ? "K" : unsysCanvasCommandShortcutLabel(command.shortcut);
         return (
           <button
             key={command.id}
             type="button"
             data-unsys-canvas-command={command.id}
-            title={`${command.tooltip} ${unsysCanvasCommandShortcutLabel(command.shortcut)}`}
+            data-unsys-canvas-command-active={pressed ? "true" : undefined}
+            title={`${command.tooltip}${shortcut ? ` ${shortcut}` : ""}`}
             aria-label={command.label}
+            aria-pressed={command.id === "marker" || command.id === "focus-latest" ? pressed : undefined}
             disabled={!ready}
             onClick={() => {
               if (inertCommands || !ready || !bridge) return;
               bridge.run(command.id);
             }}
-            className={collapsed ? UNSYS_CANVAS_COMMAND_STRIPE_CLASS : UNSYS_CANVAS_COMMAND_SIDEBAR_CLASS}
+            className={`${collapsed ? UNSYS_CANVAS_COMMAND_STRIPE_CLASS : UNSYS_CANVAS_COMMAND_SIDEBAR_CLASS}${
+              pressed ? " border-white bg-neutral-900" : ""
+            }`}
           >
             <CommandMark
               id={command.id}
@@ -103,16 +125,6 @@ export function CanvasCommandRail({
           </button>
         );
       })}
-      <UnsysCanvasPointerButton
-        plate={!collapsed}
-        iconOnly={collapsed}
-        active={Boolean(bridge?.pointer?.active)}
-        disabled={!inertCommands && !bridge?.pointer}
-        onToggle={() => {
-          if (inertCommands) return;
-          bridge?.pointer?.toggle();
-        }}
-      />
     </div>
   );
   if (collapsed) {
@@ -122,6 +134,7 @@ export function CanvasCommandRail({
           <div data-unsys-canvas-commands-inert="" className="absolute inset-0 z-10" aria-hidden />
         ) : null}
         {commandTiles}
+        <WorkCanvasBoardTools collapsed inert={inertCommands} />
       </div>
     );
   }
@@ -157,15 +170,27 @@ export function CanvasCommandRail({
         </div>
       </div>
       {commandsOpen ? (
-        <div data-unsys-canvas-commands className="relative flex flex-col overflow-hidden">
+        <div data-unsys-canvas-commands className="relative flex min-h-0 flex-col overflow-x-visible overflow-y-auto">
           {inertCommands ? (
             <div data-unsys-canvas-commands-inert="" className="absolute inset-0 z-10" aria-hidden />
           ) : null}
           {commandTiles}
+          <WorkCanvasBoardTools inert={inertCommands} />
           <ExtendedCommandsPanel tabId={UNSYS_CANVAS_COMMANDS_TAB_ID} />
         </div>
       ) : tab === "help" ? (
-        <div data-unsys-canvas-instructions className="flex max-h-56 flex-col overflow-hidden">
+        <div data-unsys-canvas-instructions className="flex max-h-80 flex-col overflow-hidden">
+          {autoDictationInHelp ? (
+            <div
+              data-unsys-canvas-help-settings
+              className="shrink-0 border-b border-white/15 px-3 py-2.5"
+            >
+              <div className="mb-1.5 font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-white/40">
+                Settings
+              </div>
+              <WorkCanvasAutoDictationSettings disabled={inertCommands} />
+            </div>
+          ) : null}
           <div className="overflow-y-auto px-3 py-3">
             {text.split("\n\n").map((paragraph) => (
               <p key={paragraph.slice(0, 24)} className="mb-3 font-mono text-[12px] leading-snug text-white/85 last:mb-0">

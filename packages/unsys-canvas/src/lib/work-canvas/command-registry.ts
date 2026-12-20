@@ -2,9 +2,8 @@
  * Command registry: source of truth for catalog chrome, context extraction,
  * prompt construction, parse/validation, and board placement policy.
  *
- * Host extras use the same definition shape. A Pretty command, extra laser
- * gestures, or the right-click menu should add a row here (or via `commands`) rather than
- * forking prompt files in the host.
+ * Host extras use the same definition shape. The right-click menu should add a
+ * row here (or via `commands`) rather than forking prompt files in the host.
  */
 import {
   UNSYS_CANVAS_COMMANDS,
@@ -16,7 +15,6 @@ import {
 } from "@/lib/work-canvas/work-canvas-commands";
 import {
   buildUnsysCanvasCommandUserMessage,
-  UNSYS_CANVAS_PRETTY_SYSTEM_PROMPT,
   unsysCanvasXaiToolsInstruction,
   type UnsysCanvasWorkspaceInput,
 } from "@/lib/work-canvas/work-canvas-prompts";
@@ -24,6 +22,14 @@ import {
   parseUnsysCanvasAskReply,
   parseUnsysCanvasCanvasTurn,
 } from "@/lib/work-canvas/work-canvas-xai-parse";
+import {
+  assembleUnsysCanvasRichCommandContext,
+  formatUnsysCanvasRichCommandContext,
+  type UnsysCanvasMarkedExcerpt,
+} from "@/lib/work-canvas/work-canvas-command-context";
+import { parseUnsysCanvasRunVisuals } from "@/lib/work-canvas/work-canvas-run-visuals";
+import type { UnsysCanvasMarkerStroke } from "@/lib/work-canvas/work-canvas-marker";
+import type { UnsysCanvasFiles } from "@/lib/work-canvas/work-canvas-scene";
 import {
   unsysCanvasCompactListing,
   unsysCanvasTurnContextMessage,
@@ -80,6 +86,11 @@ export type UnsysCanvasCommandContextPayload = {
   prompt?: string;
   boardLabel?: string;
   workspace?: UnsysCanvasWorkspaceInput | null;
+  markedExcerpts?: UnsysCanvasMarkedExcerpt[];
+  connectedElements?: UnsysCanvasContextElement[];
+  nearbyElements?: UnsysCanvasContextElement[];
+  boardSummary?: string;
+  intent?: string;
 };
 
 export type UnsysCanvasCommandPrompt = {
@@ -95,6 +106,7 @@ export type UnsysCanvasParsedCommandReply = {
   elements: UnsysCanvasSkeleton[] | null;
   origin: { x?: number; y?: number } | null;
   raw: string;
+  files?: UnsysCanvasFiles;
 };
 
 export type UnsysCanvasCommandEventPayload = {
@@ -124,16 +136,33 @@ export type UnsysCanvasCommandDefinition = UnsysCanvasCommandDef & {
   catalog?: boolean;
   needsModel?: boolean;
   placement?: UnsysCanvasPlacementMode;
-  /** Laser / pointer classifier id. Pretty/new gestures add a new kind here. */
-  extractContext?: (input: {
-    scene: UnsysCanvasScene;
-    selectedElements: readonly UnsysCanvasElement[];
-    prompt?: string | null;
-    workspace?: UnsysCanvasWorkspaceInput | null;
-  }) => UnsysCanvasCommandContextPayload;
+  /** Optional host gesture classifier id. */
+  extractContext?: (input: UnsysCanvasCommandExtractInput) => UnsysCanvasCommandContextPayload;
   buildPrompt?: (context: UnsysCanvasCommandContextPayload) => UnsysCanvasCommandPrompt;
   parseResponse?: (raw: string) => UnsysCanvasParsedCommandReply;
 };
+
+export type UnsysCanvasCommandExtractInput = {
+  scene: UnsysCanvasScene;
+  selectedElements: readonly UnsysCanvasElement[];
+  prompt?: string | null;
+  workspace?: UnsysCanvasWorkspaceInput | null;
+  markerStrokes?: readonly UnsysCanvasMarkerStroke[] | null;
+};
+
+export type UnsysCanvasCommandOverrideHooks = {
+  extractContext?: (
+    input: UnsysCanvasCommandExtractInput,
+    defaultContext: UnsysCanvasCommandContextPayload,
+  ) => UnsysCanvasCommandContextPayload;
+  buildPrompt?: (
+    context: UnsysCanvasCommandContextPayload,
+    defaultPrompt: UnsysCanvasCommandPrompt,
+  ) => UnsysCanvasCommandPrompt;
+  parseResponse?: (raw: string, defaultParsed: UnsysCanvasParsedCommandReply) => UnsysCanvasParsedCommandReply;
+};
+
+export type UnsysCanvasCommandOverrides = Partial<Record<string, UnsysCanvasCommandOverrideHooks>>;
 
 export const UNSYS_CANVAS_MODEL_COMMAND_IDS = [
   "ask",
@@ -146,7 +175,7 @@ export const UNSYS_CANVAS_MODEL_COMMAND_IDS = [
   "suggest-insight",
   "clear-overlaps",
   "declutter",
-  "connect",
+  "questions",
 ] as const;
 
 export type UnsysCanvasModelCommandId = (typeof UNSYS_CANVAS_MODEL_COMMAND_IDS)[number];
@@ -250,6 +279,7 @@ export function extractUnsysCanvasCommandContext(input: {
   selectedElements: readonly UnsysCanvasElement[] | null | undefined;
   prompt?: string | null;
   workspace?: UnsysCanvasWorkspaceInput | null;
+  markerStrokes?: readonly UnsysCanvasMarkerStroke[] | null;
 }): UnsysCanvasCommandContextPayload {
   const scene = input.scene ?? { elements: [], appState: {}, files: {} };
   const selected = expandUnsysCanvasCommandSelection(scene, input.selectedElements);
@@ -265,12 +295,38 @@ export function extractUnsysCanvasCommandContext(input: {
   const prompt = clipText(input.prompt, CONTEXT_PROMPT_MAX);
   if (prompt) payload.prompt = prompt;
   if (input.workspace) payload.workspace = input.workspace;
+  const rich = assembleUnsysCanvasRichCommandContext({
+    commandId: input.commandId,
+    scene,
+    selectedElements: selected,
+    markerStrokes: input.markerStrokes,
+  });
+  if (rich.markedExcerpts.length) payload.markedExcerpts = rich.markedExcerpts;
+  if (rich.connectedElements.length) {
+    payload.connectedElements = rich.connectedElements as UnsysCanvasContextElement[];
+  }
+  if (rich.nearbyElements.length) {
+    payload.nearbyElements = rich.nearbyElements as UnsysCanvasContextElement[];
+  }
+  if (rich.boardSummary) payload.boardSummary = rich.boardSummary;
+  if (rich.intent) payload.intent = rich.intent;
   return payload;
 }
 
-function defaultParse(raw: string): UnsysCanvasParsedCommandReply {
+function defaultParse(raw: string, commandId?: string): UnsysCanvasParsedCommandReply {
   const parsed = parseUnsysCanvasAskReply(raw);
   const turn = parseUnsysCanvasCanvasTurn(raw);
+  if (commandId === "draw") {
+    const visual = parseUnsysCanvasRunVisuals(raw);
+    const elements = visual.elements.length ? visual.elements : parsed.canvasElements;
+    return {
+      text: visual.text || parsed.message,
+      elements,
+      origin: turn.origin ?? null,
+      raw: parsed.raw,
+      files: Object.keys(visual.files).length ? visual.files : undefined,
+    };
+  }
   return {
     text: parsed.message,
     elements: parsed.canvasElements,
@@ -286,6 +342,13 @@ function defaultBuildPrompt(
   const kind = commandId as UnsysCanvasAskKind;
   const scene = asSceneFromContext(context);
   const selected = asSelectedFromContext(context);
+  const rich = formatUnsysCanvasRichCommandContext({
+    intent: context.intent,
+    markedExcerpts: context.markedExcerpts,
+    connectedElements: context.connectedElements,
+    nearbyElements: context.nearbyElements,
+    boardSummary: context.boardSummary,
+  });
   const userText = [
     buildUnsysCanvasCommandUserMessage({
       kind,
@@ -294,6 +357,7 @@ function defaultBuildPrompt(
       scene,
       workspace: context.workspace,
     }),
+    rich,
     unsysCanvasXaiNeedsBoardContext(kind)
       ? unsysCanvasTurnContextMessage(scene, {
           kind,
@@ -304,10 +368,9 @@ function defaultBuildPrompt(
   ]
     .filter(Boolean)
     .join("\n\n");
-  const system =
-    kind === "pretty"
-      ? UNSYS_CANVAS_PRETTY_SYSTEM_PROMPT
-      : `${UNSYS_CANVAS_COMMAND_SYSTEM_PROMPT} ${unsysCanvasXaiToolsInstruction()}`;
+  const tools =
+    commandId === "draw" ? unsysCanvasXaiToolsInstruction() : unsysCanvasXaiToolsInstruction();
+  const system = `${UNSYS_CANVAS_COMMAND_SYSTEM_PROMPT} ${tools}`;
   return {
     messages: [
       { role: "system", content: system },
@@ -326,7 +389,6 @@ const MODEL_KIND_LABEL: Record<string, string> = {
   "suggest-insight": "Suggest insight",
   "clear-overlaps": "Clear overlaps",
   declutter: "Declutter",
-  connect: "Connect",
 };
 
 function hiddenModelDef(id: UnsysCanvasModelCommandId): UnsysCanvasCommandDefinition {
@@ -348,14 +410,19 @@ function hiddenModelDef(id: UnsysCanvasModelCommandId): UnsysCanvasCommandDefini
         selectedElements: input.selectedElements,
         prompt: input.prompt,
         workspace: input.workspace,
+        markerStrokes: input.markerStrokes,
       }),
     buildPrompt: (context) => defaultBuildPrompt(id, context),
-    parseResponse: defaultParse,
+    parseResponse: (raw) => defaultParse(raw, id),
   };
 }
 
 function catalogDef(command: (typeof UNSYS_CANVAS_COMMANDS)[number]): UnsysCanvasCommandDefinition {
-  const needsModel = command.id !== "breakdown" && command.id !== "focus-latest";
+  const needsModel =
+    command.id !== "breakdown" &&
+    command.id !== "focus-latest" &&
+    command.id !== "marker" &&
+    command.id !== "clear-marker";
   return {
     ...command,
     catalog: true,
@@ -368,9 +435,10 @@ function catalogDef(command: (typeof UNSYS_CANVAS_COMMANDS)[number]): UnsysCanva
         selectedElements: input.selectedElements,
         prompt: input.prompt,
         workspace: input.workspace,
+        markerStrokes: input.markerStrokes,
       }),
     buildPrompt: needsModel ? (context) => defaultBuildPrompt(command.id, context) : undefined,
-    parseResponse: defaultParse,
+    parseResponse: (raw) => defaultParse(raw, command.id),
   };
 }
 
@@ -410,9 +478,10 @@ function extraToDefinition(extra: UnsysCanvasHostCommandSpec): UnsysCanvasComman
           selectedElements: input.selectedElements,
           prompt: input.prompt,
           workspace: input.workspace,
+          markerStrokes: input.markerStrokes,
         })),
     buildPrompt: extra.buildPrompt,
-    parseResponse: extra.parseResponse ?? defaultParse,
+    parseResponse: extra.parseResponse ?? ((raw) => defaultParse(raw, id)),
   };
 }
 
@@ -495,7 +564,7 @@ export function unsysCanvasCommandEventInputs(input: {
   return prompt ? { selectedElementIds, prompt } : { selectedElementIds };
 }
 
-/** UI catalog (sidebar, right-click menu, cheat sheet) — extras included. */
+/** UI catalog (sidebar, right-click menu, cheat sheet). Host extras included. */
 export function unsysCanvasCatalogCommands(
   extras: readonly UnsysCanvasHostCommand[] = [],
 ): UnsysCanvasCommandDef[] {

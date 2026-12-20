@@ -33,7 +33,6 @@ export {
   unsysCanvasBookmarkBoardIdentity,
   unsysCanvasBookmarksStorageKey,
   writeStoredUnsysCanvasBookmarks,
-  placeUnsysCanvasConnectReply,
   buildUnsysCanvasModelRequest,
   handleCanvasModelRequest,
   handleCanvasModelHttpRequest,
