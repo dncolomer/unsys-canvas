@@ -77,10 +77,13 @@ export function CanvasCommandRail({
       }
     >
       {catalog
-        .filter(
-          (command) =>
-            command.id !== "clear-marker" || inertCommands || Boolean(bridge?.markerHasStrokes),
-        )
+        .filter((command) => {
+          if (command.id === "focus-latest") return false;
+          if (command.id === "clear-marker") {
+            return inertCommands || Boolean(bridge?.markerHasStrokes);
+          }
+          return true;
+        })
         .map((command) => {
         const needsSelection = unsysCanvasCommandNeedsSelection(command.id);
         const markerOn = command.id === "marker" && Boolean(bridge?.markerActive);

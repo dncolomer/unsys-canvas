@@ -138,5 +138,8 @@ describe("focus latest command catalog", () => {
     expect(surface).not.toMatch(/openLesson|openlesson/i);
     const tools = readRepo("components/session-view/work-canvas-board-tools.tsx");
     expect(tools).toContain("data-unsys-canvas-focus-latest-toggle");
+    const guide = readRepo("components/session-view/session-guide-panel.tsx");
+    expect(guide).toContain('command.id === "focus-latest"');
+    expect(guide).toContain("return false");
   });
 });

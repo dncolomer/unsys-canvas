@@ -173,8 +173,11 @@ describe("prompt box chrome", () => {
     expect(bar).toContain("return null");
     expect(bar).toContain("board:");
     expect(bar).toContain("usePublishCanvasCommandApi");
+    expect(bar).toContain("handlersRef");
+    expect(bar).toContain("bookmarkKey");
     const guide = readRepo("components/session-view/session-guide-panel.tsx");
     expect(guide).toContain("WorkCanvasBoardTools");
+    expect(guide).toContain('command.id === "focus-latest"');
     expect(guide).not.toContain("UnsysCanvasDictateButton");
     const tools = readRepo("components/session-view/work-canvas-board-tools.tsx");
     expect(tools).toContain("data-unsys-canvas-board-tools");
@@ -183,6 +186,9 @@ describe("prompt box chrome", () => {
     expect(tools).toContain("WorkCanvasBookmarkButton");
     expect(tools).toContain("data-unsys-canvas-auto-dictation");
     expect(tools).toContain("data-unsys-canvas-auto-dictation-listening");
+    expect(tools).toContain("flex-col");
+    expect(tools).toContain("data-unsys-canvas-auto-dictation-denied");
+    expect(tools).toContain("leading-snug");
     const canvas = readRepo("components/ExcalidrawCanvas.tsx");
     expect(canvas).not.toContain("WorkCanvasBookmarkButton");
     expect(canvas).not.toContain("left-[17rem]");

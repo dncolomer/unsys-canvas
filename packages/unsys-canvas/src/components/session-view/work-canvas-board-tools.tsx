@@ -164,27 +164,29 @@ export function WorkCanvasBoardTools({
       <label
         data-unsys-canvas-auto-dictation
         title={autoTitle}
-        className="flex min-h-9 w-full min-w-0 cursor-pointer items-center gap-1.5 border border-white/35 bg-black px-1.5 py-1.5 font-mono text-[11px] leading-tight text-white/80"
+        className="flex w-full min-w-0 cursor-pointer flex-col gap-0.5 border border-white/35 bg-black px-1.5 py-1.5 font-mono text-[11px] leading-tight text-white/80"
       >
-        <input
-          type="checkbox"
-          data-unsys-canvas-auto-dictation-input
-          checked={board.autoDictation}
-          disabled={disabled}
-          onChange={(event) => {
-            if (disabled) return;
-            board.setAutoDictation(event.target.checked);
-          }}
-          className="h-3 w-3 accent-white"
-        />
-        <span className="min-w-0 truncate">{UNSYS_CANVAS_AUTO_DICTATION_LABEL}</span>
+        <span className="flex min-w-0 items-center gap-1.5">
+          <input
+            type="checkbox"
+            data-unsys-canvas-auto-dictation-input
+            checked={board.autoDictation}
+            disabled={disabled}
+            onChange={(event) => {
+              if (disabled) return;
+              board.setAutoDictation(event.target.checked);
+            }}
+            className="h-3 w-3 shrink-0 accent-white"
+          />
+          <span className="min-w-0">{UNSYS_CANVAS_AUTO_DICTATION_LABEL}</span>
+        </span>
         {board.autoDictationListening ? (
-          <span data-unsys-canvas-auto-dictation-listening className="shrink-0 text-white/55">
+          <span data-unsys-canvas-auto-dictation-listening className="pl-5 text-[10px] leading-snug text-white/55">
             {UNSYS_CANVAS_AUTO_DICTATION_LISTENING}
           </span>
         ) : null}
         {board.autoDictationDenied ? (
-          <span data-unsys-canvas-auto-dictation-denied className="shrink-0 text-white/45">
+          <span data-unsys-canvas-auto-dictation-denied className="pl-5 text-[10px] leading-snug text-white/45">
             {UNSYS_CANVAS_AUTO_DICTATION_DENIED}
           </span>
         ) : null}

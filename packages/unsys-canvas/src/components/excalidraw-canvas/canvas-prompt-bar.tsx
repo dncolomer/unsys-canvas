@@ -88,20 +88,43 @@ export function CanvasPromptBar({
 }) {
   const publishDraft = usePublishMarkDraft();
   const publishCommands = usePublishCanvasCommandApi();
-  const runCommandRef = useRef(handleQuickAction);
-  const clearCommandRef = useRef(setCommandText);
-  const dictateActiveRef = useRef(onDictateActive);
+  const handlersRef = useRef({
+    run: handleQuickAction,
+    clearCommand: setCommandText,
+    onDictateActive,
+    getLiveTranscript,
+    onAutoDictationChange,
+    onToggleMap,
+    onToggleFocusLatest,
+    onSaveNextBookmark,
+    onJumpBookmark,
+    onRenameBookmark,
+    onDeleteBookmark,
+    onBackBookmark,
+  });
+  handlersRef.current = {
+    run: handleQuickAction,
+    clearCommand: setCommandText,
+    onDictateActive,
+    getLiveTranscript,
+    onAutoDictationChange,
+    onToggleMap,
+    onToggleFocusLatest,
+    onSaveNextBookmark,
+    onJumpBookmark,
+    onRenameBookmark,
+    onDeleteBookmark,
+    onBackBookmark,
+  };
   const autoDictationRef = useRef(autoDictation);
-  const setAutoDictationRef = useRef(onAutoDictationChange);
-  runCommandRef.current = handleQuickAction;
-  clearCommandRef.current = setCommandText;
-  dictateActiveRef.current = onDictateActive;
   autoDictationRef.current = autoDictation;
-  setAutoDictationRef.current = onAutoDictationChange;
+  const bookmarksRef = useRef(bookmarks);
+  bookmarksRef.current = bookmarks;
   const questionKey = (markQuestions ?? [])
     .map((question) => `${question.id || ""}:${question.text || ""}`)
     .join("|");
   const selectionKey = selectedMarkTexts.join("\n");
+  const bookmarkKey = bookmarks.map((row) => `${row.slot}:${row.name}`).join("|");
   useEffect(() => {
     if (!markMode) {
       publishDraft(null);
@@ -127,53 +150,51 @@ export function CanvasPromptBar({
     selectedMarkTexts,
   ]);
   const dictateOn = dictateTranscript !== undefined && !viewModeEnabled;
-  const toggleAutoDictation = () => {
-    setAutoDictationRef.current?.(!autoDictationRef.current);
-  };
+  const boardReady = Boolean(!viewModeEnabled && onToggleMap && onToggleFocusLatest && onSaveNextBookmark);
   useEffect(() => {
+    const h = handlersRef.current;
     publishCommands({
       selectionActive: canvasSelectionActive,
       markerActive: markerPainting,
       markerHasStrokes: markerStrokeCount > 0,
       run(id) {
-        clearCommandRef.current("");
-        runCommandRef.current(id);
+        h.clearCommand("");
+        h.run(id);
       },
       dictate: dictateOn
         ? {
             transcript: dictateTranscript ?? "",
-            getLiveTranscript,
-            onActive: (active) => dictateActiveRef.current?.(active),
-            start: () => toggleAutoDictation(),
+            getLiveTranscript: () => h.getLiveTranscript?.() ?? "",
+            onActive: (active) => h.onDictateActive?.(active),
+            start: () => h.onAutoDictationChange?.(!autoDictationRef.current),
           }
         : null,
       prompt: {
         focus: () => {},
         blur: () => {},
-        toggleMic: () => toggleAutoDictation(),
+        toggleMic: () => h.onAutoDictationChange?.(!autoDictationRef.current),
         isFocused: () => false,
       },
-      board:
-        viewModeEnabled || !onToggleMap || !onToggleFocusLatest || !onSaveNextBookmark
-          ? null
-          : {
-              autoDictation,
-              setAutoDictation: (value) => onAutoDictationChange?.(value),
-              autoDictationListening,
-              autoDictationUnsupported,
-              autoDictationDenied,
-              mapEnabled,
-              toggleMap: onToggleMap,
-              focusLatestEnabled,
-              toggleFocusLatest: onToggleFocusLatest,
-              bookmarks,
-              canGoBack,
-              saveNextBookmark: onSaveNextBookmark,
-              jumpBookmark: onJumpBookmark ?? (() => {}),
-              renameBookmark: onRenameBookmark ?? (() => {}),
-              deleteBookmark: onDeleteBookmark ?? (() => {}),
-              backBookmark: onBackBookmark ?? (() => {}),
-            },
+      board: boardReady
+        ? {
+            autoDictation,
+            setAutoDictation: (value) => h.onAutoDictationChange?.(value),
+            autoDictationListening,
+            autoDictationUnsupported,
+            autoDictationDenied,
+            mapEnabled,
+            toggleMap: () => h.onToggleMap?.(),
+            focusLatestEnabled,
+            toggleFocusLatest: () => h.onToggleFocusLatest?.(),
+            bookmarks: bookmarksRef.current,
+            canGoBack,
+            saveNextBookmark: (name) => h.onSaveNextBookmark?.(name),
+            jumpBookmark: (slot) => h.onJumpBookmark?.(slot),
+            renameBookmark: (slot, name) => h.onRenameBookmark?.(slot, name),
+            deleteBookmark: (slot) => h.onDeleteBookmark?.(slot),
+            backBookmark: () => h.onBackBookmark?.(),
+          }
+        : null,
       pointer: null,
       craft: null,
       autoLayout: null,
@@ -183,24 +204,16 @@ export function CanvasPromptBar({
     autoDictationDenied,
     autoDictationListening,
     autoDictationUnsupported,
-    bookmarks,
+    boardReady,
+    bookmarkKey,
     canGoBack,
     canvasSelectionActive,
     dictateOn,
     dictateTranscript,
     focusLatestEnabled,
-    getLiveTranscript,
     mapEnabled,
     markerPainting,
     markerStrokeCount,
-    onAutoDictationChange,
-    onBackBookmark,
-    onDeleteBookmark,
-    onJumpBookmark,
-    onRenameBookmark,
-    onSaveNextBookmark,
-    onToggleFocusLatest,
-    onToggleMap,
     publishCommands,
     viewModeEnabled,
   ]);
