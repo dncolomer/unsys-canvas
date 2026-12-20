@@ -37,6 +37,7 @@ import {
   placeTurn,
   settleUnsysCanvasIncoming,
 } from "@/lib/work-canvas/work-canvas-place";
+import { isUnsysCanvasGhostCommand, unsysCanvasLensPrompt } from "@/lib/work-canvas/work-canvas-lenses";
 
 export const UNSYS_CANVAS_SELECTIVE_COMPRESSION_LABEL = "Compress";
 export { UNSYS_CANVAS_OVERLAP_GAP };
@@ -172,7 +173,17 @@ export type UnsysCanvasAskKind =
   | "suggest-insight"
   | "clear-overlaps"
   | "declutter"
-  | "connect";
+  | "connect"
+  | "poke"
+  | "lens-first-principles"
+  | "lens-steelman"
+  | "lens-falsify"
+  | "lens-example"
+  | "crystallize"
+  | "unpack"
+  | "fork-ghosts"
+  | "distill-seed"
+  | "tension-probe";
 
 export const UNSYS_CANVAS_AUTO_LAYOUT_SHORTCUT = "l";
 export const UNSYS_CANVAS_AUTO_LAYOUT_LABEL = "Auto layout";
@@ -1054,6 +1065,10 @@ export function runUnsysCanvasCommand(input: {
       return idle(UNSYS_CANVAS_CONNECT_NOTICE);
     }
     return idle(null, { kind: "connect", prompt: UNSYS_CANVAS_CONNECT_PROMPT });
+  }
+  if (isUnsysCanvasGhostCommand(input.action) || input.action === "crystallize") {
+    const prompt = unsysCanvasLensPrompt(input.action);
+    return idle(null, { kind: input.action as UnsysCanvasAskKind, prompt });
   }
   return idle(null);
 }

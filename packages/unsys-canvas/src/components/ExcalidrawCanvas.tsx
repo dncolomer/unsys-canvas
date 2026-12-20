@@ -43,6 +43,15 @@ import {
 import { openCanvasScene, sanitizeSceneData } from "@/components/excalidraw-canvas/sanitize-scene";
 import {
   acknowledgeUnsysCanvasXaiNotes,
+  acceptUnsysCanvasGhosts,
+  convertToExcalidrawElements,
+  dismissUnsysCanvasGhosts,
+  placeUnsysCanvasGhostNotes,
+  placeUnsysCanvasGhostTurn,
+  promoteUnsysCanvasGhostsOnEdit,
+  unpackUnsysCanvasCrystallize,
+  settleUnsysCanvasIncoming,
+  unsysCanvasEmptyNearbyOrigin,
   unsysCanvasPromptMode,
   unsysCanvasEmptyNearbyOriginWithReserved,
   unsysCanvasCenterScroll,
@@ -79,6 +88,7 @@ import {
   exportWorkCanvasPngDataUrl,
   followViewport,
   liveSceneElements,
+  liveWorkCanvasScene,
   setLiveActiveTool,
   type LiveExcalidrawAPI,
   type LiveExcalidrawAppState,
@@ -102,6 +112,19 @@ import { useWorkCanvasCapture } from "@/components/capture/use-work-canvas-captu
 import { UnsysCanvasCaptureLogPanel } from "@/components/capture/capture-log-panel";
 import { shouldHandleCaptureLogShortcut } from "@/lib/capture/shortcut";
 import { WorkCanvasLatexLayer } from "@/components/excalidraw-canvas/work-canvas-latex-layer";
+import { WorkCanvasSpatialChrome } from "@/components/excalidraw-canvas/work-canvas-spatial-chrome";
+import { formatUnsysCanvasSpatialContext } from "@/lib/work-canvas/work-canvas-spatial-graph";
+import { unsysCanvasTensionPins } from "@/lib/work-canvas/work-canvas-tension";
+import { unsysCanvasSemanticTethers } from "@/lib/work-canvas/work-canvas-tethers";
+import {
+  deleteUnsysCanvasRegionBookmark,
+  exportUnsysCanvasRegionMarkdown,
+  readUnsysCanvasRegionBookmarks,
+  saveUnsysCanvasRegionBookmark,
+  type UnsysCanvasRegionBookmark,
+} from "@/lib/work-canvas/work-canvas-region-bookmarks";
+import { plotUnsysCanvasFn, unsysCanvasPlotPolyline } from "@/lib/work-canvas/work-canvas-math";
+import { UNSYS_CANVAS_GHOST_POKE_STROKE } from "@/lib/work-canvas/work-canvas-ghosts";
 import {
   UNSYS_CANVAS_LIVE_VIEW_BACKGROUND,
   unsysCanvasWithLiveTransparentFill,
@@ -342,6 +365,26 @@ export function ExcalidrawCanvas({
   const commandBridge = useCanvasCommandApi();
   const extraCommandsRef = useRef(extraCommands);
   extraCommandsRef.current = extraCommands;
+  const stickyIdsRef = useRef<string[]>([]);
+  const [scopeLocked, setScopeLocked] = useState(false);
+  const [regionMode, setRegionMode] = useState(false);
+  const [tethersOn, setTethersOn] = useState(false);
+  const [radarOn, setRadarOn] = useState(false);
+  const [inspectOpen, setInspectOpen] = useState(false);
+  const [mathOpen, setMathOpen] = useState(false);
+  const [spatialTick, setSpatialTick] = useState(0);
+  const [regionBookmarks, setRegionBookmarks] = useState<UnsysCanvasRegionBookmark[]>([]);
+  const resolveStickySelection = useCallback((live: UnsysCanvasElement[]) => {
+    if (live.length) {
+      stickyIdsRef.current = live.map((el) => el.id);
+      setScopeLocked(true);
+      return live;
+    }
+    const ids = new Set(stickyIdsRef.current);
+    if (!ids.size) return [];
+    const all = excalidrawAPIRef.current?.getSceneElements() ?? [];
+    return all.filter((el) => ids.has(el.id) && !el.isDeleted);
+  }, []);
   const bookmarksListRef = useRef<import("@/lib/work-canvas/work-canvas-bookmarks").UnsysCanvasBookmark[]>([]);
   const paletteActionsRef = useRef<UnsysCanvasPaletteActions>({
     runCommand: () => {},
@@ -857,6 +900,7 @@ export function ExcalidrawCanvas({
     extraCommands,
     onFocusLatest: () => focusLatest.toggle(),
     onCaptureLogCommand: captureRuntime.toggleLog,
+    resolveSelection: resolveStickySelection,
   });
   const {
     selectedCanvasElements,
@@ -865,6 +909,19 @@ export function ExcalidrawCanvas({
     submitPrompt,
     submitCommand,
   } = commands;
+  const regionBoardKey = String(bookmarkBoardId || boardId || "board");
+  useEffect(() => {
+    setRegionBookmarks(readUnsysCanvasRegionBookmarks(regionBoardKey));
+  }, [regionBoardKey]);
+  const commitElements = useCallback((next: UnsysCanvasScene) => {
+    const api = excalidrawAPIRef.current;
+    if (!api) return;
+    commitScene(
+      api,
+      { elements: next.elements, ...(next.files ? { files: next.files } : {}) },
+      { applyingRemote: applyingRemoteRef },
+    );
+  }, []);
   const bookmarks = useWorkCanvasBookmarks({
     apiRef: excalidrawAPIRef,
     applyingRemoteRef,
@@ -1044,6 +1101,69 @@ export function ExcalidrawCanvas({
         commandBridge?.prompt?.focus();
         return;
       }
+      if (
+        !typingInField &&
+        key === "escape" &&
+        !event.metaKey &&
+        !event.ctrlKey &&
+        !event.altKey &&
+        (inspectOpen || mathOpen || regionMode || radarOn)
+      ) {
+        event.preventDefault();
+        setInspectOpen(false);
+        setMathOpen(false);
+        setRegionMode(false);
+        setRadarOn(false);
+        return;
+      }
+      if (!typingInField && event.altKey && event.shiftKey && (key === "l" || event.code === "KeyL")) {
+        event.preventDefault();
+        setRegionMode((on) => !on);
+        return;
+      }
+      if (!typingInField && event.altKey && event.key === "Enter") {
+        event.preventDefault();
+        const api = excalidrawAPIRef.current;
+        if (api) {
+          const next = acceptUnsysCanvasGhosts(liveWorkCanvasScene(api));
+          if (next.changed) commitElements(next.scene);
+        }
+        return;
+      }
+      if (!typingInField && event.altKey && key === "backspace") {
+        event.preventDefault();
+        const api = excalidrawAPIRef.current;
+        if (api) {
+          const next = dismissUnsysCanvasGhosts(liveWorkCanvasScene(api), selectedCanvasElements().map((el) => el.id));
+          if (next.changed) commitElements(next.scene);
+        }
+        return;
+      }
+      if (!typingInField && event.altKey && !event.shiftKey && (event.code === "KeyT" || key === "t")) {
+        event.preventDefault();
+        setTethersOn((on) => !on);
+        return;
+      }
+      if (!typingInField && event.altKey && !event.shiftKey && (event.code === "KeyE" || key === "e")) {
+        event.preventDefault();
+        setRadarOn((on) => !on);
+        return;
+      }
+      if (!typingInField && event.altKey && !event.shiftKey && (event.code === "KeyQ" || key === "q")) {
+        event.preventDefault();
+        setMathOpen((on) => !on);
+        return;
+      }
+      if (!typingInField && event.altKey && !event.shiftKey && (event.code === "KeyI" || key === "i")) {
+        event.preventDefault();
+        setInspectOpen((on) => !on);
+        return;
+      }
+      if (!typingInField && event.altKey && event.shiftKey && (event.code === "KeyF" || key === "f")) {
+        event.preventDefault();
+        handleQuickActionRef.current("fork-ghosts");
+        return;
+      }
       const letter = unsysCanvasCommandShortcutKeyFromEvent(event);
       if (letter === "m") {
         event.preventDefault();
@@ -1067,7 +1187,20 @@ export function ExcalidrawCanvas({
     };
     window.addEventListener("keydown", onKey, true);
     return () => window.removeEventListener("keydown", onKey, true);
-  }, [captureRuntime.toggleLog, commandBridge, extraCommands, focusLatest.enabled, focusLatest.turnOff, handleQuickActionRef]);
+  }, [
+    captureRuntime.toggleLog,
+    commandBridge,
+    extraCommands,
+    focusLatest.enabled,
+    focusLatest.turnOff,
+    handleQuickActionRef,
+    inspectOpen,
+    mathOpen,
+    regionMode,
+    radarOn,
+    commitElements,
+    selectedCanvasElements,
+  ]);
 
   // Registry commands live in Excalidraw's own right-click menu.
   const viewModeEnabledRef = useRef(viewModeEnabled);
@@ -1253,6 +1386,20 @@ export function ExcalidrawCanvas({
           remoteWrite = true;
         }
       }
+      if (!remoteWrite) {
+        const promoted = promoteUnsysCanvasGhostsOnEdit(previous, sceneData);
+        if (promoted.changed) {
+          commitScene(
+            excalidrawAPIRef.current,
+            { elements: promoted.scene.elements },
+            { applyingRemote: applyingRemoteRef },
+          );
+          sceneData.elements = promoted.scene.elements;
+          sceneDataRef.current = sceneData;
+          remoteWrite = true;
+        }
+      }
+      setSpatialTick((n) => n + 1);
       if (!remoteWrite && appState?.cursorButton !== "down") {
         // Alt-drag copy of a reply piece: take the copy out of the reply group.
         detachCopiedPieces(sceneData.elements, (next) => {
@@ -1575,6 +1722,173 @@ export function ExcalidrawCanvas({
         />
         <WorkCanvasFocusLatestChip enabled={focusLatest.enabled} onDismiss={focusLatest.turnOff} />
         <WorkCanvasFocusLatestHint message={focusLatest.hint} />
+        {isLoaded && spatialTick >= 0 ? (
+          <WorkCanvasSpatialChrome
+            host={canvasHostRef.current}
+            appState={(excalidrawAPIRef.current?.getAppState() ?? null) as never}
+            scoped={selectedCanvasElements()}
+            allElements={[...(excalidrawAPIRef.current?.getSceneElements() ?? [])]}
+            regionMode={regionMode}
+            onRegionMode={setRegionMode}
+            onRegionSelect={(els) => {
+              stickyIdsRef.current = els.map((el) => el.id);
+              setScopeLocked(true);
+              const api = excalidrawAPIRef.current;
+              if (api) {
+                commitScene(api, {
+                  appState: {
+                    selectedElementIds: Object.fromEntries(els.map((el) => [el.id, true])),
+                  },
+                });
+              }
+            }}
+            tethersOn={tethersOn}
+            onToggleTethers={() => setTethersOn((on) => !on)}
+            tethers={
+              tethersOn
+                ? unsysCanvasSemanticTethers(
+                    excalidrawAPIRef.current?.getSceneElements() ?? [],
+                    selectedCanvasElements()[0]?.id,
+                  )
+                : []
+            }
+            radarOn={radarOn}
+            onToggleRadar={() => setRadarOn((on) => !on)}
+            pins={radarOn ? unsysCanvasTensionPins(excalidrawAPIRef.current?.getSceneElements() ?? []) : []}
+            onPin={(pin) => {
+              const api = excalidrawAPIRef.current;
+              if (!api) return;
+              const live = liveWorkCanvasScene(api);
+              const target = live.elements.find((el) => el.id === pin.elementId);
+              const next = placeUnsysCanvasGhostTurn({
+                scene: live,
+                selected: target ? [target] : selectedCanvasElements(),
+                text: pin.probe,
+                kind: "tension-probe",
+              });
+              commitElements(next.scene);
+            }}
+            onAcceptGhosts={() => {
+              const api = excalidrawAPIRef.current;
+              if (!api) return;
+              const next = acceptUnsysCanvasGhosts(liveWorkCanvasScene(api));
+              if (next.changed) commitElements(next.scene);
+            }}
+            onDismissGhosts={() => {
+              const api = excalidrawAPIRef.current;
+              if (!api) return;
+              const ids = selectedCanvasElements().map((el) => el.id);
+              const next = dismissUnsysCanvasGhosts(liveWorkCanvasScene(api), ids);
+              if (next.changed) commitElements(next.scene);
+            }}
+            onLens={(id) => {
+              const api = excalidrawAPIRef.current;
+              if (id === "unpack" && api) {
+                const unpacked = unpackUnsysCanvasCrystallize(
+                  liveWorkCanvasScene(api),
+                  selectedCanvasElements(),
+                );
+                if (unpacked.changed) {
+                  commitElements(unpacked.scene);
+                  return;
+                }
+              }
+              if (id === "distill-seed") {
+                const md = exportUnsysCanvasRegionMarkdown(
+                  [...(excalidrawAPIRef.current?.getSceneElements() ?? [])],
+                  selectedCanvasElements().map((el) => el.id),
+                );
+                void navigator.clipboard?.writeText(md);
+              }
+              handleQuickAction(id);
+            }}
+            inspectOpen={inspectOpen}
+            inspectText={formatUnsysCanvasSpatialContext(
+              excalidrawAPIRef.current?.getSceneElements() ?? [],
+              selectedCanvasElements().map((el) => el.id),
+            )}
+            onInspect={() => setInspectOpen((on) => !on)}
+            onCopyInspect={() => {
+              const text = formatUnsysCanvasSpatialContext(
+                excalidrawAPIRef.current?.getSceneElements() ?? [],
+                selectedCanvasElements().map((el) => el.id),
+              );
+              void navigator.clipboard?.writeText(text);
+            }}
+            mathOpen={mathOpen}
+            onToggleMath={() => setMathOpen((on) => !on)}
+            onPlaceMath={(text, plot) => {
+              const api = excalidrawAPIRef.current;
+              if (!api) return;
+              const live = liveWorkCanvasScene(api);
+              const origin = unsysCanvasEmptyNearbyOrigin({
+                elements: live.elements,
+                near: selectedCanvasElements(),
+                box: { width: 260, height: 160 },
+              });
+              const notes = placeUnsysCanvasGhostNotes({
+                scene: live,
+                selected: selectedCanvasElements(),
+                texts: [text],
+                labels: ["Math"],
+                kind: "math",
+              });
+              let scene = notes.scene;
+              if (plot && plot.ok) {
+                const poly = unsysCanvasPlotPolyline(plot, {
+                  x: origin.x,
+                  y: origin.y + 120,
+                });
+                const line = convertToExcalidrawElements([
+                  {
+                    type: "line",
+                    x: poly.x,
+                    y: poly.y,
+                    points: poly.points,
+                    strokeColor: "#38bdf8",
+                  },
+                ]);
+                const settled = settleUnsysCanvasIncoming(
+                  line,
+                  scene.elements.filter((el) => !el.isDeleted),
+                );
+                scene = { ...scene, elements: [...scene.elements, ...settled] };
+              }
+              commitElements(scene);
+            }}
+            bookmarks={regionBookmarks}
+            onSaveBookmark={(name) => {
+              const api = excalidrawAPIRef.current;
+              const app = api?.getAppState();
+              const saved = saveUnsysCanvasRegionBookmark({
+                boardId: regionBoardKey,
+                name,
+                elements: selectedCanvasElements(),
+                scrollX: Number(app?.scrollX) || 0,
+                scrollY: Number(app?.scrollY) || 0,
+                zoom: unsysCanvasZoomValue(app),
+              });
+              if (saved) setRegionBookmarks(readUnsysCanvasRegionBookmarks(regionBoardKey));
+            }}
+            onJumpBookmark={(id) => {
+              const item = regionBookmarks.find((row) => row.id === id);
+              const api = excalidrawAPIRef.current;
+              if (!item || !api) return;
+              const els = (api.getSceneElements() ?? []).filter((el) => item.elementIds.includes(el.id));
+              if (els.length) followViewport(api, els, { fit: "scale-down", animation: { duration: 280 } });
+              stickyIdsRef.current = item.elementIds;
+              setScopeLocked(true);
+            }}
+            onDeleteBookmark={(id) => {
+              setRegionBookmarks(deleteUnsysCanvasRegionBookmark(regionBoardKey, id));
+            }}
+            scopeLocked={scopeLocked}
+            onClearScope={() => {
+              stickyIdsRef.current = [];
+              setScopeLocked(false);
+            }}
+          />
+        ) : null}
         <CanvasPromptBar
           askInFlight={askInFlight}
           canvasSelectionActive={canvasSelectionActive}

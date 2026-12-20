@@ -58,6 +58,13 @@ import {
   settleUnsysCanvasIncoming,
 } from "@/lib/work-canvas/work-canvas-place";
 import {
+  crystallizeUnsysCanvasCluster,
+  placeUnsysCanvasGhostFork,
+  placeUnsysCanvasGhostTurn,
+  UNSYS_CANVAS_GHOST_POKE_STROKE,
+} from "@/lib/work-canvas/work-canvas-ghosts";
+import { isUnsysCanvasGhostCommand } from "@/lib/work-canvas/work-canvas-lenses";
+import {
   extractJsonObject,
   unsysCanvasCommandProse,
   parseUnsysCanvasCanvasTurn,
@@ -680,6 +687,29 @@ export function applyUnsysCanvasAskReply(input: {
     next = applyUnsysCanvasSuggestInsight(live, selected, source);
   } else if (kind === "declutter" || kind === "clear-overlaps") {
     next = applyUnsysCanvasPositionEdits(live, selected, layoutReply);
+  } else if (kind === "crystallize") {
+    next = crystallizeUnsysCanvasCluster(
+      live,
+      selected,
+      stripLearnerFacingWrappers(String(input.payload.text || "").trim()),
+    ).scene;
+  } else if (kind === "fork-ghosts") {
+    next = placeUnsysCanvasGhostFork(
+      live,
+      selected,
+      stripLearnerFacingWrappers(String(input.payload.text || ""))
+        .split(/\n{2,}/)
+        .map((part) => part.trim()),
+    ).scene;
+  } else if (isUnsysCanvasGhostCommand(kind)) {
+    next = placeUnsysCanvasGhostTurn({
+      scene: live,
+      selected,
+      text: stripLearnerFacingWrappers(String(input.payload.text || "").trim()),
+      kind: String(kind),
+      stroke: kind === "poke" ? UNSYS_CANVAS_GHOST_POKE_STROKE : undefined,
+      maxNotes: kind === "poke" ? 2 : 3,
+    }).scene;
   } else {
     next = merge(stripLearnerFacingWrappers(String(input.payload.text || "").trim()));
   }

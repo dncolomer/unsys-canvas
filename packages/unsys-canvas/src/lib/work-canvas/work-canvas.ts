@@ -15,11 +15,14 @@ export {
 } from "@/lib/work-canvas/work-canvas-timer";
 export { unsysCanvasElementRect } from "@/lib/work-canvas/work-canvas-geometry";
 export {
+  unsysCanvasGroupedObstacleRects,
   unsysCanvasMarkRect,
   unsysCanvasNormalizedRect,
   unsysCanvasPositiveAreaOverlap,
   unsysCanvasRectsOverlap,
+  unsysCanvasUnionRect,
 } from "@/lib/work-canvas/work-canvas-geometry";
+export { unsysCanvasLatexParts } from "@/lib/work-canvas/work-canvas-latex";
 export type { UnsysCanvasRect } from "@/lib/work-canvas/work-canvas-geometry";
 export {
   UNSYS_CANVAS_SELECTIVE_COMPRESSION_LABEL,
@@ -534,3 +537,44 @@ export type {
   UnsysCanvasPieceData,
   UnsysCanvasViewportState,
 } from "@/lib/work-canvas/work-canvas-fragments";
+export {
+  buildUnsysCanvasSpatialGraph,
+  formatUnsysCanvasSpatialContext,
+  unsysCanvasElementsInRect,
+  unsysCanvasScopeBounds,
+} from "@/lib/work-canvas/work-canvas-spatial-graph";
+export type { UnsysCanvasSpatialGraph } from "@/lib/work-canvas/work-canvas-spatial-graph";
+export {
+  acceptUnsysCanvasGhosts,
+  crystallizeUnsysCanvasCluster,
+  dismissUnsysCanvasGhosts,
+  isUnsysCanvasGhostElement,
+  placeUnsysCanvasGhostFork,
+  placeUnsysCanvasGhostNotes,
+  placeUnsysCanvasGhostTurn,
+  promoteUnsysCanvasGhostsOnEdit,
+  styleUnsysCanvasGhostElements,
+  unpackUnsysCanvasCrystallize,
+  UNSYS_CANVAS_FORK_PROBES,
+  UNSYS_CANVAS_GHOST_KEY,
+} from "@/lib/work-canvas/work-canvas-ghosts";
+export {
+  evaluateUnsysCanvasMath,
+  plotUnsysCanvasFn,
+  unsysCanvasPlotPolyline,
+} from "@/lib/work-canvas/work-canvas-math";
+export { cleanUnsysCanvasDictation } from "@/lib/work-canvas/work-canvas-speech-clean";
+export { unsysCanvasSemanticTethers } from "@/lib/work-canvas/work-canvas-tethers";
+export { unsysCanvasTensionPins } from "@/lib/work-canvas/work-canvas-tension";
+export {
+  isUnsysCanvasGhostCommand,
+  UNSYS_CANVAS_LENS_IDS,
+  unsysCanvasLensPrompt,
+} from "@/lib/work-canvas/work-canvas-lenses";
+export {
+  deleteUnsysCanvasRegionBookmark,
+  exportUnsysCanvasRegionMarkdown,
+  readUnsysCanvasRegionBookmarks,
+  saveUnsysCanvasRegionBookmark,
+} from "@/lib/work-canvas/work-canvas-region-bookmarks";
+export type { UnsysCanvasRegionBookmark } from "@/lib/work-canvas/work-canvas-region-bookmarks";

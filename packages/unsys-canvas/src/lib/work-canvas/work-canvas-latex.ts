@@ -43,7 +43,10 @@ function looksLikeLatex(inner: string): boolean {
   const text = inner.trim();
   if (!text) return false;
   if (/^\$/.test(text)) return false;
-  if (/^\d[\d.,]*$/.test(text)) return false;
+  // Bare numbers and letterless fractions are math on this board. Rejecting
+  // them left a dangling `$` that paired with the next opening `$`.
+  if (/^\d[\d.,]*$/.test(text)) return true;
+  if (/^\d+\/\d+$/.test(text)) return true;
   if (/[\\^_{}=]/.test(text)) return true;
   if (/^[A-Za-z][A-Za-z0-9]*$/.test(text)) return true;
   if (/\s/.test(text)) return false;

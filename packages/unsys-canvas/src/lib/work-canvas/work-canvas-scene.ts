@@ -1009,6 +1009,26 @@ export function unsysCanvasNoteLabel(kind?: string | null): string {
       return "Dictate";
     case "connect":
       return "Connect";
+    case "poke":
+      return "Stress-test";
+    case "lens-first-principles":
+      return "First principles";
+    case "lens-steelman":
+      return "Steelman";
+    case "lens-falsify":
+      return "Falsify";
+    case "lens-example":
+      return "Example";
+    case "crystallize":
+      return "Anchor";
+    case "unpack":
+      return "Unpack";
+    case "fork-ghosts":
+      return "Fork";
+    case "distill-seed":
+      return "Seed";
+    case "tension-probe":
+      return "Probe";
     default:
       return BOARD_INSTRUCTION_NOTE_LABEL;
   }

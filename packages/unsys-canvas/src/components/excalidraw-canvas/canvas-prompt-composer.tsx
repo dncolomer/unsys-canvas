@@ -29,6 +29,7 @@ import {
   type UnsysCanvasPromptContext,
 } from "@/lib/work-canvas/work-canvas-prompt";
 import type { UnsysCanvasElement } from "@/lib/work-canvas/work-canvas-scene";
+import { cleanUnsysCanvasDictation } from "@/lib/work-canvas/work-canvas-speech-clean";
 import {
   UNSYS_CANVAS_PROMPT_DOCK_FALLBACK_BOTTOM_PX,
   UNSYS_CANVAS_PROMPT_DOCK_GAP_PX,
@@ -184,7 +185,7 @@ export function CanvasPromptComposer({
     if (!captureRef.current) return;
     const advanced = advanceUnsysDictateCapture(captureRef.current, nextTranscript);
     captureRef.current = advanced.capture;
-    const spoken = advanced.text;
+    const spoken = cleanUnsysCanvasDictation(advanced.text, selectedElements);
     const prefix = typedPrefixRef.current;
     setText(prefix && spoken ? `${prefix} ${spoken}` : prefix || spoken);
   };

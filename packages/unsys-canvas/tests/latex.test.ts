@@ -31,6 +31,13 @@ describe("work-canvas latex overlay", () => {
     expect(html.toLowerCase()).not.toContain("$e=mc^2$");
   });
 
+  it("renders numeric and fraction dollar spans instead of leaking raw $", () => {
+    const html = unsysCanvasLatexHtml("$0$ then $1/2$ and $s=1$");
+    expect(html).toContain("katex");
+    expect(html).not.toContain("$0$");
+    expect(html).not.toContain("$1/2$");
+  });
+
   it("hides source glyphs while the overlay is up and restores them for persist", () => {
     const source = latexText("math-1", "$E=mc^2$", 100);
     const targets = unsysCanvasLatexTargets([source]);

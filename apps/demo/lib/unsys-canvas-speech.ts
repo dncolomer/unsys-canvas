@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { cleanUnsysCanvasDictation } from "unsys-canvas";
 
 export type UnsysCanvasSpeechRecognition = EventTarget & {
   continuous: boolean;
@@ -96,7 +97,7 @@ export function useUnsysCanvasSpeech() {
     recognition.interimResults = true;
     recognition.lang = typeof navigator !== "undefined" ? navigator.language || "en-US" : "en-US";
     recognition.onresult = (event) => {
-      const next = transcriptFromEvent(event);
+      const next = cleanUnsysCanvasDictation(transcriptFromEvent(event));
       liveRef.current = next;
       setTranscript(next);
     };

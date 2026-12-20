@@ -30,6 +30,14 @@ export const UNSYS_CANVAS_SHORTCUT_TABLE: readonly UnsysCanvasShortcutRow[] = [
   { id: "capture-log", keys: "Cmd+Shift+D / Ctrl+Shift+D", action: "Show or hide the capture log." },
   { id: "escape", keys: "Esc", action: "Turn off latest-only view if it is on. Otherwise blur the prompt box, or close search, menus, the bookmark list, the capture log and this sheet. While editing text it ends the edit; otherwise it clears the tool or selection." },
   { id: "typing", keys: "Typing in a text box or field", action: "Our shortcuts stay out of the way while you type. Cmd/Ctrl+K still opens search. Cmd/Ctrl+Shift+D still toggles the capture log." },
+  { id: "region", keys: "Alt+Shift+L (Option on a Mac)", action: "Region select: drag a box to lock a sticky scope. Switching tools keeps that region for prompts and lenses." },
+  { id: "ghost-accept", keys: "Alt+Enter (Option on a Mac)", action: "Accept ghost proposals: dashed AI notes become ordinary board marks." },
+  { id: "ghost-dismiss", keys: "Alt+Backspace (Option on a Mac)", action: "Dismiss ghost proposals on the board, or the selected ghost branch." },
+  { id: "ghost-fork", keys: "Alt+Shift+F (Option on a Mac)", action: "Fork ghost branches: two or three brief continuations beside the region." },
+  { id: "tethers", keys: "Alt+T (Option on a Mac)", action: "Toggle tethers: faint links to related marks. Nothing moves." },
+  { id: "radar", keys: "Alt+E (Option on a Mac)", action: "Toggle tension radar: click a pin for a short probe as a ghost note." },
+  { id: "inspect", keys: "Alt+I (Option on a Mac)", action: "Inspect or copy the Mermaid graph sent with the next prompt." },
+  { id: "math", keys: "Alt+Q (Option on a Mac)", action: "Open the quick math pad. Place a result on the canvas with one click." },
 ] as const;
 
 export const UNSYS_CANVAS_EXCALIDRAW_SHORTCUTS_NOTE =

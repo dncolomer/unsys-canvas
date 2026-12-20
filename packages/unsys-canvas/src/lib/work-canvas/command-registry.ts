@@ -32,6 +32,15 @@ import {
   unsysCanvasXaiNeedsBoardContext,
 } from "@/lib/work-canvas/work-canvas-xai";
 import type { UnsysCanvasElement, UnsysCanvasScene, UnsysCanvasSkeleton } from "@/lib/work-canvas/work-canvas-scene";
+import {
+  compactUnsysCanvasSpatialFields,
+  formatUnsysCanvasSpatialContext,
+} from "@/lib/work-canvas/work-canvas-spatial-graph";
+import {
+  buildUnsysCanvasLensUserMessage,
+  isUnsysCanvasGhostCommand,
+  unsysCanvasLensPrompt,
+} from "@/lib/work-canvas/work-canvas-lenses";
 
 export const UNSYS_CANVAS_COMMAND_SYSTEM_PROMPT = [
   "You sit beside the learner on a work canvas. Speak in complete, unhurried sentences. Be eloquent and plain.",
@@ -72,6 +81,13 @@ export type UnsysCanvasContextElement = {
   /** Arrow ends: the marks an arrow starts from and points to. */
   startId?: string;
   endId?: string;
+  author?: "USER" | "AI";
+  strokeColor?: string;
+  strokeStyle?: string;
+  groupId?: string;
+  frameId?: string;
+  ghost?: boolean;
+  bound?: boolean;
 };
 
 export type UnsysCanvasCommandContextPayload = {
@@ -80,6 +96,7 @@ export type UnsysCanvasCommandContextPayload = {
   prompt?: string;
   boardLabel?: string;
   workspace?: UnsysCanvasWorkspaceInput | null;
+  spatialGraph?: string;
 };
 
 export type UnsysCanvasCommandPrompt = {
@@ -147,6 +164,16 @@ export const UNSYS_CANVAS_MODEL_COMMAND_IDS = [
   "clear-overlaps",
   "declutter",
   "connect",
+  "poke",
+  "lens-first-principles",
+  "lens-steelman",
+  "lens-falsify",
+  "lens-example",
+  "crystallize",
+  "unpack",
+  "fork-ghosts",
+  "distill-seed",
+  "tension-probe",
 ] as const;
 
 export type UnsysCanvasModelCommandId = (typeof UNSYS_CANVAS_MODEL_COMMAND_IDS)[number];
@@ -214,6 +241,14 @@ export function compactUnsysCanvasContextElement(
   const endId = typeof rec.endId === "string" ? rec.endId.trim().slice(0, CONTEXT_ID_MAX) : edge("endBinding");
   if (startId) compact.startId = startId;
   if (endId) compact.endId = endId;
+  const spatial = compactUnsysCanvasSpatialFields(el);
+  if (spatial.author) compact.author = spatial.author;
+  if (spatial.strokeColor) compact.strokeColor = spatial.strokeColor;
+  if (spatial.strokeStyle) compact.strokeStyle = spatial.strokeStyle;
+  if (spatial.groupId) compact.groupId = spatial.groupId;
+  if (spatial.frameId) compact.frameId = spatial.frameId;
+  if (spatial.ghost) compact.ghost = true;
+  if (spatial.bound) compact.bound = true;
   return compact;
 }
 
@@ -265,6 +300,11 @@ export function extractUnsysCanvasCommandContext(input: {
   const prompt = clipText(input.prompt, CONTEXT_PROMPT_MAX);
   if (prompt) payload.prompt = prompt;
   if (input.workspace) payload.workspace = input.workspace;
+  const graph = formatUnsysCanvasSpatialContext(
+    scene.elements ?? [],
+    selected.map((el) => el.id),
+  );
+  if (graph && graph !== "(none)") payload.spatialGraph = graph.slice(0, 12_000);
   return payload;
 }
 
@@ -287,13 +327,21 @@ function defaultBuildPrompt(
   const scene = asSceneFromContext(context);
   const selected = asSelectedFromContext(context);
   const userText = [
-    buildUnsysCanvasCommandUserMessage({
-      kind,
-      prompt: context.prompt,
-      selectedElements: selected,
-      scene,
-      workspace: context.workspace,
-    }),
+    unsysCanvasLensPrompt(commandId)
+      ? buildUnsysCanvasLensUserMessage({
+          kind: commandId,
+          selectedElements: selected,
+          liveElements: scene.elements,
+          workspace: context.workspace,
+        })
+      : buildUnsysCanvasCommandUserMessage({
+          kind,
+          prompt: context.prompt,
+          selectedElements: selected,
+          scene,
+          workspace: context.workspace,
+        }),
+    context.spatialGraph ? `Structured spatial context:\n${context.spatialGraph}` : "",
     unsysCanvasXaiNeedsBoardContext(kind)
       ? unsysCanvasTurnContextMessage(scene, {
           kind,
@@ -327,6 +375,16 @@ const MODEL_KIND_LABEL: Record<string, string> = {
   "clear-overlaps": "Clear overlaps",
   declutter: "Declutter",
   connect: "Connect",
+  poke: "Stress-test",
+  "lens-first-principles": "First principles",
+  "lens-steelman": "Steelman critic",
+  "lens-falsify": "Falsification",
+  "lens-example": "Worked example",
+  crystallize: "Crystallize",
+  unpack: "Unpack",
+  "fork-ghosts": "Fork ghosts",
+  "distill-seed": "Next session seed",
+  "tension-probe": "Tension probe",
 };
 
 function hiddenModelDef(id: UnsysCanvasModelCommandId): UnsysCanvasCommandDefinition {
@@ -340,7 +398,7 @@ function hiddenModelDef(id: UnsysCanvasModelCommandId): UnsysCanvasCommandDefini
     replacesSelection: id === "refactor" || id === "selective-compress",
     catalog: false,
     needsModel: true,
-    placement: id === "refactor" || id === "selective-compress" ? "replace" : "beside",
+    placement: id === "refactor" || id === "selective-compress" ? "replace" : isUnsysCanvasGhostCommand(id) ? "beside" : "beside",
     extractContext: (input) =>
       extractUnsysCanvasCommandContext({
         commandId: id,

@@ -102,6 +102,9 @@ function validateContext(
   if (prompt) context.prompt = prompt;
   if (boardLabel) context.boardLabel = boardLabel;
   if (workspace) context.workspace = workspace as UnsysCanvasWorkspaceInput;
+  if (typeof rec.spatialGraph === "string" && rec.spatialGraph.trim()) {
+    context.spatialGraph = rec.spatialGraph.trim().slice(0, 12_000);
+  }
   return { ok: true, context };
 }
 

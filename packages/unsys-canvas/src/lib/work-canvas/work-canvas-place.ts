@@ -4,6 +4,7 @@
 import { stripLearnerFacingWrappers } from "@/lib/session-format-wrapper";
 import {
   UNSYS_CANVAS_OVERLAP_GAP,
+  unsysCanvasGroupedObstacleRects,
   unsysCanvasMarkRect,
   unsysCanvasPositiveAreaOverlap,
   unsysCanvasRectsOverlap,
@@ -365,13 +366,7 @@ function unsysCanvasCollisionMembers(
 function unsysCanvasObstacleRects(
   elements: readonly UnsysCanvasRectSource[],
 ): UnsysCanvasRect[] {
-  const rects: { minX: number; minY: number; maxX: number; maxY: number }[] = [];
-  for (const el of elements) {
-    if (el?.isDeleted) continue;
-    const rect = unsysCanvasMarkRect(el);
-    if (rect) rects.push(rect);
-  }
-  return rects;
+  return unsysCanvasGroupedObstacleRects(elements);
 }
 
 function unsysCanvasCollisionFootprint(
@@ -399,10 +394,14 @@ export function unsysCanvasIncomingOverlapsObstacles(
 ): boolean {
   const obstacleRects = unsysCanvasObstacleRects(obstacles);
   if (!obstacleRects.length) return false;
-  const members = unsysCanvasCollisionMembers(incoming);
-  for (const el of members) {
-    const rect = unsysCanvasMarkRect(el);
-    if (!rect) continue;
+  const incomingRects = unsysCanvasGroupedObstacleRects(unsysCanvasCollisionMembers(incoming));
+  const footprint = unsysCanvasUnionRects(incomingRects);
+  if (footprint) {
+    for (const other of obstacleRects) {
+      if (unsysCanvasPositiveAreaOverlap(footprint, other)) return true;
+    }
+  }
+  for (const rect of incomingRects) {
     for (const other of obstacleRects) {
       if (unsysCanvasPositiveAreaOverlap(rect, other)) return true;
     }

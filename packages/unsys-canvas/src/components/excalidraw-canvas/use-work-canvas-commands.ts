@@ -92,6 +92,7 @@ export function useWorkCanvasCommands(input: {
   extraCommands?: readonly UnsysCanvasHostCommand[];
   onFocusLatest?: () => void;
   onCaptureLogCommand?: () => void;
+  resolveSelection?: (live: UnsysCanvasElement[]) => UnsysCanvasElement[];
 }) {
   const {
     apiRef,
@@ -113,7 +114,10 @@ export function useWorkCanvasCommands(input: {
     extraCommands = [],
     onFocusLatest,
     onCaptureLogCommand,
+    resolveSelection,
   } = input;
+  const resolveSelectionRef = useRef(resolveSelection);
+  resolveSelectionRef.current = resolveSelection;
   const onFocusLatestRef = useRef(onFocusLatest);
   onFocusLatestRef.current = onFocusLatest;
   const extraCommandsRef = useRef(extraCommands);
@@ -134,9 +138,10 @@ export function useWorkCanvasCommands(input: {
     const api = apiRef.current;
     const appState = api?.getAppState() ?? {};
     const selectedIds = appState.selectedElementIds ?? {};
-    return (api?.getSceneElements() ?? []).filter(
+    const live = (api?.getSceneElements() ?? []).filter(
       (el) => el?.id && selectedIds[el.id] && !el.isDeleted,
     );
+    return resolveSelectionRef.current ? resolveSelectionRef.current(live) : live;
   }, [apiRef]);
 
   const enqueueCanvasAskApply = useCallback((task: () => void) => {

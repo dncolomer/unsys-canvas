@@ -56,6 +56,19 @@ export {
   type UnsysCanvasRunModel,
   type UnsysCanvasParsedCommandReply,
   type UnsysCanvasBookmarkStorage,
+  buildUnsysCanvasSpatialGraph,
+  formatUnsysCanvasSpatialContext,
+  acceptUnsysCanvasGhosts,
+  dismissUnsysCanvasGhosts,
+  placeUnsysCanvasGhostFork,
+  placeUnsysCanvasGhostTurn,
+  promoteUnsysCanvasGhostsOnEdit,
+  evaluateUnsysCanvasMath,
+  plotUnsysCanvasFn,
+  cleanUnsysCanvasDictation,
+  exportUnsysCanvasRegionMarkdown,
+  compactUnsysCanvasContextElement,
+  unsysCanvasSelectionSummary,
 } from "@/lib/work-canvas/work-canvas";
 
 export {

@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+Spatial thinking harness: sticky region scope, Mermaid + ink graph in prompts, ghost notes and forks, floating lenses, tension radar, semantic tethers, quick math pad, named region bookmarks, KaTeX `$0$`/`$1/2$` pairing fix, grouped placement collision, and board-vocab dictation cleanup.
+
 ## 0.7.0
 
 Clean styling baseline is now the package default. Hosts no longer need to override grid, board colors, or Excalidraw theme to get a readable light or dark board.

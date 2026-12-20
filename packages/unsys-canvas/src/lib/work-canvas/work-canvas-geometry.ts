@@ -103,3 +103,62 @@ export function unsysCanvasPositiveAreaOverlap(a: UnsysCanvasRect, b: UnsysCanva
     Math.min(a.maxY, b.maxY) - Math.max(a.minY, b.minY) > 0
   );
 }
+
+export function unsysCanvasUnionRect(
+  rects: readonly (UnsysCanvasRect | null | undefined)[],
+): UnsysCanvasRect | null {
+  let bounds: UnsysCanvasRect | null = null;
+  for (const rect of rects) {
+    if (!rect) continue;
+    if (!bounds) {
+      bounds = { ...rect };
+      continue;
+    }
+    bounds.minX = Math.min(bounds.minX, rect.minX);
+    bounds.minY = Math.min(bounds.minY, rect.minY);
+    bounds.maxX = Math.max(bounds.maxX, rect.maxX);
+    bounds.maxY = Math.max(bounds.maxY, rect.maxY);
+  }
+  return bounds;
+}
+
+function groupKeyForObstacle(
+  el: UnsysCanvasRectSource & { id?: string; groupIds?: readonly string[] | null; containerId?: string | null },
+): string {
+  const groupId = Array.isArray(el.groupIds) ? String(el.groupIds[0] || "").trim() : "";
+  if (groupId) return `g:${groupId}`;
+  const containerId = typeof el.containerId === "string" ? el.containerId.trim() : "";
+  if (containerId) return `c:${containerId}`;
+  const id = typeof el.id === "string" ? el.id.trim() : "";
+  return id ? `id:${id}` : `solo:${Math.random()}`;
+}
+
+/**
+ * One obstacle rectangle per visual group (note cards, bound captions, frames).
+ * Placement uses these so a new card cannot sit on top of another card's body
+ * even when individual pieces would miss each other.
+ */
+export function unsysCanvasGroupedObstacleRects(
+  elements: readonly (UnsysCanvasRectSource & {
+    id?: string;
+    groupIds?: readonly string[] | null;
+    containerId?: string | null;
+  })[],
+): UnsysCanvasRect[] {
+  const buckets = new Map<string, UnsysCanvasRect[]>();
+  for (const el of elements) {
+    if (el?.isDeleted) continue;
+    const rect = unsysCanvasMarkRect(el);
+    if (!rect) continue;
+    const key = groupKeyForObstacle(el);
+    const bucket = buckets.get(key) ?? [];
+    bucket.push(rect);
+    buckets.set(key, bucket);
+  }
+  const out: UnsysCanvasRect[] = [];
+  for (const rects of buckets.values()) {
+    const union = unsysCanvasUnionRect(rects);
+    if (union) out.push(union);
+  }
+  return out;
+}

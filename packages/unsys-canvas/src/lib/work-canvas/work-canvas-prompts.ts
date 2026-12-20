@@ -9,6 +9,7 @@ import {
 } from "@/lib/prompt-session-context";
 import type { UnsysCanvasElement, UnsysCanvasScene } from "@/lib/work-canvas/work-canvas-scene";
 import type { UnsysCanvasAskKind } from "@/lib/work-canvas/work-canvas-commands";
+import { formatUnsysCanvasSpatialContext } from "@/lib/work-canvas/work-canvas-spatial-graph";
 
 function asRecord(value: unknown): Record<string, unknown> {
   if (!value || typeof value !== "object" || Array.isArray(value)) return {};
@@ -68,15 +69,7 @@ export function unsysCanvasSelectionSummary(
 ): string {
   const live = (elements ?? []).filter((el) => !el.isDeleted);
   if (!live.length) return "(none)";
-  return live
-    .map((el) => {
-      if (el.type === "text" && el.text) {
-        const text = String(el.text).replace(/\s+/g, " ").trim().slice(0, 280);
-        return `[text] ${text}`;
-      }
-      return `[${el.type}] at (${Math.round(el.x)}, ${Math.round(el.y)})`;
-    })
-    .join("\n");
+  return formatUnsysCanvasSpatialContext(live, live.map((el) => el.id));
 }
 
 export type UnsysCanvasWorkspaceInput = PromptWorkspaceContextInput;
