@@ -20,6 +20,7 @@ import { useExtraCommands } from "@/components/extra-commands-context";
 import { useExtendedCommands } from "@/components/session-view/extended-commands-context";
 import { ExtendedCommandsPanel } from "@/components/session-view/extended-commands-panel";
 import { UNSYS_CANVAS_COMMANDS_TAB_ID } from "@/lib/extended-commands";
+import { WorkCanvasAutoDictationSettings } from "@/components/session-view/work-canvas-auto-dictation-settings";
 import { WorkCanvasBoardTools } from "@/components/session-view/work-canvas-board-tools";
 import { CANVAS_HELP, SESSION_INSTRUCTIONS, type SessionGuideId } from "@/lib/session-instructions";
 
@@ -40,6 +41,7 @@ export function CanvasCommandRail({
   inertCommands = false,
   collapsed = false,
   dictateListening = false,
+  autoDictationInHelp = true,
 }: {
   guide?: SessionGuideId | string;
   remainingSeconds?: number;
@@ -49,6 +51,8 @@ export function CanvasCommandRail({
   collapsed?: boolean;
   /** Unused. Auto-dictation lives on board text. Kept so hosts can keep passing it. */
   dictateListening?: boolean;
+  /** When false, the host Settings panel owns Auto-dictation. */
+  autoDictationInHelp?: boolean;
 }) {
   void dictateListening;
   const canvasCommands = true;
@@ -78,7 +82,6 @@ export function CanvasCommandRail({
     >
       {catalog
         .filter((command) => {
-          if (command.id === "focus-latest") return false;
           if (command.id === "clear-marker") {
             return inertCommands || Boolean(bridge?.markerHasStrokes);
           }
@@ -87,6 +90,9 @@ export function CanvasCommandRail({
         .map((command) => {
         const needsSelection = unsysCanvasCommandNeedsSelection(command.id);
         const markerOn = command.id === "marker" && Boolean(bridge?.markerActive);
+        const latestOn =
+          command.id === "focus-latest" && Boolean(bridge?.focusLatestActive ?? bridge?.board?.focusLatestEnabled);
+        const pressed = markerOn || latestOn;
         const ready =
           command.id === "clear-marker"
             ? inertCommands || Boolean(bridge?.markerHasStrokes)
@@ -97,17 +103,17 @@ export function CanvasCommandRail({
             key={command.id}
             type="button"
             data-unsys-canvas-command={command.id}
-            data-unsys-canvas-command-active={markerOn ? "true" : undefined}
+            data-unsys-canvas-command-active={pressed ? "true" : undefined}
             title={`${command.tooltip}${shortcut ? ` ${shortcut}` : ""}`}
             aria-label={command.label}
-            aria-pressed={command.id === "marker" ? markerOn : undefined}
+            aria-pressed={command.id === "marker" || command.id === "focus-latest" ? pressed : undefined}
             disabled={!ready}
             onClick={() => {
               if (inertCommands || !ready || !bridge) return;
               bridge.run(command.id);
             }}
             className={`${collapsed ? UNSYS_CANVAS_COMMAND_STRIPE_CLASS : UNSYS_CANVAS_COMMAND_SIDEBAR_CLASS}${
-              markerOn ? " border-white bg-neutral-900" : ""
+              pressed ? " border-white bg-neutral-900" : ""
             }`}
           >
             <CommandMark
@@ -173,7 +179,18 @@ export function CanvasCommandRail({
           <ExtendedCommandsPanel tabId={UNSYS_CANVAS_COMMANDS_TAB_ID} />
         </div>
       ) : tab === "help" ? (
-        <div data-unsys-canvas-instructions className="flex max-h-56 flex-col overflow-hidden">
+        <div data-unsys-canvas-instructions className="flex max-h-80 flex-col overflow-hidden">
+          {autoDictationInHelp ? (
+            <div
+              data-unsys-canvas-help-settings
+              className="shrink-0 border-b border-white/15 px-3 py-2.5"
+            >
+              <div className="mb-1.5 font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-white/40">
+                Settings
+              </div>
+              <WorkCanvasAutoDictationSettings disabled={inertCommands} />
+            </div>
+          ) : null}
           <div className="overflow-y-auto px-3 py-3">
             {text.split("\n\n").map((paragraph) => (
               <p key={paragraph.slice(0, 24)} className="mb-3 font-mono text-[12px] leading-snug text-white/85 last:mb-0">

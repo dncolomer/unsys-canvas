@@ -244,6 +244,7 @@ describe("bookmark button helpers", () => {
       "data-unsys-canvas-bookmark-rename",
       "data-unsys-canvas-bookmark-delete",
       "data-unsys-canvas-bookmark-back",
+      "Add bookmark",
       "Bookmark this view",
     ]) {
       expect(source).toContain(hook);
@@ -267,8 +268,8 @@ describe("shortcut table", () => {
       "Alt+Shift+1–9",
       "Alt+1–9",
       "Alt+0",
-      "Bookmarks button",
-      "Map button",
+      "Board bookmarks",
+      "Toggle mini-map in search",
       "Alt-drag",
       "Edit, highlight, drag",
       "Double-click",
@@ -277,7 +278,7 @@ describe("shortcut table", () => {
       "Alt+S / B / C / D / R / Q",
       "Alt+G",
       "Alt+M",
-      "Auto-dictation",
+      "Auto-dictation in Settings",
       "Cmd+Shift+D",
     ]) {
       expect(keys).toContain(needle);

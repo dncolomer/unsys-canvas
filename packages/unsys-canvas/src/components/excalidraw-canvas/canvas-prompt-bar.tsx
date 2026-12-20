@@ -10,8 +10,8 @@ import type { UnsysCanvasElement } from "@/lib/work-canvas/work-canvas";
 
 /**
  * Headless command-bridge publisher. The bottom prompt composer is gone;
- * Map, Latest, Bookmarks, and Auto-dictation live in the Commands sidebar.
- * Props stay so hosts that still pass them do not break.
+ * Latest is a Commands tile, bookmarks live in the Board section, and
+ * Auto-dictation lives in Settings. Props stay so hosts that still pass them do not break.
  */
 export function CanvasPromptBar({
   canvasSelectionActive,
@@ -157,6 +157,7 @@ export function CanvasPromptBar({
       selectionActive: canvasSelectionActive,
       markerActive: markerPainting,
       markerHasStrokes: markerStrokeCount > 0,
+      focusLatestActive: focusLatestEnabled,
       run(id) {
         h.clearCommand("");
         h.run(id);

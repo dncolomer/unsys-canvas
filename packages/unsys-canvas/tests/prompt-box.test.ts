@@ -160,7 +160,7 @@ describe("keep question on canvas", () => {
 });
 
 describe("prompt box chrome", () => {
-  it("does not mount a prompt composer; board tools live in the Commands sidebar", () => {
+  it("does not mount a prompt composer; Board is bookmarks and Latest is a Commands tile", () => {
     const surface = readExcalidrawSurface();
     expect(surface).toContain("CanvasPromptBar");
     expect(surface).toContain("CanvasSubmitBar");
@@ -177,18 +177,21 @@ describe("prompt box chrome", () => {
     expect(bar).toContain("bookmarkKey");
     const guide = readRepo("components/session-view/session-guide-panel.tsx");
     expect(guide).toContain("WorkCanvasBoardTools");
+    expect(guide).toContain("WorkCanvasAutoDictationSettings");
     expect(guide).toContain('command.id === "focus-latest"');
+    expect(guide).toContain("data-unsys-canvas-help-settings");
     expect(guide).not.toContain("UnsysCanvasDictateButton");
     const tools = readRepo("components/session-view/work-canvas-board-tools.tsx");
     expect(tools).toContain("data-unsys-canvas-board-tools");
-    expect(tools).toContain("data-unsys-canvas-minimap-toggle");
-    expect(tools).toContain("data-unsys-canvas-focus-latest-toggle");
-    expect(tools).toContain("WorkCanvasBookmarkButton");
-    expect(tools).toContain("data-unsys-canvas-auto-dictation");
-    expect(tools).toContain("data-unsys-canvas-auto-dictation-listening");
-    expect(tools).toContain("flex-col");
-    expect(tools).toContain("data-unsys-canvas-auto-dictation-denied");
-    expect(tools).toContain("leading-snug");
+    expect(tools).toContain("WorkCanvasBookmarkList");
+    expect(tools).toContain("Add bookmark");
+    expect(tools).not.toContain("data-unsys-canvas-minimap-toggle");
+    expect(tools).not.toContain("data-unsys-canvas-focus-latest-toggle");
+    expect(tools).not.toContain("data-unsys-canvas-auto-dictation");
+    const settings = readRepo("components/session-view/work-canvas-auto-dictation-settings.tsx");
+    expect(settings).toContain("data-unsys-canvas-auto-dictation");
+    expect(settings).toContain("data-unsys-canvas-auto-dictation-listening");
+    expect(settings).toContain("data-unsys-canvas-auto-dictation-denied");
     const canvas = readRepo("components/ExcalidrawCanvas.tsx");
     expect(canvas).not.toContain("WorkCanvasBookmarkButton");
     expect(canvas).not.toContain("left-[17rem]");

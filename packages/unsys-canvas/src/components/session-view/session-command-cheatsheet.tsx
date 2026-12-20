@@ -172,11 +172,11 @@ export function CanvasCommandCheatsheet({
               <div className="flex items-baseline justify-between gap-2">
                 <span className="font-mono text-[12px] font-semibold">Mini-map</span>
                 <span className="shrink-0 font-mono text-[10px] text-white/55">
-                  <kbd>Map</kbd>
+                  <kbd>⌘K</kbd>
                 </span>
               </div>
               <p className="mt-1 font-mono text-[11px] leading-snug text-white/70">
-                Excalidraw&apos;s overview, opened from Map in the Commands sidebar. It appears in the top-right, under the board name and Invite. Click or drag it to pan.
+                Excalidraw&apos;s overview, opened from Toggle mini-map in search. It appears in the top-right, under the board name and Invite. Click or drag it to pan.
               </p>
             </div>
           </li>
@@ -192,7 +192,7 @@ export function CanvasCommandCheatsheet({
                 </span>
               </div>
               <p className="mt-1 font-mono text-[11px] leading-snug text-white/70">
-                Alt+Shift+1–9 saves this view (scroll, zoom, and a selected mark if there is one). Alt+1–9 jumps there. Alt+0 returns to where you were before the last jump. Plain number keys keep switching tools. Or use Bookmarks in the Commands sidebar: save to the next free slot, jump, rename, delete and go back. They save with the board.
+                Alt+Shift+1–9 saves this view (scroll, zoom, and a selected mark if there is one). Alt+1–9 jumps there. Alt+0 returns to where you were before the last jump. Plain number keys keep switching tools. Or use the Board list: add a bookmark, jump, rename, delete and go back. They save with the board.
               </p>
             </div>
           </li>
