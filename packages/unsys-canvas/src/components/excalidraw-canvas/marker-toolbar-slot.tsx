@@ -2,15 +2,17 @@
 
 import { useLayoutEffect, useState } from "react";
 import { createPortal } from "react-dom";
+import { UNSYS_CANVAS_MARKER_LABEL, UNSYS_CANVAS_MARKER_SHORTCUT } from "@/lib/work-canvas/work-canvas-marker";
 
-const LASSO_ICON = (
-  <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
-    <path d="M5 8.5c1.2-3.4 5-5.2 8.4-3.6 2.2 1 3.6 3.1 3.6 5.5 0 3.2-2.4 5.6-5.5 5.6-1.4 0-2.6-.4-3.6-1.2" strokeDasharray="2.4 1.8" />
-    <path d="M4.5 14.5c.8 2.4 3 4 5.5 4" />
+const MARKER_ICON = (
+  <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6">
+    <path d="M5 16.5l9.2-9.2a2.2 2.2 0 0 1 3.1 3.1L8.1 19.6H5v-3.1z" />
+    <path d="M13.2 8.6l2.6 2.6" />
+    <path d="M4.5 20.5h15" strokeOpacity="0.45" />
   </svg>
 );
 
-export function UnsysLassoToolbarSlot({
+export function UnsysMarkerToolbarSlot({
   hostRef,
   active,
   onToggle,
@@ -24,13 +26,13 @@ export function UnsysLassoToolbarSlot({
   useLayoutEffect(() => {
     const host = hostRef.current;
     if (!host) return;
-    let node = host.querySelector("[data-unsys-canvas-toolbar-lasso-slot]") as HTMLElement | null;
+    let node = host.querySelector("[data-unsys-canvas-toolbar-marker-slot]") as HTMLElement | null;
     const place = () => {
       const toolbar = host.querySelector(".App-toolbar") as HTMLElement | null;
       if (!toolbar) return;
       if (!node) {
         node = document.createElement("div");
-        node.setAttribute("data-unsys-canvas-toolbar-lasso-slot", "");
+        node.setAttribute("data-unsys-canvas-toolbar-marker-slot", "");
         node.style.display = "contents";
       }
       const divider = toolbar.querySelector(".App-toolbar__divider");
@@ -78,14 +80,14 @@ export function UnsysLassoToolbarSlot({
   return createPortal(
     <button
       type="button"
-      data-unsys-canvas-toolbar-lasso
+      data-unsys-canvas-toolbar-marker
       className={`ToolIcon ToolIcon_type_toggle${active ? " ToolIcon--checked" : ""}`}
-      title="Lasso select (L)"
-      aria-label="Lasso select"
+      title={`${UNSYS_CANVAS_MARKER_LABEL} (${UNSYS_CANVAS_MARKER_SHORTCUT})`}
+      aria-label={UNSYS_CANVAS_MARKER_LABEL}
       aria-pressed={active ? "true" : "false"}
       onClick={onToggle}
     >
-      <div className="ToolIcon__icon">{LASSO_ICON}</div>
+      <div className="ToolIcon__icon">{MARKER_ICON}</div>
     </button>,
     slot,
   );

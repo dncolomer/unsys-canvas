@@ -53,7 +53,7 @@ const ICON_PATHS: Record<string, string> = {
   questions: "M4 3.5h8v6H9l-2.5 2.5V9.5H4zM6.2 6.1h3.6M6.2 7.8h2.2",
   picker: "M3 4.5h10M3 8h7M3 11.5h4",
   dictate: "M8 2.5a2 2 0 0 1 2 2V8a2 2 0 1 1-4 0V4.5a2 2 0 0 1 2-2zM5 8.5a3 3 0 0 0 6 0M8 11.5V14",
-  lasso: "M4 5c1.5-2 6-2.5 8 0 1.8 2.2.6 5.4-2 6.2-2.4.8-5.2-1-5.6-3.2-.3-1.6 1-2.6 2.4-2.2",
+  marker: "M5 16.5l9.2-9.2a2.2 2.2 0 0 1 3.1 3.1L8.1 19.6H5v-3.1z",
   commit: "M3 8h10M10 5l3 3-3 3",
   "rail-expand": "M6 3l5 5-5 5",
   "rail-collapse": "M10 3L5 8l5 5",
@@ -91,7 +91,7 @@ export function CommandMark({
   id:
     | UnsysCanvasCommandId
     | "dictate"
-    | "lasso"
+    | "marker"
     | "commit"
     | "rail-expand"
     | "rail-collapse"

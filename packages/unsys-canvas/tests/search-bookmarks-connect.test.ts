@@ -194,7 +194,7 @@ describe("surface wiring", () => {
     expect(surface).toContain("minimapEnabled");
     expect(surface).toContain("commandPalette");
     expect(surface).not.toContain("UNSYS_CANVAS_CONNECT_DWELL_MS");
-    expect(surface).toContain("useWorkCanvasLasso");
+    expect(surface).toContain("useWorkCanvasMarker");
     expect(surface).toContain("bookmarkSave");
     expect(surface).toContain("bookmarkJump");
     expect(surface).toContain("Show capture log");

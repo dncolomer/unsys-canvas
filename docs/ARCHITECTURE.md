@@ -140,6 +140,7 @@ Delete the host copies of:
 - `work-canvas-commands.ts`
 - `work-canvas-prompts.ts`
 - `work-canvas-lasso.ts`
+- `work-canvas-marker.ts`
 - `work-canvas-scene.ts`
 - `work-canvas-xai.ts` / parse helpers
 
@@ -180,7 +181,7 @@ Excalidraw 0.18.0-c0a0ca3 already ships a command palette (`CommandPalette` chil
 
 **Search.** `<CommandPalette customCommandPaletteItems={…} />` is mounted inside Excalidraw. Cmd/Ctrl+K also opens it (Excalidraw's own shortcut stays). Custom rows are rebuilt when the palette opens: `unsysCanvasCommandsFor` (host extras included), board text and reply pieces (jump via `setViewport`), bookmarks, **Ask about selection** (runs Ask with “What is this?”), plus Bookmark this view / Jump back / Toggle mini-map.
 
-**Lasso.** Toolbar button plus `L` (when not typing) draws a freehand loop. On pointer-up, polygon hit-tests live marks (bounds, stroke points, groups) and selects them so commands, the right-click menu, and the prompt chip use that context. Shift adds to the current selection.
+**Marker.** Toolbar button plus `K` (when not typing) paints highlighter strokes on a viewport-synced overlay in scene coordinates. Strokes never select, move, or persist into the Excalidraw scene. Word-level excerpts and touched marks become command and prompt context, with placement anchored to the marked bounds. Esc or another tool stops painting; Clear on the prompt bar removes the overlay. Pan, zoom, and Space-drag still move the camera while Marker is on.
 
 **Questions.** Registry id `questions`, shortcut Alt+Q. Asks for three follow-up questions that reduce uncertainty, parses JSON or prose, and places three notes with the overlap-aware layout engine.
 

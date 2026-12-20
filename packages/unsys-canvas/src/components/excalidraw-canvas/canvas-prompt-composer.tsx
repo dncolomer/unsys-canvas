@@ -26,6 +26,10 @@ import {
   UNSYS_CANVAS_AUTO_DICTATION_UNSUPPORTED,
 } from "@/lib/work-canvas/work-canvas-auto-dictation";
 import {
+  UNSYS_CANVAS_MARKER_CLEAR_LABEL,
+  UNSYS_CANVAS_MARKER_LABEL,
+} from "@/lib/work-canvas/work-canvas-marker";
+import {
   UNSYS_CANVAS_KEEP_QUESTION_LABEL,
   UNSYS_CANVAS_PROMPT_PLACEHOLDER,
   UNSYS_CANVAS_PROMPT_RUN_LABEL,
@@ -128,6 +132,8 @@ export function CanvasPromptComposer({
   autoDictationListening = false,
   autoDictationUnsupported = false,
   autoDictationDenied = false,
+  markerStrokeCount = 0,
+  onClearMarker,
   askInFlight = 0,
   disabled = false,
   onSubmit,
@@ -144,6 +150,8 @@ export function CanvasPromptComposer({
   autoDictationListening?: boolean;
   autoDictationUnsupported?: boolean;
   autoDictationDenied?: boolean;
+  markerStrokeCount?: number;
+  onClearMarker?: () => void;
   askInFlight?: number;
   disabled?: boolean;
   onSubmit: (text: string, opts: { selected: UnsysCanvasElement[]; keepQuestion: boolean }) => void;
@@ -263,7 +271,9 @@ export function CanvasPromptComposer({
     const next = text.trim();
     if (!next || disabled || askInFlight > 0) return;
     if (dictating) stopMic();
-    const selected = context?.kind === "selection" ? [...selectedElements] : [];
+    const hasMarker = selectedElements.some((el) => el.type === "marker-bounds");
+    const selected =
+      hasMarker || context?.kind === "selection" ? [...selectedElements] : [];
     onSubmit(next, { selected, keepQuestion });
     setText("");
     typedPrefixRef.current = "";
@@ -446,6 +456,22 @@ export function CanvasPromptComposer({
             </span>
           ) : null}
         </label>
+        {markerStrokeCount > 0 ? (
+          <span
+            data-unsys-canvas-marker-status
+            className="flex items-center gap-1.5 whitespace-nowrap text-[11px] text-white/75"
+          >
+            {UNSYS_CANVAS_MARKER_LABEL} · {markerStrokeCount}
+            <button
+              type="button"
+              data-unsys-canvas-marker-clear
+              className="rounded-full border border-white/25 px-1.5 py-0.5 text-[10px] uppercase tracking-wide text-white/80 hover:border-white/50 hover:text-white"
+              onClick={() => onClearMarker?.()}
+            >
+              {UNSYS_CANVAS_MARKER_CLEAR_LABEL}
+            </button>
+          </span>
+        ) : null}
         </div>
       </form>
       </div>

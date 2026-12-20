@@ -81,7 +81,9 @@ function shortLabel(text: string, max = 36): string {
 }
 
 function promptUnits(selected: readonly UnsysCanvasElement[]): UnsysCanvasElement[][] {
-  const live = selected.filter((el) => el && !el.isDeleted && el.type !== "arrow" && el.type !== "line");
+  const live = selected.filter(
+    (el) => el && !el.isDeleted && el.type !== "arrow" && el.type !== "line" && el.type !== "marker-bounds",
+  );
   const byId = new Map(live.map((el) => [el.id, el]));
   const used = new Set<string>();
   const units: UnsysCanvasElement[][] = [];

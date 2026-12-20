@@ -407,6 +407,29 @@ export {
 } from "@/lib/work-canvas/work-canvas-lasso";
 export type { UnsysCanvasPoint } from "@/lib/work-canvas/work-canvas-lasso";
 export {
+  UNSYS_CANVAS_MARKER_BOUNDS_ID,
+  UNSYS_CANVAS_MARKER_BOUNDS_TYPE,
+  UNSYS_CANVAS_MARKER_CLEAR_LABEL,
+  UNSYS_CANVAS_MARKER_LABEL,
+  UNSYS_CANVAS_MARKER_RADIUS,
+  UNSYS_CANVAS_MARKER_SHORTCUT,
+  emptyUnsysCanvasMarkerContext,
+  unsysCanvasCommandElementsFromMarker,
+  unsysCanvasMarkerContext,
+  unsysCanvasMarkerHitsElement,
+  unsysCanvasMarkerStrokeBounds,
+  unsysCanvasMarkerTextExcerpt,
+  unsysCanvasSimplifyMarkerStroke,
+  unsysCanvasStrokeHitsRect,
+  unsysCanvasTextWordBoxes,
+  unsysCanvasUnionRects,
+} from "@/lib/work-canvas/work-canvas-marker";
+export type {
+  UnsysCanvasMarkerContext,
+  UnsysCanvasMarkerStroke,
+  UnsysCanvasTextWordBox,
+} from "@/lib/work-canvas/work-canvas-marker";
+export {
   UNSYS_CANVAS_AUTO_DICTATION_DENIED,
   UNSYS_CANVAS_AUTO_DICTATION_LABEL,
   UNSYS_CANVAS_AUTO_DICTATION_LISTENING,

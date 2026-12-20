@@ -34,6 +34,7 @@ import {
   type UnsysCanvasElement,
   type UnsysCanvasScene,
   type UnsysCanvasSkeleton,
+  unsysCanvasCommandElementsFromMarker,
 } from "@/lib/work-canvas/work-canvas";
 import {
   placeUnsysCanvasPromptAnswer,
@@ -50,6 +51,7 @@ import {
   type LiveExcalidrawAPI,
 } from "@/components/excalidraw-canvas/excalidraw-api";
 import type { WorkCanvasThinkingChip } from "@/components/excalidraw-canvas/use-work-canvas-thinking";
+import type { UnsysCanvasMarkerStroke } from "@/lib/work-canvas/work-canvas-marker";
 
 export function useWorkCanvasCommands(input: {
   apiRef: MutableRefObject<LiveExcalidrawAPI | null>;
@@ -91,6 +93,7 @@ export function useWorkCanvasCommands(input: {
   extraCommands?: readonly UnsysCanvasHostCommand[];
   onFocusLatest?: () => void;
   onCaptureLogCommand?: () => void;
+  markerStrokesRef?: MutableRefObject<readonly UnsysCanvasMarkerStroke[]>;
 }) {
   const {
     apiRef,
@@ -112,6 +115,7 @@ export function useWorkCanvasCommands(input: {
     extraCommands = [],
     onFocusLatest,
     onCaptureLogCommand,
+    markerStrokesRef,
   } = input;
   const onFocusLatestRef = useRef(onFocusLatest);
   onFocusLatestRef.current = onFocusLatest;
@@ -131,12 +135,14 @@ export function useWorkCanvasCommands(input: {
 
   const selectedCanvasElements = useCallback((): UnsysCanvasElement[] => {
     const api = apiRef.current;
+    const live = (api?.getSceneElements() ?? []) as UnsysCanvasElement[];
     const appState = api?.getAppState() ?? {};
     const selectedIds = appState.selectedElementIds ?? {};
-    return (api?.getSceneElements() ?? []).filter(
-      (el) => el?.id && selectedIds[el.id] && !el.isDeleted,
-    );
-  }, [apiRef]);
+    const fallback = live.filter((el) => el?.id && selectedIds[el.id] && !el.isDeleted);
+    const strokes = markerStrokesRef?.current ?? [];
+    if (!strokes.length) return fallback;
+    return unsysCanvasCommandElementsFromMarker(live, strokes, fallback);
+  }, [apiRef, markerStrokesRef]);
 
   const enqueueCanvasAskApply = useCallback((task: () => void) => {
     const run = applyChainRef.current.then(task, task);

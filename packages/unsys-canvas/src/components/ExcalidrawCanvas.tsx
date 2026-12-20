@@ -85,7 +85,7 @@ import { useWorkCanvasCommands } from "@/components/excalidraw-canvas/use-work-c
 import { useWorkCanvasLatex } from "@/components/excalidraw-canvas/use-work-canvas-latex";
 import { useWorkCanvasFragments } from "@/components/excalidraw-canvas/use-work-canvas-fragments";
 import { useWorkCanvasBookmarks } from "@/components/excalidraw-canvas/use-work-canvas-bookmarks";
-import { useWorkCanvasLasso } from "@/components/excalidraw-canvas/use-work-canvas-lasso";
+import { useWorkCanvasMarker } from "@/components/excalidraw-canvas/use-work-canvas-marker";
 import { useWorkCanvasAutoDictation } from "@/components/excalidraw-canvas/use-work-canvas-auto-dictation";
 import { useWorkCanvasFocusLatest } from "@/components/excalidraw-canvas/use-work-canvas-focus-latest";
 import {
@@ -103,8 +103,8 @@ import {
   UNSYS_CANVAS_LIVE_VIEW_BACKGROUND,
   unsysCanvasWithLiveTransparentFill,
 } from "@/lib/work-canvas/work-canvas-latex";
-import { UnsysLassoToolbarSlot } from "@/components/excalidraw-canvas/lasso-toolbar-slot";
-import { WorkCanvasLassoLayer } from "@/components/excalidraw-canvas/work-canvas-lasso-layer";
+import { UnsysMarkerToolbarSlot } from "@/components/excalidraw-canvas/marker-toolbar-slot";
+import { WorkCanvasMarkerLayer } from "@/components/excalidraw-canvas/work-canvas-marker-layer";
 import { useWorkCanvasCollaboration } from "@/components/collaboration/use-work-canvas-collaboration";
 import {
   CanvasCollabNamePrompt,
@@ -319,7 +319,7 @@ export function ExcalidrawCanvas({
   const lastReplaceNonceRef = useRef<string | number | null>(null);
   const [canvasSelectionActive, setCanvasSelectionActive] = useState(false);
   const [, setAutoLayoutEnabled] = useState(false);
-  const lasso = useWorkCanvasLasso({
+  const marker = useWorkCanvasMarker({
     hostRef: canvasHostRef,
     apiRef: excalidrawAPIRef,
     disabled: viewModeEnabled,
@@ -826,12 +826,13 @@ export function ExcalidrawCanvas({
   });
 
   const syncCanvasSelection = useCallback((appState: LiveExcalidrawAppState) => {
+    const marked = (marker.markerStrokesRef.current?.length ?? 0) > 0;
     const active =
       Boolean(onAskRef.current) &&
-      unsysCanvasPromptMode(appState?.selectedElementIds ?? {}) === "commands";
+      (marked || unsysCanvasPromptMode(appState?.selectedElementIds ?? {}) === "commands");
     selectionWasActiveRef.current = active;
     setCanvasSelectionActive((prev) => (prev === active ? prev : active));
-  }, []);
+  }, [marker.markerStrokesRef]);
 
   const focusLatest = useWorkCanvasFocusLatest({
     apiRef: excalidrawAPIRef,
@@ -860,6 +861,7 @@ export function ExcalidrawCanvas({
     extraCommands,
     onFocusLatest: () => focusLatest.toggle(),
     onCaptureLogCommand: captureRuntime.toggleLog,
+    markerStrokesRef: marker.markerStrokesRef,
   });
   const {
     selectedCanvasElements,
@@ -868,6 +870,9 @@ export function ExcalidrawCanvas({
     submitPrompt,
     submitCommand,
   } = commands;
+  useEffect(() => {
+    syncCanvasSelection(excalidrawAPIRef.current?.getAppState?.() ?? {});
+  }, [marker.markerStrokes, syncCanvasSelection]);
   const bookmarks = useWorkCanvasBookmarks({
     apiRef: excalidrawAPIRef,
     applyingRemoteRef,
@@ -1018,6 +1023,12 @@ export function ExcalidrawCanvas({
         const open = excalidrawAPIRef.current?.getAppState?.()?.openDialog;
         const paletteOpen =
           open && typeof open === "object" && (open as { name?: string }).name === "commandPalette";
+        if (marker.markerPainting) {
+          event.preventDefault();
+          event.stopPropagation();
+          marker.stopMarkerPainting();
+          return;
+        }
         if (!paletteOpen && focusLatest.enabled) {
           event.preventDefault();
           event.stopPropagation();
@@ -1036,11 +1047,11 @@ export function ExcalidrawCanvas({
         !event.metaKey &&
         !event.ctrlKey &&
         !event.altKey &&
-        (key === "l" || event.code === "KeyL")
+        (key === "k" || event.code === "KeyK")
       ) {
         event.preventDefault();
         event.stopPropagation();
-        lasso.toggleLasso();
+        marker.toggleMarker();
         return;
       }
       const letter = unsysCanvasCommandShortcutKeyFromEvent(event);
@@ -1066,7 +1077,7 @@ export function ExcalidrawCanvas({
     };
     window.addEventListener("keydown", onKey, true);
     return () => window.removeEventListener("keydown", onKey, true);
-  }, [captureRuntime.toggleLog, commandBridge, extraCommands, focusLatest.enabled, focusLatest.turnOff, handleQuickActionRef, lasso.toggleLasso]);
+  }, [captureRuntime.toggleLog, commandBridge, extraCommands, focusLatest.enabled, focusLatest.turnOff, handleQuickActionRef, marker.markerPainting, marker.stopMarkerPainting, marker.toggleMarker]);
 
   // Registry commands live in Excalidraw's own right-click menu.
   const viewModeEnabledRef = useRef(viewModeEnabled);
@@ -1530,14 +1541,15 @@ export function ExcalidrawCanvas({
             onCancel={cancelName}
           />
         ) : null}
-        <UnsysLassoToolbarSlot
+        <UnsysMarkerToolbarSlot
           hostRef={canvasHostRef}
-          active={lasso.lassoActive}
-          onToggle={lasso.toggleLasso}
+          active={marker.markerPainting}
+          onToggle={marker.toggleMarker}
         />
-        <WorkCanvasLassoLayer
-          path={lasso.lassoPath}
-          active={lasso.lassoActive}
+        <WorkCanvasMarkerLayer
+          strokes={marker.markerStrokes}
+          draft={marker.markerDraft}
+          painting={marker.markerPainting}
           api={excalidrawAPIRef.current}
           host={canvasHostOrigin()}
         />
@@ -1593,6 +1605,8 @@ export function ExcalidrawCanvas({
           autoDictationListening={autoDictation.listening}
           autoDictationUnsupported={autoDictation.unsupported}
           autoDictationDenied={autoDictation.denied}
+          markerStrokeCount={marker.markerStrokes.length}
+          onClearMarker={marker.clearMarker}
           onSubmitPrompt={submitPrompt}
           markMode={markMode}
           markQuestions={markQuestionsForBar}

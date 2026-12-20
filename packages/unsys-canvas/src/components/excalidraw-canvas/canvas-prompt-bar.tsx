@@ -32,6 +32,8 @@ export function CanvasPromptBar({
   autoDictationListening = false,
   autoDictationUnsupported = false,
   autoDictationDenied = false,
+  markerStrokeCount = 0,
+  onClearMarker,
   markMode,
   markQuestions,
   markListKey,
@@ -69,6 +71,8 @@ export function CanvasPromptBar({
   autoDictationListening?: boolean;
   autoDictationUnsupported?: boolean;
   autoDictationDenied?: boolean;
+  markerStrokeCount?: number;
+  onClearMarker?: () => void;
   markMode?: MarkMode | null;
   markQuestions?: readonly { id?: string | null; text?: string | null }[];
   markListKey?: string | null;
@@ -175,6 +179,8 @@ export function CanvasPromptBar({
       autoDictationListening={autoDictationListening}
       autoDictationUnsupported={autoDictationUnsupported}
       autoDictationDenied={autoDictationDenied}
+      markerStrokeCount={markerStrokeCount}
+      onClearMarker={onClearMarker}
       askInFlight={askInFlight}
       onSubmit={onSubmitPrompt}
       handleRef={composerHandle}
