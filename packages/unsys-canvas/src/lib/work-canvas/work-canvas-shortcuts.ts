@@ -14,7 +14,7 @@ export const UNSYS_CANVAS_SHORTCUT_TABLE: readonly UnsysCanvasShortcutRow[] = [
   { id: "prompt-focus", keys: "/", action: "Focus the prompt box at the bottom of the board." },
   { id: "prompt-mic", keys: "Alt+M (Option on a Mac)", action: "Start or stop dictation in the prompt box." },
   { id: "auto-dictation", keys: "Auto-dictation checkbox", action: "When on (default), focusing a board text or the prompt box starts dictation while you type. Stored on this device." },
-  { id: "marker", keys: "K", action: "Marker: paint highlighter on an overlay to mark context. Pan and zoom while it is on. Esc stops painting. Clear removes the marks." },
+  { id: "marker", keys: "K", action: "Marker: paint highlighter on an overlay to mark context. Commands box or K. Pan and zoom while it is on. Esc stops painting. Clear marker in the Commands box or prompt bar removes the marks." },
   { id: "palette", keys: "Cmd+K / Ctrl+K", action: "Open or close search: commands, board text, reply pieces, bookmarks, Ask about selection (focuses the prompt box)." },
   { id: "bookmark-save", keys: "Alt+Shift+1–9", action: "Save the current view in that bookmark slot." },
   { id: "bookmark-jump", keys: "Alt+1–9", action: "Jump to that bookmark." },

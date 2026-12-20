@@ -860,6 +860,8 @@ export function ExcalidrawCanvas({
     askInFlightRef,
     extraCommands,
     onFocusLatest: () => focusLatest.toggle(),
+    onToggleMarker: marker.toggleMarker,
+    onClearMarker: marker.clearMarker,
     onCaptureLogCommand: captureRuntime.toggleLog,
     markerStrokesRef: marker.markerStrokesRef,
   });
@@ -1606,6 +1608,7 @@ export function ExcalidrawCanvas({
           autoDictationUnsupported={autoDictation.unsupported}
           autoDictationDenied={autoDictation.denied}
           markerStrokeCount={marker.markerStrokes.length}
+          markerPainting={marker.markerPainting}
           onClearMarker={marker.clearMarker}
           onSubmitPrompt={submitPrompt}
           markMode={markMode}

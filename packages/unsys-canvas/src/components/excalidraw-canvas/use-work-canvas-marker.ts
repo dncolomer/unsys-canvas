@@ -108,7 +108,7 @@ export function useWorkCanvasMarker(input: {
       const points = unsysCanvasSimplifyMarkerStroke(draftRef.current);
       draftRef.current = [];
       setDraft([]);
-      if (points.length < 2) return;
+      if (!points.length) return;
       const zoom = zoomOf(api);
       const stroke: UnsysCanvasMarkerStroke = {
         id: `marker-${Date.now()}-${strokesRef.current.length}`,

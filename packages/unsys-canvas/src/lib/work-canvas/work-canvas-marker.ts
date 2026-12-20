@@ -13,7 +13,9 @@ import {
 import type { UnsysCanvasElement } from "@/lib/work-canvas/work-canvas-scene";
 
 export const UNSYS_CANVAS_MARKER_LABEL = "Marker";
-export const UNSYS_CANVAS_MARKER_CLEAR_LABEL = "Clear";
+export const UNSYS_CANVAS_MARKER_CLEAR_LABEL = "Clear marker";
+export const UNSYS_CANVAS_MARKER_COMMAND_ID = "marker";
+export const UNSYS_CANVAS_MARKER_CLEAR_COMMAND_ID = "clear-marker";
 export const UNSYS_CANVAS_MARKER_SHORTCUT = "K";
 export const UNSYS_CANVAS_MARKER_BOUNDS_ID = "unsys-marker-bounds";
 export const UNSYS_CANVAS_MARKER_BOUNDS_TYPE = "marker-bounds";
@@ -446,6 +448,62 @@ export function unsysCanvasSimplifyMarkerStroke(
     const last = out[out.length - 1];
     if (last && hypot2(last.x, last.y, point.x, point.y) < minGap * minGap) continue;
     out.push({ x: point.x, y: point.y });
+  }
+  return out;
+}
+
+function fmt(n: number): string {
+  return n.toFixed(2);
+}
+
+/** Open quadratic-smoothed path. Never closes (no Z). One point is a degenerate round-cap stamp. */
+export function unsysCanvasMarkerSmoothPathD(
+  points: readonly UnsysCanvasPoint[],
+  project?: (point: UnsysCanvasPoint) => UnsysCanvasPoint,
+): string {
+  const pts = (points ?? [])
+    .filter((point) => Number.isFinite(point.x) && Number.isFinite(point.y))
+    .map((point) => (project ? project(point) : point));
+  if (!pts.length) return "";
+  if (pts.length === 1) {
+    const p = pts[0]!;
+    return `M${fmt(p.x)} ${fmt(p.y)} L${fmt(p.x)} ${fmt(p.y)}`;
+  }
+  if (pts.length === 2) {
+    const a = pts[0]!;
+    const b = pts[1]!;
+    return `M${fmt(a.x)} ${fmt(a.y)} L${fmt(b.x)} ${fmt(b.y)}`;
+  }
+  const first = pts[0]!;
+  let d = `M${fmt(first.x)} ${fmt(first.y)}`;
+  for (let i = 1; i < pts.length - 1; i += 1) {
+    const curr = pts[i]!;
+    const next = pts[i + 1]!;
+    d += ` Q${fmt(curr.x)} ${fmt(curr.y)} ${fmt((curr.x + next.x) / 2)} ${fmt((curr.y + next.y) / 2)}`;
+  }
+  const last = pts[pts.length - 1]!;
+  d += ` L${fmt(last.x)} ${fmt(last.y)}`;
+  return d;
+}
+
+/** Dense overlapping stamps so a drag reads as a circular airbrush, not a polyline. */
+export function unsysCanvasMarkerAirbrushStamps(
+  points: readonly UnsysCanvasPoint[],
+  spacing: number,
+): UnsysCanvasPoint[] {
+  const src = (points ?? []).filter((point) => Number.isFinite(point.x) && Number.isFinite(point.y));
+  if (!src.length) return [];
+  const gap = Math.max(0.4, finite(spacing, 4));
+  const out: UnsysCanvasPoint[] = [{ x: src[0]!.x, y: src[0]!.y }];
+  for (let i = 1; i < src.length; i += 1) {
+    const a = out[out.length - 1]!;
+    const b = src[i]!;
+    const dist = Math.hypot(b.x - a.x, b.y - a.y);
+    const steps = Math.max(1, Math.ceil(dist / gap));
+    for (let step = 1; step <= steps; step += 1) {
+      const t = step / steps;
+      out.push({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t });
+    }
   }
   return out;
 }

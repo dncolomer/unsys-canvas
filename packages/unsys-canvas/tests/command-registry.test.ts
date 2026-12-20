@@ -38,6 +38,12 @@ describe("command registry", () => {
     expect(isUnsysCanvasKnownCommandId("focus-latest")).toBe(true);
     expect(getUnsysCanvasCommand("focus-latest")?.needsModel).toBe(false);
     expect(getUnsysCanvasCommand("focus-latest")?.needsSelection).toBe(false);
+    expect(isUnsysCanvasKnownCommandId("marker")).toBe(true);
+    expect(getUnsysCanvasCommand("marker")?.needsModel).toBe(false);
+    expect(getUnsysCanvasCommand("marker")?.needsSelection).toBe(false);
+    expect(isUnsysCanvasKnownCommandId("clear-marker")).toBe(true);
+    expect(getUnsysCanvasCommand("clear-marker")?.needsModel).toBe(false);
+    expect(getUnsysCanvasCommand("clear-marker")?.needsSelection).toBe(false);
     expect(isUnsysCanvasKnownCommandId("not-a-command")).toBe(false);
   });
 

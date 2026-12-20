@@ -33,6 +33,7 @@ export function CanvasPromptBar({
   autoDictationUnsupported = false,
   autoDictationDenied = false,
   markerStrokeCount = 0,
+  markerPainting = false,
   onClearMarker,
   markMode,
   markQuestions,
@@ -72,6 +73,7 @@ export function CanvasPromptBar({
   autoDictationUnsupported?: boolean;
   autoDictationDenied?: boolean;
   markerStrokeCount?: number;
+  markerPainting?: boolean;
   onClearMarker?: () => void;
   markMode?: MarkMode | null;
   markQuestions?: readonly { id?: string | null; text?: string | null }[];
@@ -136,6 +138,8 @@ export function CanvasPromptBar({
   useEffect(() => {
     publishCommands({
       selectionActive: canvasSelectionActive,
+      markerActive: markerPainting,
+      markerHasStrokes: markerStrokeCount > 0,
       run(id) {
         clearCommandRef.current("");
         runCommandRef.current(id);
@@ -163,6 +167,8 @@ export function CanvasPromptBar({
     dictateOn,
     dictateTranscript,
     getLiveTranscript,
+    markerPainting,
+    markerStrokeCount,
     publishCommands,
   ]);
   useEffect(() => () => publishCommands(null), [publishCommands]);

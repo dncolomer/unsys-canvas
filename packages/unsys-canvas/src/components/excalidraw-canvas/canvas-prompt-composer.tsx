@@ -337,7 +337,10 @@ export function CanvasPromptComposer({
               aria-label="Clear prompt context"
               title="Clear prompt context"
               className="shrink-0 px-0.5 text-white/55 hover:text-white"
-              onClick={() => setChipDismissed(true)}
+              onClick={() => {
+                setChipDismissed(true);
+                onClearMarker?.();
+              }}
             >
               ×
             </button>

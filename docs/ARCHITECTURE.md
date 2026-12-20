@@ -45,7 +45,7 @@ Hosts import `FieldSpec`, `CommandDef`, and `ProblemCommandsConfig` from `unsys-
 | `parseResponse` | Validate / salvage the model string |
 | `run` | Optional local host handler (no model) |
 
-Built-in catalog: Simplify, Subdivide, Concepts, Do/run, Refactor, Questions, Latest. Hidden model kinds (`ask`, `check`, `selective-compress`, …) live in the same registry so a host API route cannot invent prompts.
+Built-in catalog: Simplify, Subdivide, Concepts, Do/run, Refactor, Questions, Marker, Clear marker, Latest. Hidden model kinds (`ask`, `check`, `selective-compress`, …) live in the same registry so a host API route cannot invent prompts.
 
 Host extras use **the same definition shape** via the `commands` prop (and the same object passed into `handleCanvasModelRequest({ extras })` on the server).
 
@@ -181,7 +181,7 @@ Excalidraw 0.18.0-c0a0ca3 already ships a command palette (`CommandPalette` chil
 
 **Search.** `<CommandPalette customCommandPaletteItems={…} />` is mounted inside Excalidraw. Cmd/Ctrl+K also opens it (Excalidraw's own shortcut stays). Custom rows are rebuilt when the palette opens: `unsysCanvasCommandsFor` (host extras included), board text and reply pieces (jump via `setViewport`), bookmarks, **Ask about selection** (runs Ask with “What is this?”), plus Bookmark this view / Jump back / Toggle mini-map.
 
-**Marker.** Toolbar button plus `K` (when not typing) paints highlighter strokes on a viewport-synced overlay in scene coordinates. Strokes never select, move, or persist into the Excalidraw scene. Word-level excerpts and touched marks become command and prompt context, with placement anchored to the marked bounds. Esc or another tool stops painting; Clear on the prompt bar removes the overlay. Pan, zoom, and Space-drag still move the camera while Marker is on.
+**Marker.** Toolbar button, Commands-box tile, or `K` (when not typing) paints a soft circular airbrush overlay in scene coordinates. Strokes never select, move, or persist into the Excalidraw scene. Word-level excerpts and touched marks become command and prompt context, with placement anchored to the marked bounds. Esc or another tool stops painting. With marks on the board, **Clear marker** sits next to Marker in the Commands box and on the prompt bar; clearing the prompt context chip also removes the overlay. Pan, zoom, and Space-drag still move the camera while Marker is on.
 
 **Questions.** Registry id `questions`, shortcut Alt+Q. Asks for three follow-up questions that reduce uncertainty, parses JSON or prose, and places three notes with the overlap-aware layout engine.
 

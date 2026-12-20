@@ -75,23 +75,36 @@ export function CanvasCommandRail({
           : "grid shrink-0 grid-cols-2 gap-0.5 px-1.5 pt-0.5"
       }
     >
-      {catalog.map((command) => {
+      {catalog
+        .filter(
+          (command) =>
+            command.id !== "clear-marker" || inertCommands || Boolean(bridge?.markerHasStrokes),
+        )
+        .map((command) => {
         const needsSelection = unsysCanvasCommandNeedsSelection(command.id);
+        const markerOn = command.id === "marker" && Boolean(bridge?.markerActive);
         const ready =
-          inertCommands || (Boolean(bridge) && (!needsSelection || bridge?.selectionActive));
+          command.id === "clear-marker"
+            ? inertCommands || Boolean(bridge?.markerHasStrokes)
+            : inertCommands || (Boolean(bridge) && (!needsSelection || bridge?.selectionActive));
+        const shortcut = command.id === "marker" ? "K" : unsysCanvasCommandShortcutLabel(command.shortcut);
         return (
           <button
             key={command.id}
             type="button"
             data-unsys-canvas-command={command.id}
-            title={`${command.tooltip} ${unsysCanvasCommandShortcutLabel(command.shortcut)}`}
+            data-unsys-canvas-command-active={markerOn ? "true" : undefined}
+            title={`${command.tooltip}${shortcut ? ` ${shortcut}` : ""}`}
             aria-label={command.label}
+            aria-pressed={command.id === "marker" ? markerOn : undefined}
             disabled={!ready}
             onClick={() => {
               if (inertCommands || !ready || !bridge) return;
               bridge.run(command.id);
             }}
-            className={collapsed ? UNSYS_CANVAS_COMMAND_STRIPE_CLASS : UNSYS_CANVAS_COMMAND_SIDEBAR_CLASS}
+            className={`${collapsed ? UNSYS_CANVAS_COMMAND_STRIPE_CLASS : UNSYS_CANVAS_COMMAND_SIDEBAR_CLASS}${
+              markerOn ? " border-white bg-neutral-900" : ""
+            }`}
           >
             <CommandMark
               id={command.id}

@@ -3,11 +3,18 @@ import { convertToExcalidrawElements } from "@/lib/work-canvas/work-canvas";
 import {
   UNSYS_CANVAS_MARKER_BOUNDS_TYPE,
   unsysCanvasCommandElementsFromMarker,
+  unsysCanvasMarkerAirbrushStamps,
   unsysCanvasMarkerContext,
+  unsysCanvasMarkerSmoothPathD,
   unsysCanvasMarkerTextExcerpt,
   unsysCanvasTextWordBoxes,
   type UnsysCanvasMarkerStroke,
 } from "@/lib/work-canvas/work-canvas-marker";
+import {
+  unsysCanvasCommandDraft,
+  unsysCanvasCommandsFor,
+  unsysCanvasSearchEntries,
+} from "@/lib/work-canvas/work-canvas";
 import { readExcalidrawSurface, readRepo } from "./helpers/surface-source";
 
 function stroke(id: string, points: Array<{ x: number; y: number }>, radius = 12): UnsysCanvasMarkerStroke {
@@ -191,13 +198,93 @@ describe("marker command wiring", () => {
     expect(surface).toContain("UnsysMarkerToolbarSlot");
     expect(surface).toContain("WorkCanvasMarkerLayer");
     expect(surface).toContain('key === "k"');
+    expect(surface).toContain("onToggleMarker");
+    expect(surface).toContain("onClearMarker");
     const hook = readRepo("components/excalidraw-canvas/use-work-canvas-marker.ts");
     expect(hook).not.toContain("commitScene");
     expect(hook).not.toContain("selectedElementIds");
+    expect(hook).not.toContain("points.length < 2");
     const composer = readRepo("components/excalidraw-canvas/canvas-prompt-composer.tsx");
     expect(composer).toContain("data-unsys-canvas-marker-status");
     expect(composer).toContain("data-unsys-canvas-marker-clear");
+    expect(composer).toContain("onClearMarker");
+    expect(composer).toContain("data-unsys-canvas-prompt-chip-clear");
     const commands = readRepo("components/excalidraw-canvas/use-work-canvas-commands.ts");
     expect(commands).toContain("unsysCanvasCommandElementsFromMarker");
+    expect(commands).toContain('action === "marker"');
+    expect(commands).toContain('action === "clear-marker"');
+    const guide = readRepo("components/session-view/session-guide-panel.tsx");
+    expect(guide).toContain('command.id === "marker"');
+    expect(guide).toContain('command.id === "clear-marker"');
+    expect(guide).toContain("markerHasStrokes");
+    const layer = readRepo("components/excalidraw-canvas/work-canvas-marker-layer.tsx");
+    expect(layer).toContain("unsysCanvasMarkerSmoothPathD");
+    expect(layer).toContain("unsysCanvasMarkerAirbrushStamps");
+    expect(layer).toContain("<circle");
+  });
+
+  it("lists Marker and Clear marker in the command catalog, search, and slash drafts", () => {
+    const catalog = unsysCanvasCommandsFor();
+    const marker = catalog.find((row) => row.id === "marker");
+    const clear = catalog.find((row) => row.id === "clear-marker");
+    expect(marker?.label).toBe("Marker");
+    expect(marker?.needsSelection).toBe(false);
+    expect(clear?.label).toBe("Clear marker");
+    expect(clear?.needsSelection).toBe(false);
+    expect(catalog.findIndex((row) => row.id === "clear-marker")).toBe(
+      catalog.findIndex((row) => row.id === "marker") + 1,
+    );
+    expect(unsysCanvasSearchEntries({ query: "marker" }).some((row) => row.commandId === "marker")).toBe(
+      true,
+    );
+    expect(
+      unsysCanvasSearchEntries({ query: "clear marker" }).some((row) => row.commandId === "clear-marker"),
+    ).toBe(true);
+    expect(unsysCanvasCommandDraft("/marker").exactId).toBe("marker");
+    expect(unsysCanvasCommandDraft("/clearmarker").exactId).toBe("clear-marker");
+  });
+});
+
+describe("marker airbrush path", () => {
+  it("stamps a single click as one circle and never closes a stroke", () => {
+    const one = unsysCanvasMarkerAirbrushStamps([{ x: 10, y: 12 }], 4);
+    expect(one).toEqual([{ x: 10, y: 12 }]);
+    const path = unsysCanvasMarkerSmoothPathD([{ x: 10, y: 12 }]);
+    expect(path.startsWith("M")).toBe(true);
+    expect(path.toLowerCase()).not.toContain("z");
+    const drag = unsysCanvasMarkerSmoothPathD([
+      { x: 0, y: 0 },
+      { x: 8, y: 4 },
+      { x: 20, y: 2 },
+      { x: 30, y: 10 },
+    ]);
+    expect(drag).toContain("Q");
+    expect(drag.toLowerCase()).not.toContain("z");
+    const stamps = unsysCanvasMarkerAirbrushStamps(
+      [
+        { x: 0, y: 0 },
+        { x: 20, y: 0 },
+      ],
+      5,
+    );
+    expect(stamps.length).toBeGreaterThan(2);
+    expect(stamps[0]).toEqual({ x: 0, y: 0 });
+    expect(stamps[stamps.length - 1]).toEqual({ x: 20, y: 0 });
+  });
+
+  it("treats a one-point mark as a circular hit on a word", () => {
+    const note = textNote({
+      id: "tap",
+      text: "alpha beta gamma",
+      x: 0,
+      y: 0,
+      width: 420,
+    });
+    const boxes = unsysCanvasTextWordBoxes(note);
+    const beta = boxes.find((box) => box.text === "beta")!;
+    const tap = stroke("tap", [
+      { x: (beta.rect.minX + beta.rect.maxX) / 2, y: (beta.rect.minY + beta.rect.maxY) / 2 },
+    ]);
+    expect(unsysCanvasMarkerTextExcerpt(note, [tap])).toBe("beta");
   });
 });

@@ -1,8 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import type { UnsysCanvasPoint } from "@/lib/work-canvas/work-canvas-lasso";
-import type { UnsysCanvasMarkerStroke } from "@/lib/work-canvas/work-canvas-marker";
+import {
+  unsysCanvasMarkerAirbrushStamps,
+  unsysCanvasMarkerSmoothPathD,
+  type UnsysCanvasMarkerStroke,
+} from "@/lib/work-canvas/work-canvas-marker";
 import {
   unsysCanvasSceneToViewport,
   unsysCanvasViewportToHost,
@@ -10,23 +14,18 @@ import {
 } from "@/lib/work-canvas/work-canvas";
 import type { LiveExcalidrawAPI } from "@/components/excalidraw-canvas/excalidraw-api";
 
-function pathD(
-  points: readonly UnsysCanvasPoint[],
-  appState: Record<string, unknown>,
-  host: UnsysCanvasHostRect,
-): string {
-  return points
-    .map((point, index) => {
-      const at = unsysCanvasViewportToHost(unsysCanvasSceneToViewport(point, appState), host);
-      return `${index === 0 ? "M" : "L"}${at.x.toFixed(1)} ${at.y.toFixed(1)}`;
-    })
-    .join(" ");
-}
-
 function zoomOf(appState: Record<string, unknown>): number {
   const raw = appState.zoom;
   const value = raw && typeof raw === "object" && "value" in raw ? Number((raw as { value?: unknown }).value) : Number(raw);
   return Number.isFinite(value) && value > 0 ? value : 1;
+}
+
+function projectPoint(
+  point: UnsysCanvasPoint,
+  appState: Record<string, unknown>,
+  host: UnsysCanvasHostRect,
+): UnsysCanvasPoint {
+  return unsysCanvasViewportToHost(unsysCanvasSceneToViewport(point, appState), host);
 }
 
 export function WorkCanvasMarkerLayer({
@@ -42,8 +41,9 @@ export function WorkCanvasMarkerLayer({
   api: LiveExcalidrawAPI | null;
   host: UnsysCanvasHostRect;
 }) {
+  const filterId = useId().replace(/:/g, "");
   const [, setTick] = useState(0);
-  const live = strokes.length > 0 || draft.length > 1;
+  const live = strokes.length > 0 || draft.length > 0;
   useEffect(() => {
     if (!live || !api) return;
     let raf = 0;
@@ -61,14 +61,15 @@ export function WorkCanvasMarkerLayer({
     ? document.querySelector("[data-unsys-canvas-theme]")?.getAttribute("data-unsys-canvas-theme")
     : null;
   const dark = theme === "dark";
-  const ink = dark ? "rgba(255, 196, 72, 0.42)" : "rgba(255, 168, 36, 0.38)";
-  const glow = dark ? "rgba(255, 210, 90, 0.55)" : "rgba(255, 150, 20, 0.4)";
+  const ink = dark ? "rgba(255, 196, 72, 0.34)" : "rgba(255, 168, 36, 0.32)";
+  const glow = dark ? "rgba(255, 210, 90, 0.28)" : "rgba(255, 150, 20, 0.22)";
   const all: UnsysCanvasMarkerStroke[] = [
     ...strokes,
-    ...(draft.length > 1
+    ...(draft.length
       ? [{ id: "marker-draft", points: [...draft], radius: 18 / zoom }]
       : []),
   ];
+  const filterUrl = `url(#${filterId})`;
   return (
     <svg
       data-unsys-canvas-marker-layer
@@ -79,8 +80,8 @@ export function WorkCanvasMarkerLayer({
       style={{ mixBlendMode: dark ? "screen" : "multiply" }}
     >
       <defs>
-        <filter id="unsys-marker-glow" x="-40%" y="-40%" width="180%" height="180%">
-          <feGaussianBlur stdDeviation="2.4" result="blur" />
+        <filter id={filterId} x="-80%" y="-80%" width="260%" height="260%">
+          <feGaussianBlur stdDeviation="5.2" result="blur" />
           <feMerge>
             <feMergeNode in="blur" />
             <feMergeNode in="SourceGraphic" />
@@ -88,28 +89,36 @@ export function WorkCanvasMarkerLayer({
         </filter>
       </defs>
       {all.map((stroke) => {
-        const d = pathD(stroke.points, appState, host);
-        if (!d) return null;
-        const width = Math.max(8, stroke.radius * 2 * zoom);
+        const points = stroke.points ?? [];
+        if (!points.length) return null;
+        const radiusPx = Math.max(7, stroke.radius * zoom);
+        const d = unsysCanvasMarkerSmoothPathD(points, (point) => projectPoint(point, appState, host));
+        const stamps = unsysCanvasMarkerAirbrushStamps(
+          points.map((point) => projectPoint(point, appState, host)),
+          radiusPx * 0.32,
+        );
         return (
-          <g key={stroke.id} filter="url(#unsys-marker-glow)">
-            <path
-              d={d}
-              fill="none"
-              stroke={glow}
-              strokeWidth={width * 1.35}
-              strokeLinejoin="round"
-              strokeLinecap="round"
-              opacity={0.55}
-            />
-            <path
-              d={d}
-              fill="none"
-              stroke={ink}
-              strokeWidth={width}
-              strokeLinejoin="round"
-              strokeLinecap="round"
-            />
+          <g key={stroke.id} filter={filterUrl} data-unsys-canvas-marker-stroke={stroke.id}>
+            {d ? (
+              <path
+                d={d}
+                fill="none"
+                stroke={glow}
+                strokeWidth={radiusPx * 1.7}
+                strokeLinejoin="round"
+                strokeLinecap="round"
+                opacity={0.7}
+              />
+            ) : null}
+            {stamps.map((stamp, index) => (
+              <circle
+                key={`${stroke.id}-${index}`}
+                cx={stamp.x}
+                cy={stamp.y}
+                r={radiusPx}
+                fill={ink}
+              />
+            ))}
           </g>
         );
       })}

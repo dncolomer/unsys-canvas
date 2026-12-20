@@ -44,6 +44,8 @@ describe("work-canvas command buttons actually mutate the board", () => {
       "draw",
       "refactor",
       "questions",
+      "marker",
+      "clear-marker",
       "focus-latest",
     ]);
     expect(UNSYS_CANVAS_COMMANDS.map((command) => command.label)).toEqual([
@@ -53,6 +55,8 @@ describe("work-canvas command buttons actually mutate the board", () => {
       "Do/run",
       "Refactor",
       "Questions",
+      "Marker",
+      "Clear marker",
       "Latest",
     ]);
     const canvas = readExcalidrawSurface();

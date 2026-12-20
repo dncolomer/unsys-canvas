@@ -20,6 +20,8 @@ export type CanvasPromptApi = {
 
 export type CanvasCommandApi = {
   selectionActive: boolean;
+  markerActive?: boolean;
+  markerHasStrokes?: boolean;
   run: (id: UnsysCanvasCommandId) => void;
   dictate: CanvasDictateApi | null;
   prompt: CanvasPromptApi | null;

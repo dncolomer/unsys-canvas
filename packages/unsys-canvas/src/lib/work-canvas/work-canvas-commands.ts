@@ -109,6 +109,31 @@ export const UNSYS_CANVAS_COMMANDS = [
     replacesSelection: false,
   },
   {
+    id: "marker",
+    label: "Marker",
+    tooltip:
+      "K: paint a soft highlighter overlay to mark words and regions as command context. Does not select or move board marks. Esc stops painting.",
+    shortcut: "",
+    slash: "marker",
+    gesture: null,
+    gestureHint: null,
+    needsSelection: false,
+    boardOnly: false,
+    replacesSelection: false,
+  },
+  {
+    id: "clear-marker",
+    label: "Clear marker",
+    tooltip: "Remove every Marker highlighter stroke from the board.",
+    shortcut: "",
+    slash: "clearmarker",
+    gesture: null,
+    gestureHint: null,
+    needsSelection: false,
+    boardOnly: false,
+    replacesSelection: false,
+  },
+  {
     id: "focus-latest",
     label: "Latest",
     tooltip:
@@ -1060,7 +1085,7 @@ export function runUnsysCanvasCommand(input: {
     ask,
     notice,
   });
-  if (input.action === "focus-latest") {
+  if (input.action === "focus-latest" || input.action === "marker" || input.action === "clear-marker") {
     return idle(null);
   }
   if (input.action === "questions") {

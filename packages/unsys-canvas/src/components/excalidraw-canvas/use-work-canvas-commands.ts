@@ -92,6 +92,8 @@ export function useWorkCanvasCommands(input: {
   askInFlightRef: MutableRefObject<number>;
   extraCommands?: readonly UnsysCanvasHostCommand[];
   onFocusLatest?: () => void;
+  onToggleMarker?: () => void;
+  onClearMarker?: () => void;
   onCaptureLogCommand?: () => void;
   markerStrokesRef?: MutableRefObject<readonly UnsysCanvasMarkerStroke[]>;
 }) {
@@ -114,11 +116,17 @@ export function useWorkCanvasCommands(input: {
     askInFlightRef,
     extraCommands = [],
     onFocusLatest,
+    onToggleMarker,
+    onClearMarker,
     onCaptureLogCommand,
     markerStrokesRef,
   } = input;
   const onFocusLatestRef = useRef(onFocusLatest);
   onFocusLatestRef.current = onFocusLatest;
+  const onToggleMarkerRef = useRef(onToggleMarker);
+  onToggleMarkerRef.current = onToggleMarker;
+  const onClearMarkerRef = useRef(onClearMarker);
+  onClearMarkerRef.current = onClearMarker;
   const extraCommandsRef = useRef(extraCommands);
   extraCommandsRef.current = extraCommands;
   const handleQuickActionRef = useRef<
@@ -420,6 +428,14 @@ export function useWorkCanvasCommands(input: {
       }
       if (action === "focus-latest") {
         onFocusLatestRef.current?.();
+        return;
+      }
+      if (action === "marker") {
+        onToggleMarkerRef.current?.();
+        return;
+      }
+      if (action === "clear-marker") {
+        onClearMarkerRef.current?.();
         return;
       }
       if (action === "ask") {
