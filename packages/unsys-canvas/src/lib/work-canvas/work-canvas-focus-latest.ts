@@ -4,7 +4,6 @@
  * hide. Never writes the filter into saved/collab scene data — callers restore
  * opacities before persist and sync.
  */
-import { UNSYS_CANVAS_CONNECT_CUSTOM_DATA_KEY } from "@/lib/work-canvas/work-canvas-connect";
 import { UNSYS_CANVAS_PIECE_CUSTOM_DATA_KEY } from "@/lib/work-canvas/work-canvas-fragments";
 import { UNSYS_CANVAS_PROMPT_CUSTOM_DATA_KEY } from "@/lib/work-canvas/work-canvas-prompt";
 import {
@@ -42,7 +41,7 @@ export function unsysCanvasElementIsGenerated(
   if (data[UNSYS_CANVAS_CANVAS_CUSTOM_DATA_KEY]) return true;
   if (data[UNSYS_CANVAS_PIECE_CUSTOM_DATA_KEY]) return true;
   if (data[UNSYS_CANVAS_PROMPT_CUSTOM_DATA_KEY] === "answer") return true;
-  if (data[UNSYS_CANVAS_CONNECT_CUSTOM_DATA_KEY]) return true;
+  if (data.unsysCanvasConnect) return true;
   if (data[UNSYS_CANVAS_COMPRESS_WORK_CUSTOM_DATA_KEY]) return true;
   if (data.ileSuggestedInsight) return true;
   for (const mark of FAN_MARKS) {
@@ -93,7 +92,7 @@ function addBoundAndGroups(
 
 /**
  * Ids of the latest generated batch: one turn (reply pieces included), or the
- * contiguous generated tail when there is no turn id (Concepts / Pretty fan).
+ * contiguous generated tail when there is no turn id (Concepts fan).
  */
 export function unsysCanvasLatestGeneratedIds(
   elements: readonly UnsysCanvasElement[] | null | undefined,

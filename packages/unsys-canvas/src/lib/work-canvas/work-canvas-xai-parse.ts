@@ -19,6 +19,10 @@ const UNSYS_CANVAS_REPLY_TEXT_KEYS = [
   "coaching",
   "answer",
   "response",
+  "result",
+  "output",
+  "value",
+  "solution",
 ] as const;
 
 /** True when a reply is a canvas JSON payload rather than a sentence for the learner. */

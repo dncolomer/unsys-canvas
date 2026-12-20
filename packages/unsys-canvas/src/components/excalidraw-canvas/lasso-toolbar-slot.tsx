@@ -2,38 +2,35 @@
 
 import { useLayoutEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import { setLiveActiveTool, type LiveExcalidrawAPI } from "@/components/excalidraw-canvas/excalidraw-api";
 
-const LASER_ICON = (
+const LASSO_ICON = (
   <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
-    <path d="M6.2 11.8a5.3 5.3 0 1 1 5.3-5.3l8.8 8.8a3.3 3.3 0 0 1-4.7 4.7z" />
-    <path d="m14.2 14.2 3.3 3.3M11 11.6l2 2M6.2 6.2l3 3" />
+    <path d="M5 8.5c1.2-3.4 5-5.2 8.4-3.6 2.2 1 3.6 3.1 3.6 5.5 0 3.2-2.4 5.6-5.5 5.6-1.4 0-2.6-.4-3.6-1.2" strokeDasharray="2.4 1.8" />
+    <path d="M4.5 14.5c.8 2.4 3 4 5.5 4" />
   </svg>
 );
 
-export function UnsysLaserToolbarSlot({
+export function UnsysLassoToolbarSlot({
   hostRef,
-  apiRef,
   active,
   onToggle,
 }: {
   hostRef: { current: HTMLElement | null };
-  apiRef: { current: LiveExcalidrawAPI | null };
   active: boolean;
-  onToggle?: () => void;
+  onToggle: () => void;
 }) {
   const [slot, setSlot] = useState<HTMLElement | null>(null);
 
   useLayoutEffect(() => {
     const host = hostRef.current;
     if (!host) return;
-    let node = host.querySelector("[data-unsys-canvas-toolbar-laser-slot]") as HTMLElement | null;
+    let node = host.querySelector("[data-unsys-canvas-toolbar-lasso-slot]") as HTMLElement | null;
     const place = () => {
       const toolbar = host.querySelector(".App-toolbar") as HTMLElement | null;
       if (!toolbar) return;
       if (!node) {
         node = document.createElement("div");
-        node.setAttribute("data-unsys-canvas-toolbar-laser-slot", "");
+        node.setAttribute("data-unsys-canvas-toolbar-lasso-slot", "");
         node.style.display = "contents";
       }
       const divider = toolbar.querySelector(".App-toolbar__divider");
@@ -81,16 +78,14 @@ export function UnsysLaserToolbarSlot({
   return createPortal(
     <button
       type="button"
-      data-unsys-canvas-toolbar-laser
+      data-unsys-canvas-toolbar-lasso
       className={`ToolIcon ToolIcon_type_toggle${active ? " ToolIcon--checked" : ""}`}
-      title="Laser pointer — K"
-      aria-label="Laser pointer"
+      title="Lasso select (L)"
+      aria-label="Lasso select"
       aria-pressed={active ? "true" : "false"}
-      onClick={() =>
-        onToggle ? onToggle() : setLiveActiveTool(apiRef.current, { type: "laser" })
-      }
+      onClick={onToggle}
     >
-      <div className="ToolIcon__icon">{LASER_ICON}</div>
+      <div className="ToolIcon__icon">{LASSO_ICON}</div>
     </button>,
     slot,
   );

@@ -981,8 +981,6 @@ export function unsysCanvasNoteLabel(kind?: string | null): string {
       return "Do/run";
     case "simplify":
       return "Simplify";
-    case "pretty":
-      return "Pretty";
     case "concepts":
       return "Concepts";
     case "define":
@@ -1007,8 +1005,9 @@ export function unsysCanvasNoteLabel(kind?: string | null): string {
       return "Subdivide";
     case "dictate":
       return "Dictate";
-    case "connect":
-      return "Connect";
+    case "questions":
+    case "question":
+      return "Questions";
     default:
       return BOARD_INSTRUCTION_NOTE_LABEL;
   }

@@ -15,6 +15,12 @@ export {
 } from "@/lib/work-canvas/work-canvas-timer";
 export { unsysCanvasElementRect } from "@/lib/work-canvas/work-canvas-geometry";
 export {
+  unsysCanvasLooksLikeLatex,
+  unsysCanvasLatexParts,
+  unsysCanvasLatexHtml,
+  unsysCanvasTextHasLatex,
+} from "@/lib/work-canvas/work-canvas-latex";
+export {
   unsysCanvasMarkRect,
   unsysCanvasNormalizedRect,
   unsysCanvasPositiveAreaOverlap,
@@ -123,6 +129,7 @@ export {
   UNSYS_CANVAS_CANVAS_SHAPE_TYPES,
   buildUnsysCanvasAskUserMessage,
   buildUnsysCanvasDrawUserMessage,
+  buildUnsysCanvasQuestionsUserMessage,
   buildUnsysCanvasCheckUserMessage,
   buildUnsysCanvasClearOverlapsUserMessage,
   buildUnsysCanvasCommandUserMessage,
@@ -130,8 +137,6 @@ export {
   buildUnsysCanvasSelectiveCompressUserMessage,
   buildUnsysCanvasConceptsUserMessage,
   buildUnsysCanvasSimplifyUserMessage,
-  buildUnsysCanvasPrettyUserMessage,
-  buildUnsysCanvasConnectUserMessage,
   buildUnsysCanvasSuggestInsightUserMessage,
   unsysCanvasDomainContextBlock,
   unsysCanvasSelectionSummary,
@@ -235,6 +240,10 @@ export {
   applyUnsysCanvasTurnAtCommit,
   unsysCanvasIncomingOverlapsObstacles,
   separateUnsysCanvasGroupOverlaps,
+  unsysCanvasEstimateNoteSize,
+  unsysCanvasFindClearOrigin,
+  unsysCanvasPlaceCardStack,
+  placeUnsysCanvasLabeledNotes,
   unsysCanvasClusteredOrigin,
   unsysCanvasSelectionIds,
   settleUnsysCanvasIncoming,
@@ -388,18 +397,41 @@ export type {
   UnsysCanvasClearOverlapsResult,
 } from "@/lib/work-canvas/work-canvas-xai";
 export {
-  UNSYS_CANVAS_PRETTY_KEY,
-  UNSYS_CANVAS_PRETTY_SOURCE_KEY,
-  acceptUnsysCanvasPrettyEdit,
-  parseUnsysCanvasPrettyEdits,
-  tidyUnsysCanvasSelection,
-} from "@/lib/work-canvas/work-canvas-pretty";
+  unsysCanvasClosePolygon,
+  unsysCanvasExpandLassoHits,
+  unsysCanvasLassoHitsElement,
+  unsysCanvasLassoSelectIds,
+  unsysCanvasPointInPolygon,
+  unsysCanvasPolygonIntersectsRect,
+  unsysCanvasSegmentsIntersect,
+} from "@/lib/work-canvas/work-canvas-lasso";
+export type { UnsysCanvasPoint } from "@/lib/work-canvas/work-canvas-lasso";
+export {
+  UNSYS_CANVAS_AUTO_DICTATION_DENIED,
+  UNSYS_CANVAS_AUTO_DICTATION_LABEL,
+  UNSYS_CANVAS_AUTO_DICTATION_LISTENING,
+  UNSYS_CANVAS_AUTO_DICTATION_STORAGE_KEY,
+  UNSYS_CANVAS_AUTO_DICTATION_UNSUPPORTED,
+  applyUnsysCanvasDictationSpeech,
+  applyUnsysCanvasDictationTyping,
+  insertUnsysCanvasDictationFinal,
+  readUnsysCanvasAutoDictation,
+  unsysCanvasDictationFinalDelta,
+  writeUnsysCanvasAutoDictation,
+} from "@/lib/work-canvas/work-canvas-auto-dictation";
+export type {
+  UnsysCanvasDictationField,
+  UnsysCanvasDictationMergeState,
+} from "@/lib/work-canvas/work-canvas-auto-dictation";
 export {
   unsysCanvasSplitTextChunks,
   unsysCanvasSplitTextTarget,
   expandUnsysCanvasCommandSelection,
   fanUnsysCanvasLabeledNodes,
-  placeUnsysCanvasPrettyReply,
+  parseUnsysCanvasQuestions,
+  parseUnsysCanvasExecutionPieces,
+  placeUnsysCanvasQuestionCards,
+  placeUnsysCanvasDrawReply,
   UNSYS_CANVAS_FAN_BRACKET_KEY,
   breakdownUnsysCanvasSelection,
   appendUnsysCanvasFocusNote,
@@ -461,48 +493,10 @@ export {
   unsysCanvasSearchScore,
 } from "@/lib/work-canvas/work-canvas-search";
 export type { UnsysCanvasSearchEntry, UnsysCanvasSearchKind } from "@/lib/work-canvas/work-canvas-search";
-export {
-  UNSYS_CANVAS_CONNECT_COMMAND_ID,
-  UNSYS_CANVAS_CONNECT_CUSTOM_DATA_KEY,
-  UNSYS_CANVAS_CONNECT_DWELL_MS,
-  UNSYS_CANVAS_CONNECT_NOTICE,
-  UNSYS_CANVAS_CONNECT_PROMPT,
-  placeUnsysCanvasConnectReply,
-  restoreUnsysCanvasOrigins,
-  snapshotUnsysCanvasOrigins,
-  unsysCanvasConnectHost,
-  unsysCanvasConnectTargetAt,
-  unsysCanvasConnectTargets,
-  unsysCanvasConnectablePiece,
-} from "@/lib/work-canvas/work-canvas-connect";
-export type { UnsysCanvasElementOrigin } from "@/lib/work-canvas/work-canvas-connect";
 export type {
   UnsysCanvasCommandAsk,
   UnsysCanvasCommandRun,
 } from "@/lib/work-canvas/work-canvas-commands";
-export {
-  classifyLaserStroke,
-  emptyLaserGestureSession,
-  finishLaserStroke,
-  flushPendingLaserGesture,
-  laserGestureTargetAt,
-  LASER_DOUBLE_LINE_MS,
-  LASER_TARGET_PAD,
-  UNSYS_CANVAS_POINTER_LABEL,
-  UNSYS_CANVAS_POINTER_SHORTCUT,
-  UNSYS_CANVAS_POINTER_TOOLTIP,
-  UNSYS_CANVAS_LASER_GESTURES,
-  unsysCanvasPointerToolActive,
-  unsysCanvasPointerNextTool,
-} from "@/lib/work-canvas/work-canvas-laser-gestures";
-export type {
-  LaserGestureCommand,
-  LaserGestureFire,
-  LaserGestureSession,
-  LaserPoint,
-  LaserStroke,
-  LaserStrokeKind,
-} from "@/lib/work-canvas/work-canvas-laser-gestures";
 
 export {
   UNSYS_CANVAS_FRAGMENT_CUSTOM_DATA_KEY,

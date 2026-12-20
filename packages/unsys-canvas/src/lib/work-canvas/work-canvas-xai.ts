@@ -12,12 +12,12 @@ import {
 import {
   expandUnsysCanvasCommandSelection,
   fanUnsysCanvasLabeledNodes,
-  placeUnsysCanvasPrettyReply,
+  parseUnsysCanvasQuestions,
+  placeUnsysCanvasDrawReply,
+  placeUnsysCanvasQuestionCards,
   replaceUnsysCanvasSelection,
   type UnsysCanvasAskKind,
 } from "@/lib/work-canvas/work-canvas-commands";
-import { placeUnsysCanvasConnectReply } from "@/lib/work-canvas/work-canvas-connect";
-import { parseUnsysCanvasPrettyEdits } from "@/lib/work-canvas/work-canvas-pretty";
 import {
   buildUnsysCanvasClearOverlapsUserMessage,
   unsysCanvasSelectionSummary,
@@ -138,20 +138,20 @@ export function applyUnsysCanvasReplyToWorkCanvas(
 
 /** Instruct XAI to suggest a scene origin alongside the restorable board. */
 export const UNSYS_CANVAS_TURN_ORIGIN_INSTRUCTION =
-  'Suggest a scene origin for that reply as JSON "origin": {"x": number, "y": number} tucked against the existing cluster, usually directly under nearby marks. Do not jump far to the right. Origin is JSON only — never mention origin, placement, Check/ask, or that a question sits in the right place in "text".';
+  'Suggest a scene origin for that reply as JSON "origin": {"x": number, "y": number} tucked against the existing cluster, usually directly under nearby marks. Do not jump far to the right. Origin is JSON only; never mention origin, placement, Check/ask, or that a question sits in the right place in "text".';
 
 const UNSYS_CANVAS_CONTEXT_TEXT_MAX = 220;
 const UNSYS_CANVAS_CONTEXT_MAX_MARKS = 24;
 
 export function unsysCanvasXaiNeedsBoardContext(kind?: string | null): boolean {
-  return !kind || kind === "ask" || kind === "draw";
+  return !kind || kind === "ask" || kind === "draw" || kind === "questions";
 }
 
 export function unsysCanvasXaiMaxTokens(kind?: string | null): number {
   if (kind === "concepts") return 220;
-  if (kind === "connect") return 180;
   if (kind === "simplify") return 280;
-  if (kind === "pretty") return 900;
+  if (kind === "questions") return 420;
+  if (kind === "draw") return 1600;
   if (kind === "refactor" || kind === "check" || kind === "suggest-insight") return 400;
   if (kind === "selective-compress" || kind === "clear-overlaps" || kind === "declutter") return 360;
   return 800;
@@ -655,21 +655,20 @@ export function applyUnsysCanvasAskReply(input: {
     if (text) {
       next = fanUnsysCanvasLabeledNodes(live, selected, [text], "ileSimplify").scene;
     }
-  } else if (kind === "pretty") {
-    // Pretty tidies the marks that are there. The reply may only correct
-    // wording; it never adds content, so its prose and shapes are ignored.
-    const placed = placeUnsysCanvasPrettyReply(live, selected, {
-      edits: parseUnsysCanvasPrettyEdits(input.payload.raw),
-    });
-    if (placed.placed) next = placed.scene;
-  } else if (kind === "connect") {
-    const text = stripLearnerFacingWrappers(String(input.payload.text || "").trim());
-    if (text) {
-      next = placeUnsysCanvasConnectReply(live, selected, {
-        text,
-        turnId: input.payload.turnId,
-      });
+  } else if (kind === "questions") {
+    const questions = parseUnsysCanvasQuestions(
+      String(input.payload.raw || input.payload.text || ""),
+    );
+    if (questions.length) {
+      next = placeUnsysCanvasQuestionCards(live, selected, questions).scene;
     }
+  } else if (kind === "draw") {
+    next = placeUnsysCanvasDrawReply(live, selected, {
+      text: input.payload.text,
+      raw: input.payload.raw,
+      elements: input.payload.elements,
+      turnId: input.payload.turnId,
+    });
   } else if (kind === "concepts") {
     const labels = unsysCanvasConceptLabels(source, {
       text: input.payload.text,
@@ -684,9 +683,8 @@ export function applyUnsysCanvasAskReply(input: {
     next = merge(stripLearnerFacingWrappers(String(input.payload.text || "").trim()));
   }
   if (unsysCanvasSceneVisiblyChanged(live, next)) return withUnsysCanvasAutoLayout(next);
-  const recoverable =
-    kind === "pretty" ? "" : stripLearnerFacingWrappers(String(input.payload.text || "").trim());
-  if (kind !== "pretty" && (recoverable || normalizeExtraSkeletons(input.payload.elements).length)) {
+  const recoverable = stripLearnerFacingWrappers(String(input.payload.text || "").trim());
+  if (kind !== "questions" && (recoverable || normalizeExtraSkeletons(input.payload.elements).length)) {
     const recovered = merge(recoverable);
     if (unsysCanvasSceneVisiblyChanged(live, recovered)) return withUnsysCanvasAutoLayout(recovered);
   }

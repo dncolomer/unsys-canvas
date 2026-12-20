@@ -7,7 +7,9 @@ import {
   UNSYS_CANVAS_LIVE_VIEW_BACKGROUND,
   unsysCanvasHideLatexSourceGlyphs,
   unsysCanvasLatexHtml,
+  unsysCanvasLatexParts,
   unsysCanvasLatexTargets,
+  unsysCanvasLooksLikeLatex,
   unsysCanvasPersistedViewBackground,
   unsysCanvasRestoreLatexSourceGlyphs,
   unsysCanvasWithLiveTransparentFill,
@@ -22,6 +24,38 @@ function latexText(id: string, text: string, opacity = 100) {
 }
 
 describe("work-canvas latex overlay", () => {
+  it("treats short numeric and identifier spans as latex", () => {
+    expect(unsysCanvasLooksLikeLatex("0")).toBe(true);
+    expect(unsysCanvasLooksLikeLatex("1")).toBe(true);
+    expect(unsysCanvasLooksLikeLatex("1/2")).toBe(true);
+    expect(unsysCanvasLooksLikeLatex("s=1")).toBe(true);
+    expect(unsysCanvasLooksLikeLatex("")).toBe(false);
+  });
+
+  it("renders $0$, $1$, and $1/2$ as KaTeX", () => {
+    for (const source of ["$0$", "$1$", "$1/2$"]) {
+      const html = unsysCanvasLatexHtml(source);
+      expect(html).toContain("katex");
+      expect(html).not.toContain(source);
+      const parts = unsysCanvasLatexParts(source);
+      expect(parts).toEqual([{ kind: "math", value: source.slice(1, -1), display: false }]);
+    }
+  });
+
+  it("pairs multiple inline spans without leaking raw dollars", () => {
+    const source = "$1$, when $s=1$";
+    const parts = unsysCanvasLatexParts(source);
+    expect(parts).toEqual([
+      { kind: "math", value: "1", display: false },
+      { kind: "text", value: ", when " },
+      { kind: "math", value: "s=1", display: false },
+    ]);
+    const html = unsysCanvasLatexHtml(source);
+    expect(html).toContain("katex");
+    expect(html).not.toMatch(/\$1\$/);
+    expect(html).not.toMatch(/\$s=1\$/);
+  });
+
   it("renders inline math as KaTeX html", () => {
     const html = unsysCanvasLatexHtml("$E=mc^2$");
     expect(html).toContain("katex");

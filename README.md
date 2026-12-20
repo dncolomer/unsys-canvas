@@ -51,7 +51,7 @@ Server-safe scene helpers, prompt builders, and the event collector live at `uns
 | `spawnRegion` | | `{ x, y, width?, height? }`. On mount the camera starts here. The host supplies coordinates. |
 | `onBoardWriteRejected` | | `{ code: "NOT_OWNER", elementIds }` when `team_locked` blocks an edit. |
 
-Built-in commands: **Simplify**, **Subdivide**, **Concepts**, **Do/run**, **Refactor**, **Pretty**, **Connect**. Right-click a selection to run any command (built-ins and host `commands`) from the **Commands** section at the top of Excalidraw's own context menu; the selection is kept. Option/Alt + letter shortcuts and the command rail still work. Pointer gestures: `?` Simplify, line Concepts, two lines Subdivide, loop Do/run, zigzag Refactor, check Pretty. **Pretty** tidies what is selected into a neat copy to its right: shapes, their text and arrows are kept (text stays inside its shape, arrows keep their source and target) and only the layout gets neater; the model, when there is text, may only fix typos and write math as LaTeX, and nothing is ever added. **Connect:** drag one text or reply piece onto another and hover a moment (hold Shift to skip the wait); a short relation is placed between them with arrows from both. Ordinary drags stay moves.
+Built-in commands: **Simplify**, **Subdivide**, **Concepts**, **Do/run**, **Refactor**, **Questions**. Right-click a selection to run any command (built-ins and host `commands`) from the **Commands** section at the top of Excalidraw's own context menu; the selection is kept. Option/Alt + letter shortcuts and the command rail still work. **Questions** (Alt+Q) places three follow-up questions that help reduce uncertainty. **Do/run** carries out the selected request (compute, solve, write the result) instead of describing what it would do. **Lasso** (`L`, or the toolbar button) draws a freehand loop around marks so every command, the right-click menu, and the prompt chip use that context. Shift+lasso adds to the current selection. Generated notes use a collision-aware layout engine so they sit in a free slot beside the selection instead of stacking on existing marks.
 
 A **prompt box** stays docked at the bottom of the board. Type or dictate into it; Run sends the question. It carries the current selection as a chip (or the whole board when nothing is selected). **Keep question on canvas** (on by default, remembered on this device) places the question next to the selection and binds the answer to it. With that off, only the answer is placed. Answers sit to the right of the selection when there is room, otherwise below, or at the viewport center with no selection.
 
@@ -63,9 +63,10 @@ The in-app cheat sheet shows the same list.
 
 | Keys | What it does |
 | --- | --- |
-| Alt+S / B / C / D / R / P (Option on a Mac) | Run Simplify, Subdivide, Concepts, Do/run, Refactor or Pretty on the selection. Connect has no letter; use right-click or drag. |
+| Alt+S / B / C / D / R / Q (Option on a Mac) | Run Simplify, Subdivide, Concepts, Do/run, Refactor or Questions on the selection (Questions also works on the whole board). |
 | / | Focus the prompt box at the bottom of the board. |
 | Alt+M (Option on a Mac) | Start or stop dictation in the prompt box. |
+| Auto-dictation checkbox | When on (default), focusing a board text or the prompt box starts dictation while you type. Stored on this device. |
 | Cmd+K / Ctrl+K | Open or close search: commands, board text, reply pieces, bookmarks, Ask about selection (focuses the prompt box). |
 | Alt+Shift+1–9 | Save the current view in that bookmark slot. |
 | Alt+1–9 | Jump to that bookmark. |
@@ -73,9 +74,7 @@ The in-app cheat sheet shows the same list.
 | Bookmarks button | Save to the next free slot, jump, rename, delete and go back without keys. Icon on the left of the prompt box. |
 | Map button, or Toggle mini-map in search | Show or hide the overview in the top-right, under the board name and Invite. There is no key for it. |
 | Alt+G (Option on a Mac), or the dock button | Show only the latest generated reply. Esc or the chip turns it off. |
-| K | Laser pointer on or off. Draw a gesture with it to run a command. |
-| Drag a piece onto another, hold about half a second | Connect the two: a short relation is placed between them with arrows. |
-| Shift while dragging a piece onto another | Connect at once, without the wait. |
+| L | Lasso select: draw a freehand loop around marks. Shift adds to the current selection. |
 | Double-click / Ctrl-click | Pick one piece of a long reply. |
 | Alt-drag | Copy a picked piece out of its reply. |
 | Edit, highlight, drag | Drag part of a text onto the board as its own text. The original stays. |
@@ -96,7 +95,7 @@ JSON `{ elements, appState, files }` plus hash encoding `#tc1…` (gzip + base64
 
 Monotonic `seq`, `ts` (epoch ms), `type`, and `payload`:
 
-`element:added`, `element:updated`, `element:deleted`, `element:moved`, `element:resized`, `text:edited`, `selection:changed`, `tool:changed`, `viewport:changed`, `command:run`, `command:complete`, `prompt:submit`, `prompt:reply`, `prompt:reply-disposition`, `dictate:start`, `dictate:stop`, `dictate:text`, `laser:gesture`, `latex:render`, `fragment:extract`, `undo`, `redo`, `bookmark:save`, `bookmark:jump`, `session:start`, `session:end`, `idle`, `stroke`.
+`element:added`, `element:updated`, `element:deleted`, `element:moved`, `element:resized`, `text:edited`, `selection:changed`, `tool:changed`, `viewport:changed`, `command:run`, `command:complete`, `prompt:submit`, `prompt:reply`, `prompt:reply-disposition`, `dictate:start`, `dictate:stop`, `dictate:text`, `latex:render`, `fragment:extract`, `undo`, `redo`, `bookmark:save`, `bookmark:jump`, `session:start`, `session:end`, `idle`, `stroke`.
 
 Pointer motion is stored as one `stroke` (duration and point count), not per-pixel moves. See [docs/data-capture.md](docs/data-capture.md).
 

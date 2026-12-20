@@ -23,7 +23,6 @@ export type CanvasCommandApi = {
   run: (id: UnsysCanvasCommandId) => void;
   dictate: CanvasDictateApi | null;
   prompt: CanvasPromptApi | null;
-  /** Laser pointer mode. Click on, click again off. */
   pointer: { active: boolean; toggle: () => void } | null;
   /** Craft insight is unmounted. Always empty. */
   craft: { open: () => void } | null;

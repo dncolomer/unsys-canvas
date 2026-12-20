@@ -8,7 +8,6 @@ import {
   UNSYS_CANVAS_COMMAND_STRIPE_CLASS,
   UNSYS_CANVAS_COMMAND_STRIPE_MARK_CLASS,
 } from "@/components/excalidraw-canvas/command-plate";
-import { UnsysCanvasPointerButton } from "@/components/session-view/work-canvas-pointer-button";
 import { CanvasCommandCheatsheet } from "@/components/session-view/session-command-cheatsheet";
 import { useCanvasCommandApi } from "@/components/session-view/session-command-bridge";
 import {
@@ -103,16 +102,6 @@ export function CanvasCommandRail({
           </button>
         );
       })}
-      <UnsysCanvasPointerButton
-        plate={!collapsed}
-        iconOnly={collapsed}
-        active={Boolean(bridge?.pointer?.active)}
-        disabled={!inertCommands && !bridge?.pointer}
-        onToggle={() => {
-          if (inertCommands) return;
-          bridge?.pointer?.toggle();
-        }}
-      />
     </div>
   );
   if (collapsed) {

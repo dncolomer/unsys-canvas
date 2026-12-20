@@ -20,6 +20,12 @@ import {
   type UnsysDictateCapture,
 } from "@/lib/work-canvas/work-canvas-dictate";
 import {
+  UNSYS_CANVAS_AUTO_DICTATION_DENIED,
+  UNSYS_CANVAS_AUTO_DICTATION_LABEL,
+  UNSYS_CANVAS_AUTO_DICTATION_LISTENING,
+  UNSYS_CANVAS_AUTO_DICTATION_UNSUPPORTED,
+} from "@/lib/work-canvas/work-canvas-auto-dictation";
+import {
   UNSYS_CANVAS_KEEP_QUESTION_LABEL,
   UNSYS_CANVAS_PROMPT_PLACEHOLDER,
   UNSYS_CANVAS_PROMPT_RUN_LABEL,
@@ -117,6 +123,12 @@ export function CanvasPromptComposer({
   dictateListening = false,
   getLiveTranscript,
   onDictateActive,
+  autoDictation = true,
+  onAutoDictationChange,
+  autoDictationListening = false,
+  autoDictationInterim = "",
+  autoDictationUnsupported = false,
+  autoDictationDenied = false,
   askInFlight = 0,
   disabled = false,
   onSubmit,
@@ -128,6 +140,12 @@ export function CanvasPromptComposer({
   dictateListening?: boolean;
   getLiveTranscript?: () => string;
   onDictateActive?: (active: boolean) => void;
+  autoDictation?: boolean;
+  onAutoDictationChange?: (value: boolean) => void;
+  autoDictationListening?: boolean;
+  autoDictationInterim?: string;
+  autoDictationUnsupported?: boolean;
+  autoDictationDenied?: boolean;
   askInFlight?: number;
   disabled?: boolean;
   onSubmit: (text: string, opts: { selected: UnsysCanvasElement[]; keepQuestion: boolean }) => void;
@@ -379,6 +397,7 @@ export function CanvasPromptComposer({
           </button>
         </div>
         </div>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <label
           data-unsys-canvas-prompt-keep
           className="flex items-center gap-1.5 whitespace-nowrap text-[11px] text-white/75"
@@ -396,6 +415,42 @@ export function CanvasPromptComposer({
           />
           {UNSYS_CANVAS_KEEP_QUESTION_LABEL}
         </label>
+        <label
+          data-unsys-canvas-auto-dictation
+          className="flex items-center gap-1.5 whitespace-nowrap text-[11px] text-white/75"
+          title={
+            autoDictationUnsupported
+              ? UNSYS_CANVAS_AUTO_DICTATION_UNSUPPORTED
+              : autoDictationDenied
+                ? UNSYS_CANVAS_AUTO_DICTATION_DENIED
+                : UNSYS_CANVAS_AUTO_DICTATION_LABEL
+          }
+        >
+          <input
+            type="checkbox"
+            data-unsys-canvas-auto-dictation-input
+            checked={autoDictation}
+            onChange={(event) => onAutoDictationChange?.(event.target.checked)}
+            className="h-3 w-3 accent-white"
+          />
+          {UNSYS_CANVAS_AUTO_DICTATION_LABEL}
+          {autoDictationListening ? (
+            <span
+              data-unsys-canvas-auto-dictation-listening
+              className="text-white/55"
+            >
+              {autoDictationInterim
+                ? autoDictationInterim.slice(0, 42)
+                : UNSYS_CANVAS_AUTO_DICTATION_LISTENING}
+            </span>
+          ) : null}
+          {autoDictationDenied ? (
+            <span data-unsys-canvas-auto-dictation-denied className="text-white/45">
+              {UNSYS_CANVAS_AUTO_DICTATION_DENIED}
+            </span>
+          ) : null}
+        </label>
+        </div>
       </form>
       </div>
     </div>

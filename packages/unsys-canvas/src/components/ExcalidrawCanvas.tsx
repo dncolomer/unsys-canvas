@@ -56,8 +56,6 @@ import {
   unsysCanvasThinkingOverlayStyle,
   unsysCanvasZoomAtPoint,
   unsysCanvasZoomValue,
-  unsysCanvasPointerNextTool,
-  unsysCanvasPointerToolActive,
   unsysCanvasMergeFiles,
   pasteUnsysCanvasElements,
   runUnsysCanvasModelAsk,
@@ -79,17 +77,16 @@ import {
   exportWorkCanvasPngDataUrl,
   followViewport,
   liveSceneElements,
-  setLiveActiveTool,
   type LiveExcalidrawAPI,
   type LiveExcalidrawAppState,
 } from "@/components/excalidraw-canvas/excalidraw-api";
 import { useWorkCanvasThinking } from "@/components/excalidraw-canvas/use-work-canvas-thinking";
 import { useWorkCanvasCommands } from "@/components/excalidraw-canvas/use-work-canvas-commands";
-import { useWorkCanvasLaser } from "@/components/excalidraw-canvas/use-work-canvas-laser";
 import { useWorkCanvasLatex } from "@/components/excalidraw-canvas/use-work-canvas-latex";
 import { useWorkCanvasFragments } from "@/components/excalidraw-canvas/use-work-canvas-fragments";
 import { useWorkCanvasBookmarks } from "@/components/excalidraw-canvas/use-work-canvas-bookmarks";
-import { useWorkCanvasConnect } from "@/components/excalidraw-canvas/use-work-canvas-connect";
+import { useWorkCanvasLasso } from "@/components/excalidraw-canvas/use-work-canvas-lasso";
+import { useWorkCanvasAutoDictation } from "@/components/excalidraw-canvas/use-work-canvas-auto-dictation";
 import { useWorkCanvasFocusLatest } from "@/components/excalidraw-canvas/use-work-canvas-focus-latest";
 import {
   WorkCanvasFocusLatestChip,
@@ -106,7 +103,8 @@ import {
   UNSYS_CANVAS_LIVE_VIEW_BACKGROUND,
   unsysCanvasWithLiveTransparentFill,
 } from "@/lib/work-canvas/work-canvas-latex";
-import { UnsysLaserToolbarSlot } from "@/components/excalidraw-canvas/laser-toolbar-slot";
+import { UnsysLassoToolbarSlot } from "@/components/excalidraw-canvas/lasso-toolbar-slot";
+import { WorkCanvasLassoLayer } from "@/components/excalidraw-canvas/work-canvas-lasso-layer";
 import { useWorkCanvasCollaboration } from "@/components/collaboration/use-work-canvas-collaboration";
 import {
   CanvasCollabNamePrompt,
@@ -321,10 +319,15 @@ export function ExcalidrawCanvas({
   const lastReplaceNonceRef = useRef<string | number | null>(null);
   const [canvasSelectionActive, setCanvasSelectionActive] = useState(false);
   const [, setAutoLayoutEnabled] = useState(false);
-  const [laserToolActive, setLaserToolActive] = useState(false);
-  const toggleLaserTool = useCallback(() => {
-    setLiveActiveTool(excalidrawAPIRef.current, unsysCanvasPointerNextTool(laserToolActive));
-  }, [laserToolActive]);
+  const lasso = useWorkCanvasLasso({
+    hostRef: canvasHostRef,
+    apiRef: excalidrawAPIRef,
+    disabled: viewModeEnabled,
+  });
+  const autoDictation = useWorkCanvasAutoDictation({
+    hostRef: canvasHostRef,
+    disabled: viewModeEnabled,
+  });
   const harnessSuggestion = useCanvasPolicySuggestion();
   const harnessInferences = useCanvasPolicyInferences();
   const harnessSuggestionRef = useRef(harnessSuggestion);
@@ -886,15 +889,6 @@ export function ExcalidrawCanvas({
       commitScene(api, { appState: { minimapEnabled: next } as never }, { remote: false });
     }
   }, [minimapEnabled]);
-  useWorkCanvasConnect({
-    hostRef: canvasHostRef,
-    apiRef: excalidrawAPIRef,
-    applyingRemoteRef,
-    disabled: viewModeEnabled,
-    onConnect: (source, target) => {
-      handleQuickActionRef.current("connect", [source, target]);
-    },
-  });
   paletteActionsRef.current = {
     runCommand: (id) => handleQuickActionRef.current(id),
     askSelection: () => commandBridge?.prompt?.focus(),
@@ -982,13 +976,6 @@ export function ExcalidrawCanvas({
       emitCanvasEventsRef.current(canvasEventCollectorRef.current.fragment(event));
     },
   });
-  const { onLaserPointerUpdate } = useWorkCanvasLaser({
-    apiRef: excalidrawAPIRef,
-    handleQuickActionRef,
-    onLaserGesture: (payload) => {
-      emitCanvasEventsRef.current(canvasEventCollectorRef.current.laser(payload));
-    },
-  });
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -1044,6 +1031,18 @@ export function ExcalidrawCanvas({
         commandBridge?.prompt?.focus();
         return;
       }
+      if (
+        !typingInField &&
+        !event.metaKey &&
+        !event.ctrlKey &&
+        !event.altKey &&
+        (key === "l" || event.code === "KeyL")
+      ) {
+        event.preventDefault();
+        event.stopPropagation();
+        lasso.toggleLasso();
+        return;
+      }
       const letter = unsysCanvasCommandShortcutKeyFromEvent(event);
       if (letter === "m") {
         event.preventDefault();
@@ -1067,7 +1066,7 @@ export function ExcalidrawCanvas({
     };
     window.addEventListener("keydown", onKey, true);
     return () => window.removeEventListener("keydown", onKey, true);
-  }, [captureRuntime.toggleLog, commandBridge, extraCommands, focusLatest.enabled, focusLatest.turnOff, handleQuickActionRef]);
+  }, [captureRuntime.toggleLog, commandBridge, extraCommands, focusLatest.enabled, focusLatest.turnOff, handleQuickActionRef, lasso.toggleLasso]);
 
   // Registry commands live in Excalidraw's own right-click menu.
   const viewModeEnabledRef = useRef(viewModeEnabled);
@@ -1319,8 +1318,6 @@ export function ExcalidrawCanvas({
       syncThinkingOverlay(appState);
       syncLatexOverlay(appState);
       focusLatest.syncFromScene(elements);
-      const laserOn = unsysCanvasPointerToolActive(appState.activeTool);
-      setLaserToolActive((prev) => (prev === laserOn ? prev : laserOn));
     },
     [
       bookmarks.ensureOnScene,
@@ -1341,7 +1338,6 @@ export function ExcalidrawCanvas({
       pointer: { x: number; y: number; tool: "pointer" | "laser" };
       button: "up" | "down";
     }) => {
-      onLaserPointerUpdate(payload);
       broadcastPointer({
         pointer: payload.pointer,
         button: payload.button,
@@ -1366,7 +1362,7 @@ export function ExcalidrawCanvas({
         emitCanvasEventsRef.current(powEvents);
       }
     },
-    [broadcastPointer, onLaserPointerUpdate, syncCanvasSelection],
+    [broadcastPointer, syncCanvasSelection],
   );
 
   const handleSubmitBoard = useCallback(async () => {
@@ -1534,11 +1530,16 @@ export function ExcalidrawCanvas({
             onCancel={cancelName}
           />
         ) : null}
-        <UnsysLaserToolbarSlot
+        <UnsysLassoToolbarSlot
           hostRef={canvasHostRef}
-          apiRef={excalidrawAPIRef}
-          active={laserToolActive}
-          onToggle={toggleLaserTool}
+          active={lasso.lassoActive}
+          onToggle={lasso.toggleLasso}
+        />
+        <WorkCanvasLassoLayer
+          path={lasso.lassoPath}
+          active={lasso.lassoActive}
+          api={excalidrawAPIRef.current}
+          host={canvasHostOrigin()}
         />
         <WorkCanvasMinimapChrome
           hostRef={canvasHostRef}
@@ -1586,9 +1587,13 @@ export function ExcalidrawCanvas({
           dictateListening={dictateListening}
           getLiveTranscript={getLiveTranscript}
           viewModeEnabled={viewModeEnabled}
-          pointerActive={laserToolActive}
-          onTogglePointer={toggleLaserTool}
           onDictateActive={handleDictateActive}
+          autoDictation={autoDictation.autoDictation}
+          onAutoDictationChange={autoDictation.setAutoDictation}
+          autoDictationListening={autoDictation.listening}
+          autoDictationInterim={autoDictation.interim}
+          autoDictationUnsupported={autoDictation.unsupported}
+          autoDictationDenied={autoDictation.denied}
           onSubmitPrompt={submitPrompt}
           markMode={markMode}
           markQuestions={markQuestionsForBar}

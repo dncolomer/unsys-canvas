@@ -27,8 +27,12 @@ export function CanvasPromptBar({
   getLiveTranscript,
   viewModeEnabled,
   onDictateActive,
-  pointerActive = false,
-  onTogglePointer,
+  autoDictation = true,
+  onAutoDictationChange,
+  autoDictationListening = false,
+  autoDictationInterim = "",
+  autoDictationUnsupported = false,
+  autoDictationDenied = false,
   markMode,
   markQuestions,
   markListKey,
@@ -61,8 +65,12 @@ export function CanvasPromptBar({
   getLiveTranscript?: () => string;
   viewModeEnabled?: boolean;
   onDictateActive?: (active: boolean) => void;
-  pointerActive?: boolean;
-  onTogglePointer?: () => void;
+  autoDictation?: boolean;
+  onAutoDictationChange?: (value: boolean) => void;
+  autoDictationListening?: boolean;
+  autoDictationInterim?: string;
+  autoDictationUnsupported?: boolean;
+  autoDictationDenied?: boolean;
   markMode?: MarkMode | null;
   markQuestions?: readonly { id?: string | null; text?: string | null }[];
   markListKey?: string | null;
@@ -123,8 +131,6 @@ export function CanvasPromptBar({
     selectedMarkTexts,
   ]);
   const dictateOn = dictateTranscript !== undefined && !viewModeEnabled;
-  const togglePointerRef = useRef(onTogglePointer);
-  togglePointerRef.current = onTogglePointer;
   useEffect(() => {
     publishCommands({
       selectionActive: canvasSelectionActive,
@@ -146,12 +152,7 @@ export function CanvasPromptBar({
         toggleMic: () => composerHandle.current?.toggleMic(),
         isFocused: () => Boolean(composerHandle.current?.isFocused()),
       },
-      pointer: togglePointerRef.current
-        ? {
-            active: pointerActive,
-            toggle: () => togglePointerRef.current?.(),
-          }
-        : null,
+      pointer: null,
       craft: null,
       autoLayout: null,
     });
@@ -160,7 +161,6 @@ export function CanvasPromptBar({
     dictateOn,
     dictateTranscript,
     getLiveTranscript,
-    pointerActive,
     publishCommands,
   ]);
   useEffect(() => () => publishCommands(null), [publishCommands]);
@@ -172,6 +172,12 @@ export function CanvasPromptBar({
       dictateListening={dictateListening}
       getLiveTranscript={getLiveTranscript}
       onDictateActive={onDictateActive}
+      autoDictation={autoDictation}
+      onAutoDictationChange={onAutoDictationChange}
+      autoDictationListening={autoDictationListening}
+      autoDictationInterim={autoDictationInterim}
+      autoDictationUnsupported={autoDictationUnsupported}
+      autoDictationDenied={autoDictationDenied}
       askInFlight={askInFlight}
       onSubmit={onSubmitPrompt}
       handleRef={composerHandle}

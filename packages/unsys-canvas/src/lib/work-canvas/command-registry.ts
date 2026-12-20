@@ -2,9 +2,8 @@
  * Command registry: source of truth for catalog chrome, context extraction,
  * prompt construction, parse/validation, and board placement policy.
  *
- * Host extras use the same definition shape. A Pretty command, extra laser
- * gestures, or the right-click menu should add a row here (or via `commands`) rather than
- * forking prompt files in the host.
+ * Host extras use the same definition shape. The right-click menu should add a
+ * row here (or via `commands`) rather than forking prompt files in the host.
  */
 import {
   UNSYS_CANVAS_COMMANDS,
@@ -16,7 +15,6 @@ import {
 } from "@/lib/work-canvas/work-canvas-commands";
 import {
   buildUnsysCanvasCommandUserMessage,
-  UNSYS_CANVAS_PRETTY_SYSTEM_PROMPT,
   unsysCanvasXaiToolsInstruction,
   type UnsysCanvasWorkspaceInput,
 } from "@/lib/work-canvas/work-canvas-prompts";
@@ -124,7 +122,7 @@ export type UnsysCanvasCommandDefinition = UnsysCanvasCommandDef & {
   catalog?: boolean;
   needsModel?: boolean;
   placement?: UnsysCanvasPlacementMode;
-  /** Laser / pointer classifier id. Pretty/new gestures add a new kind here. */
+  /** Optional host gesture classifier id. */
   extractContext?: (input: {
     scene: UnsysCanvasScene;
     selectedElements: readonly UnsysCanvasElement[];
@@ -146,7 +144,7 @@ export const UNSYS_CANVAS_MODEL_COMMAND_IDS = [
   "suggest-insight",
   "clear-overlaps",
   "declutter",
-  "connect",
+  "questions",
 ] as const;
 
 export type UnsysCanvasModelCommandId = (typeof UNSYS_CANVAS_MODEL_COMMAND_IDS)[number];
@@ -304,10 +302,7 @@ function defaultBuildPrompt(
   ]
     .filter(Boolean)
     .join("\n\n");
-  const system =
-    kind === "pretty"
-      ? UNSYS_CANVAS_PRETTY_SYSTEM_PROMPT
-      : `${UNSYS_CANVAS_COMMAND_SYSTEM_PROMPT} ${unsysCanvasXaiToolsInstruction()}`;
+  const system = `${UNSYS_CANVAS_COMMAND_SYSTEM_PROMPT} ${unsysCanvasXaiToolsInstruction()}`;
   return {
     messages: [
       { role: "system", content: system },
@@ -326,7 +321,6 @@ const MODEL_KIND_LABEL: Record<string, string> = {
   "suggest-insight": "Suggest insight",
   "clear-overlaps": "Clear overlaps",
   declutter: "Declutter",
-  connect: "Connect",
 };
 
 function hiddenModelDef(id: UnsysCanvasModelCommandId): UnsysCanvasCommandDefinition {
@@ -495,7 +489,7 @@ export function unsysCanvasCommandEventInputs(input: {
   return prompt ? { selectedElementIds, prompt } : { selectedElementIds };
 }
 
-/** UI catalog (sidebar, right-click menu, cheat sheet) — extras included. */
+/** UI catalog (sidebar, right-click menu, cheat sheet). Host extras included. */
 export function unsysCanvasCatalogCommands(
   extras: readonly UnsysCanvasHostCommand[] = [],
 ): UnsysCanvasCommandDef[] {

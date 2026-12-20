@@ -6,12 +6,13 @@ import { unsysCanvasBoxEdgePoint } from "@/lib/work-canvas/work-canvas-fragments
 import {
   unsysCanvasMarkRect,
   unsysCanvasNormalizedRect,
-  unsysCanvasPositiveAreaOverlap,
-  type UnsysCanvasRect,
   type UnsysCanvasRectSource,
 } from "@/lib/work-canvas/work-canvas-geometry";
 import { unsysCanvasOriginCenteredOn } from "@/lib/work-canvas/work-canvas-chrome";
-import { unsysCanvasXaiNoteElements } from "@/lib/work-canvas/work-canvas-place";
+import {
+  unsysCanvasFindClearOrigin,
+  unsysCanvasXaiNoteElements,
+} from "@/lib/work-canvas/work-canvas-place";
 import {
   BOARD_INSTRUCTION_NOTE_KEY,
   TEXT_ORIGIN_X,
@@ -153,28 +154,6 @@ export function unsysCanvasPromptContext(
   };
 }
 
-function obstacleRects(
-  elements: readonly UnsysCanvasRectSource[] | null | undefined,
-): UnsysCanvasRect[] {
-  return (elements ?? [])
-    .map((el) => unsysCanvasMarkRect(el) ?? unsysCanvasNormalizedRect(el))
-    .filter((rect): rect is UnsysCanvasRect => Boolean(rect));
-}
-
-function slotFree(
-  origin: { x: number; y: number },
-  box: { width: number; height: number },
-  obstacles: readonly UnsysCanvasRect[],
-): boolean {
-  const next = {
-    minX: origin.x,
-    minY: origin.y,
-    maxX: origin.x + box.width,
-    maxY: origin.y + box.height,
-  };
-  return !obstacles.some((rect) => unsysCanvasPositiveAreaOverlap(next, rect));
-}
-
 /**
  * Right of the selection if that slot is free, otherwise below it.
  * With no selection, the viewport center (or the default origin).
@@ -198,13 +177,16 @@ export function unsysCanvasPromptPlacement(input: {
     }
     return { x: TEXT_ORIGIN_X, y: TEXT_ORIGIN_Y, slot: "center" };
   }
-  const obstacles = obstacleRects(input.obstacles);
-  const right = { x: Math.round(bounds.maxX + gap), y: Math.round(bounds.minY) };
-  if (slotFree(right, { width: boxW, height: boxH }, obstacles)) {
-    return { ...right, slot: "right" };
-  }
-  const below = { x: Math.round(bounds.minX), y: Math.round(bounds.maxY + gap) };
-  return { ...below, slot: "below" };
+  const origin = unsysCanvasFindClearOrigin({
+    box: { width: boxW, height: boxH },
+    obstacles: input.obstacles,
+    anchor: bounds,
+    viewportCenter: input.viewportCenter,
+    gap,
+  });
+  const slot: UnsysCanvasPromptSlot =
+    origin.y >= bounds.maxY - 1 ? "below" : origin.x >= bounds.maxX - 1 ? "right" : "right";
+  return { x: origin.x, y: origin.y, slot };
 }
 
 export function unsysCanvasPromptNoteHost(

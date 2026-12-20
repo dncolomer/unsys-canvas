@@ -39,15 +39,39 @@ export function unsysCanvasUnescapeLatex(source: string): string {
     .replace(/\\\\\)/g, "\\)");
 }
 
-function looksLikeLatex(inner: string): boolean {
+/** True when `$...$` inner text should render as math, including `$0$` and `$1/2$`. */
+export function unsysCanvasLooksLikeLatex(inner: string): boolean {
   const text = inner.trim();
   if (!text) return false;
   if (/^\$/.test(text)) return false;
-  if (/^\d[\d.,]*$/.test(text)) return false;
-  if (/[\\^_{}=]/.test(text)) return true;
-  if (/^[A-Za-z][A-Za-z0-9]*$/.test(text)) return true;
-  if (/\s/.test(text)) return false;
-  return /[A-Za-z]/.test(text);
+  if (/[\\^_{}]/.test(text)) return true;
+  const compact = text.replace(/\s+/g, "");
+  if (/\s/.test(text) && !/[=<>+\-*/]/.test(compact)) return false;
+  if (/^[A-Za-z][A-Za-z0-9]*$/.test(compact)) return true;
+  if (/^[\d.,]+(?:\/[\d.,]+)?$/.test(compact)) return true;
+  if (/^[A-Za-z0-9.,+\-*/=<>()]+$/.test(compact) && /[A-Za-z0-9]/.test(compact)) return true;
+  return false;
+}
+
+function looksLikeLatex(inner: string): boolean {
+  return unsysCanvasLooksLikeLatex(inner);
+}
+
+/** Nearest closing `$` that is not the start of `$$`. Never skip a later span. */
+function nextInlineDollar(text: string, from: number): number {
+  let i = from;
+  while (i < text.length) {
+    if (text[i] !== "$") {
+      i += 1;
+      continue;
+    }
+    if (text[i + 1] === "$") {
+      i += 2;
+      continue;
+    }
+    return i;
+  }
+  return -1;
 }
 
 function pushText(parts: UnsysCanvasLatexPart[], value: string) {
@@ -100,7 +124,7 @@ export function unsysCanvasLatexParts(source: string): UnsysCanvasLatexPart[] {
       }
     }
     if (text[i] === "$" && text[i + 1] !== "$") {
-      const end = text.indexOf("$", i + 1);
+      const end = nextInlineDollar(text, i + 1);
       if (end > i + 1) {
         const inner = text.slice(i + 1, end);
         if (looksLikeLatex(inner)) {

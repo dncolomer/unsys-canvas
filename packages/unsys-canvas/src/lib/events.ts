@@ -22,7 +22,6 @@ export const UNSYS_CANVAS_EVENT_TYPES = [
   "dictate:start",
   "dictate:stop",
   "dictate:text",
-  "laser:gesture",
   "latex:render",
   "fragment:extract",
   "undo",
@@ -460,10 +459,6 @@ export class UnsysCanvasEventCollector {
 
   prompt(text?: string, meta?: unknown): UnsysCanvasEvent[] {
     return [this.push("prompt:submit", { text: text ?? "", ...(asRecord(meta)) })];
-  }
-
-  laser(meta?: unknown): UnsysCanvasEvent[] {
-    return [this.push("laser:gesture", asRecord(meta))];
   }
 
   latex(meta?: unknown): UnsysCanvasEvent[] {

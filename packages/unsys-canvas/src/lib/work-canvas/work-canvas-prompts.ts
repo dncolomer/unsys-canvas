@@ -55,7 +55,7 @@ export function unsysCanvasXaiToolsInstruction(): string {
     `EXCALIDRAW DRAWING TOOLS on this board (name these when routing work): ${tools}.`,
     `A schematic is rare. Add JSON "elements" (types: ${shapes}) only when a diagram is truly necessary: the topic is spatial, structural, geometric, or a relationship the learner cannot see from sentences.`,
     `For an ordinary explanation, definition, question, or worked step, omit "elements" or send an empty array. Do not draw a flowchart, box diagram, or extra shape by default.`,
-    "Skip eraser and selection — those are learner tools only. Skip image unless you already have a fileId.",
+    "Skip eraser and selection; those are learner tools only. Skip image unless you already have a fileId.",
     `Reply as JSON: {"text":"<coaching reply, placed as a Work note>","textWidth":number,"elements":[]}.`,
     `"text" is what the learner reads on the board as a Work note (same card as the opening prompt). Answer the topic directly: complete unhurried sentences, eloquent and plain, easy to start from, with no headings, bullets, or compressed exam stems. Write mathematics as LaTeX: $...$ inline and $$...$$ on its own line. Never mention Check/ask, commands, origin, placement, or that a question sits in the right place. Never mention event, platform jargon, or the host product. Do not put JSON, code fences, or element arrays inside "text".`,
     `"textWidth" is the coaching note width in pixels. Choose it for this reply so the note fits the cluster. Do not reuse one width every time.`,
@@ -264,13 +264,36 @@ export function buildUnsysCanvasDrawUserMessage(input: {
 }): string {
   const live = (input.selectedElements ?? []).filter((el) => el && !el.isDeleted);
   const body = [
-    "Work the highlighted problem. Carry it out, compute it, or show the result.",
-    "Leave the selected marks in place. Put the worked result in \"text\".",
-    "Add JSON \"elements\" when a diagram, table, or steps on the board help. A sentence-only result is fine when a diagram would not help.",
-    "Do not repeat the prompt. Do not mention commands or placement.",
+    "Execute the request in the selected marks. Do the work now.",
+    "Solve math and logic. Compute values. Write the requested code, table, steps, or draft. Apply the transformation directly.",
+    "Put the finished artifact in \"text\". Use LaTeX for mathematics ($...$ inline, $$...$$ on its own line). Keep code and tables readable.",
+    "If the request has several parts, answer every part. You may use a JSON \"parts\" array of strings when that is clearer.",
+    "Leave the selected marks in place. Do not narrate what you would do. Do not give meta-commentary, a vague summary, or process talk. Produce the result itself.",
+    "Do not mention commands or placement.",
     "",
     "Selected elements:",
     unsysCanvasCommandSelectionListing(live),
+  ].join("\n");
+  return unsysCanvasWithDomainPrefix(body, input.workspace);
+}
+
+export function buildUnsysCanvasQuestionsUserMessage(input: {
+  selectedElements?: readonly UnsysCanvasElement[] | null;
+  scene?: UnsysCanvasScene | null;
+  workspace?: PromptWorkspaceContextInput | PromptWorkspaceContext | null;
+}): string {
+  const live = (input.selectedElements ?? []).filter((el) => el && !el.isDeleted);
+  const board = !live.length
+    ? unsysCanvasSelectionSummary((input.scene?.elements ?? []).filter((el) => el && !el.isDeleted))
+    : unsysCanvasCommandSelectionListing(live);
+  const body = [
+    "Write exactly 3 concrete, sharp follow-up questions that help the user reduce uncertainty about their current thinking or problem.",
+    "Each question should be specific to this context, answerable, and useful as a next step.",
+    "Do not lecture. Do not answer the questions. Do not mention commands or placement.",
+    'Reply as JSON only: {"questions":["...","...","..."]}.',
+    "",
+    live.length ? "Selected context:" : "Board context:",
+    board,
   ].join("\n");
   return unsysCanvasWithDomainPrefix(body, input.workspace);
 }
@@ -326,34 +349,6 @@ export function buildUnsysCanvasSimplifyUserMessage(input: {
   return unsysCanvasWithDomainPrefix(body, input.workspace);
 }
 
-/** System text for Pretty. The layout is done in code; the model only fixes wording. */
-export const UNSYS_CANVAS_PRETTY_SYSTEM_PROMPT = [
-  "You proofread the wording of marks on a work canvas. The shapes, arrows and layout are tidied elsewhere.",
-  "You only fix typos, spacing, capitalisation and punctuation inside marks that already exist, and you write mathematics as LaTeX: $...$ inline and $$...$$ on its own line.",
-  "Keep the same meaning, the same language and about the same length. Never add, remove, merge or invent marks, titles, labels or placeholder text.",
-  "If a mark is already fine, or you cannot tell what it should say, leave it out of your reply.",
-  'Reply as JSON only: {"marks":[{"id":"<id of the mark>","text":"<corrected text>"}]}. Use {"marks":[]} when nothing needs fixing.',
-].join(" ");
-
-export function buildUnsysCanvasPrettyUserMessage(input: {
-  selectedElements?: readonly UnsysCanvasElement[] | null;
-  workspace?: PromptWorkspaceContextInput | PromptWorkspaceContext | null;
-}): string {
-  const live = (input.selectedElements ?? []).filter((el) => el && !el.isDeleted);
-  const texts = live.filter((el) => el.type === "text" && String(el.originalText || el.text || "").trim());
-  const body = [
-    "Tidy the wording of the selected marks.",
-    "Only the text marks below can be corrected. Reply with the id and corrected text of each mark that needs it.",
-    "Do not add marks, titles, labels or notes. Do not change meaning. Leave a mark out of the reply when it is fine.",
-    "",
-    "Selected marks:",
-    unsysCanvasCommandSelectionListing(live),
-    "",
-    texts.length ? `Text marks that may be corrected: ${texts.length}.` : "There is no text to correct. Reply {\"marks\":[]}.",
-  ].join("\n");
-  return unsysCanvasWithDomainPrefix(body, input.workspace);
-}
-
 export function buildUnsysCanvasClearOverlapsUserMessage(input: {
   selectedElements?: readonly UnsysCanvasElement[] | null;
   workspace?: PromptWorkspaceContextInput | PromptWorkspaceContext | null;
@@ -367,22 +362,6 @@ export function buildUnsysCanvasClearOverlapsUserMessage(input: {
     '{"elements":[{"id":"<id>","x":0,"y":0}]}',
     "",
     "Selected elements:",
-    unsysCanvasCommandSelectionListing(live),
-  ].join("\n");
-  return unsysCanvasWithDomainPrefix(body, input.workspace);
-}
-
-export function buildUnsysCanvasConnectUserMessage(input: {
-  selectedElements?: readonly UnsysCanvasElement[] | null;
-  workspace?: PromptWorkspaceContextInput | PromptWorkspaceContext | null;
-}): string {
-  const live = (input.selectedElements ?? []).filter((el) => el && !el.isDeleted);
-  const body = [
-    "These two marks were dropped onto each other. How do they relate?",
-    "Write one or two short sentences. Leave both marks in place. Put the relation in \"text\".",
-    "Do not mention commands, arrows, or placement.",
-    "",
-    "The two marks:",
     unsysCanvasCommandSelectionListing(live),
   ].join("\n");
   return unsysCanvasWithDomainPrefix(body, input.workspace);
@@ -404,10 +383,9 @@ export function buildUnsysCanvasCommandUserMessage(input: {
   if (kind === "declutter" || kind === "clear-overlaps") return buildUnsysCanvasClearOverlapsUserMessage(input);
   if (kind === "draw") return buildUnsysCanvasDrawUserMessage(input);
   if (kind === "simplify") return buildUnsysCanvasSimplifyUserMessage(input);
-  if (kind === "pretty") return buildUnsysCanvasPrettyUserMessage(input);
+  if (kind === "questions") return buildUnsysCanvasQuestionsUserMessage(input);
   if (kind === "concepts") return buildUnsysCanvasConceptsUserMessage(input);
   if (kind === "check") return buildUnsysCanvasCheckUserMessage(input);
-  if (kind === "connect") return buildUnsysCanvasConnectUserMessage(input);
   return buildUnsysCanvasAskUserMessage({
     prompt: String(input.prompt || ""),
     selectedElements: input.selectedElements,

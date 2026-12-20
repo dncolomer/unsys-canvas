@@ -5,10 +5,8 @@
 import { stripLearnerFacingWrappers } from "@/lib/session-format-wrapper";
 import {
   UNSYS_CANVAS_OVERLAP_GAP,
-  unsysCanvasMarkRect,
   unsysCanvasNormalizedRect,
 } from "@/lib/work-canvas/work-canvas-geometry";
-import { tidyUnsysCanvasSelection } from "@/lib/work-canvas/work-canvas-pretty";
 import {
   BOARD_INSTRUCTION_NOTE_KEY,
   unsysCanvasNoteLabel,
@@ -27,12 +25,10 @@ import {
 } from "@/lib/work-canvas/work-canvas-scene";
 import { withUnsysCanvasAutoLayout } from "@/lib/work-canvas/work-canvas-chrome";
 import {
-  UNSYS_CANVAS_CONNECT_NOTICE,
-  UNSYS_CANVAS_CONNECT_PROMPT,
-  unsysCanvasConnectTargets,
-} from "@/lib/work-canvas/work-canvas-connect";
-import {
+  placeUnsysCanvasLabeledNotes,
   unsysCanvasEmptyNearbyOriginWithReserved,
+  unsysCanvasEstimateNoteSize,
+  unsysCanvasPlaceCardStack,
   unsysCanvasXaiNoteElements,
   placeTurn,
   settleUnsysCanvasIncoming,
@@ -48,8 +44,8 @@ export const UNSYS_CANVAS_COMMANDS = [
     tooltip:
       "Keep the original marks and place a shorter, plainer rewrite next to them. If the selection is a term, make the meaning plain.",
     shortcut: "s",
-    gesture: "question-mark",
-    gestureHint: "Laser: question mark over a mark.",
+    gesture: null,
+    gestureHint: null,
     needsSelection: true,
     boardOnly: false,
     replacesSelection: false,
@@ -59,8 +55,8 @@ export const UNSYS_CANVAS_COMMANDS = [
     label: "Subdivide",
     tooltip: "Keep the original mark and fan its parts into smaller nodes, linked with arrows.",
     shortcut: "b",
-    gesture: "double-line",
-    gestureHint: "Laser: two quick lines from a mark into empty space.",
+    gesture: null,
+    gestureHint: null,
     needsSelection: true,
     boardOnly: false,
     replacesSelection: false,
@@ -70,8 +66,8 @@ export const UNSYS_CANVAS_COMMANDS = [
     label: "Concepts",
     tooltip: "Keep the original and fan its named concepts into linked nodes.",
     shortcut: "c",
-    gesture: "line",
-    gestureHint: "Laser: line from a mark into empty space.",
+    gesture: null,
+    gestureHint: null,
     needsSelection: true,
     boardOnly: false,
     replacesSelection: false,
@@ -82,8 +78,8 @@ export const UNSYS_CANVAS_COMMANDS = [
     slash: "run",
     tooltip: "Work the highlighted problem: carry it out, compute it, or show the result.",
     shortcut: "d",
-    gesture: "loop",
-    gestureHint: "Laser: circle or loop over a mark.",
+    gesture: null,
+    gestureHint: null,
     needsSelection: true,
     boardOnly: false,
     replacesSelection: false,
@@ -93,33 +89,22 @@ export const UNSYS_CANVAS_COMMANDS = [
     label: "Refactor",
     tooltip: "Delete the selected marks and replace them with a clearer rewrite.",
     shortcut: "r",
-    gesture: "zigzag",
-    gestureHint: "Laser: zigzag over a mark.",
+    gesture: null,
+    gestureHint: null,
     needsSelection: true,
     boardOnly: false,
     replacesSelection: true,
   },
   {
-    id: "pretty",
-    label: "Pretty",
+    id: "questions",
+    label: "Questions",
     tooltip:
-      "Keep the original marks and place a tidied, well-formatted Excalidraw note next to them.",
-    shortcut: "p",
-    gesture: "check",
-    gestureHint: "Laser: check mark over a mark.",
-    needsSelection: true,
-    boardOnly: false,
-    replacesSelection: false,
-  },
-  {
-    id: "connect",
-    label: "Connect",
-    tooltip:
-      "Say how two pieces relate. Drag one onto another and hover a moment (Shift skips the wait), or select two and run Connect.",
-    shortcut: "",
-    gesture: "drop",
-    gestureHint: "Drag a text or reply piece onto another and hover a moment. Hold Shift to connect as soon as they overlap.",
-    needsSelection: true,
+      "Place three sharp follow-up questions that help you reduce uncertainty about the current thinking or problem.",
+    shortcut: "q",
+    slash: "questions",
+    gesture: null,
+    gestureHint: null,
+    needsSelection: false,
     boardOnly: false,
     replacesSelection: false,
   },
@@ -168,11 +153,10 @@ export type UnsysCanvasAskKind =
   | "check"
   | "selective-compress"
   | "refactor"
-  | "pretty"
+  | "questions"
   | "suggest-insight"
   | "clear-overlaps"
-  | "declutter"
-  | "connect";
+  | "declutter";
 
 export const UNSYS_CANVAS_AUTO_LAYOUT_SHORTCUT = "l";
 export const UNSYS_CANVAS_AUTO_LAYOUT_LABEL = "Auto layout";
@@ -527,12 +511,11 @@ function unsysCanvasBindFanArrow(
   ];
 }
 
-type UnsysCanvasFanMark = "ileBreakdown" | "ileConcepts" | "ileSimplify" | "ilePretty";
+type UnsysCanvasFanMark = "ileBreakdown" | "ileConcepts" | "ileSimplify";
 
 function unsysCanvasFanNoteKind(mark: UnsysCanvasFanMark): string {
   if (mark === "ileConcepts") return "concepts";
   if (mark === "ileSimplify") return "simplify";
-  if (mark === "ilePretty") return "pretty";
   return "breakdown";
 }
 
@@ -659,30 +642,30 @@ export function fanUnsysCanvasLabeledNodes(
     UNSYS_CANVAS_TEXT_BOX_WIDTH,
     Math.max(140, hostRect.maxX - hostRect.minX),
   );
-  const gapX = UNSYS_CANVAS_OVERLAP_GAP + 48;
   const gapY = 12;
+  const sizes = labels.map((chunk) => unsysCanvasEstimateNoteSize(chunk, innerWidth));
+  const origins = unsysCanvasPlaceCardStack({
+    boxes: sizes,
+    obstacles: current.elements.filter((el) => !el.isDeleted),
+    anchor: hostRect,
+    gap: gapY,
+  });
   const created: UnsysCanvasElement[] = [];
-  let cursorY = hostRect.minY;
-  for (const chunk of labels) {
+  labels.forEach((chunk, index) => {
+    const origin = origins[index] ?? {
+      x: hostRect.maxX + UNSYS_CANVAS_OVERLAP_GAP + 48,
+      y: hostRect.minY + index * 80,
+    };
     const note = unsysCanvasXaiNoteElements({
       text: chunk,
-      x: hostRect.maxX + gapX,
-      y: cursorY,
+      x: origin.x,
+      y: origin.y,
       width: innerWidth,
       label: unsysCanvasNoteLabel(unsysCanvasFanNoteKind(mark)),
       customData: { [mark]: true },
     });
     created.push(...note.elements);
-    cursorY += note.height + gapY;
-  }
-  const stackHeight = cursorY - gapY - hostRect.minY;
-  const hostHeight = hostRect.maxY - hostRect.minY;
-  const shiftY = stackHeight < hostHeight ? (hostHeight - stackHeight) / 2 : 0;
-  if (shiftY) {
-    for (const el of created) {
-      el.y = Number(el.y) + shiftY;
-    }
-  }
+  });
   if (!created.length) return { scene: current, split: false, parts: [] };
   const settledNodes = settleUnsysCanvasIncoming(
     created,
@@ -723,81 +706,162 @@ export function fanUnsysCanvasLabeledNodes(
   };
 }
 
-/**
- * Pretty: a faithful tidy-up of the selection, placed to the right of it and
- * linked with one arrow, the same way Simplify does. The structure comes from
- * the marks themselves (see work-canvas-pretty.ts). `payload.edits` may carry
- * corrected wording per mark id. `text` and `elements` from older replies are
- * ignored: Pretty never adds content.
- */
-export function placeUnsysCanvasPrettyReply(
+export const UNSYS_CANVAS_QUESTIONS_COUNT = 3;
+
+function cleanQuestionLine(raw: string): string {
+  return String(raw || "")
+    .replace(/^\s*(?:[-*]|\d+[.)]|Q\s*\d+[:.)]?)\s*/i, "")
+    .replace(/^["'`]+|["'`]+$/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+/** Pull exactly three follow-up questions from JSON or plain text. */
+export function parseUnsysCanvasQuestions(raw: string | null | undefined): string[] {
+  const source = String(raw || "").trim();
+  const out: string[] = [];
+  const push = (value: unknown) => {
+    const text = cleanQuestionLine(String(value ?? ""));
+    if (!text) return;
+    const key = text.toLowerCase();
+    if (out.some((item) => item.toLowerCase() === key)) return;
+    out.push(text);
+  };
+  try {
+    const arrayStart = source.indexOf("[");
+    const objectStart = source.indexOf("{");
+    if (arrayStart >= 0 && (objectStart < 0 || arrayStart < objectStart)) {
+      const arrayEnd = source.lastIndexOf("]");
+      if (arrayEnd > arrayStart) {
+        const parsed = JSON.parse(source.slice(arrayStart, arrayEnd + 1));
+        if (Array.isArray(parsed)) parsed.forEach(push);
+      }
+    }
+    const start = source.indexOf("{");
+    const end = source.lastIndexOf("}");
+    const json = start >= 0 && end > start ? JSON.parse(source.slice(start, end + 1)) : null;
+    const list =
+      json && typeof json === "object"
+        ? (json as { questions?: unknown; items?: unknown }).questions ??
+          (json as { items?: unknown }).items
+        : null;
+    if (Array.isArray(list)) list.forEach(push);
+    else if (json && typeof json === "object") {
+      const text = String((json as { text?: unknown }).text || "");
+      if (text) text.split(/\n+/).forEach(push);
+    }
+  } catch {
+    /* fall through to prose */
+  }
+  if (out.length < UNSYS_CANVAS_QUESTIONS_COUNT) {
+    source
+      .split(/\n+/)
+      .map(cleanQuestionLine)
+      .filter((line) => line.endsWith("?") || /^(?:[-*]|\d+[.)]|Q\s*\d+)/i.test(line))
+      .forEach(push);
+  }
+  if (out.length < UNSYS_CANVAS_QUESTIONS_COUNT) {
+    source
+      .split(/(?<=\?)\s+/)
+      .map(cleanQuestionLine)
+      .filter((line) => line.includes("?"))
+      .forEach(push);
+  }
+  return out.slice(0, UNSYS_CANVAS_QUESTIONS_COUNT);
+}
+
+export function placeUnsysCanvasQuestionCards(
+  scene: UnsysCanvasScene | null | undefined,
+  selectedElements: readonly UnsysCanvasElement[] | null | undefined,
+  questions: readonly string[],
+): { scene: UnsysCanvasScene; parts: UnsysCanvasElement[] } {
+  const current = serializeUnsysCanvasScene(scene);
+  const labels = questions.map(cleanQuestionLine).filter(Boolean).slice(0, UNSYS_CANVAS_QUESTIONS_COUNT);
+  if (!labels.length) return { scene: current, parts: [] };
+  const near = expandUnsysCanvasCommandSelection(current, selectedElements);
+  return placeUnsysCanvasLabeledNotes({
+    scene: current,
+    labels,
+    near,
+    noteLabel: unsysCanvasNoteLabel("questions"),
+    customData: { ileQuestions: true },
+  });
+}
+
+/** Split a Do/run result into board cards when the reply is clearly multi-part. */
+export function parseUnsysCanvasExecutionPieces(raw: string | null | undefined): string[] {
+  const source = String(raw || "").trim();
+  if (!source) return [];
+  try {
+    const start = source.indexOf("{");
+    const end = source.lastIndexOf("}");
+    if (start >= 0 && end > start) {
+      const json = JSON.parse(source.slice(start, end + 1)) as Record<string, unknown>;
+      for (const key of ["parts", "steps", "results"]) {
+        const list = json[key];
+        if (Array.isArray(list)) {
+          const parts = list.map((item) => String(item ?? "").trim()).filter(Boolean);
+          if (parts.length) return parts;
+        }
+      }
+    }
+  } catch {
+    /* prose */
+  }
+  const numbered = source
+    .split(/\n+/)
+    .map((line) => line.replace(/^\s*(?:[-*]|\d+[.)])\s*/, "").trim())
+    .filter(Boolean);
+  if (/^\s*(?:[-*]|\d+[.)])/m.test(source) && numbered.length >= 2) return numbered;
+  const blocks = source
+    .split(/\n{2,}|^\s*---\s*$/m)
+    .map((block) => block.trim())
+    .filter(Boolean);
+  if (blocks.length >= 2) return blocks;
+  return [source];
+}
+
+export function placeUnsysCanvasDrawReply(
   scene: UnsysCanvasScene | null | undefined,
   selectedElements: readonly UnsysCanvasElement[] | null | undefined,
   payload: {
     text?: string | null;
+    raw?: string | null;
     elements?: UnsysCanvasSkeleton[] | null;
-    edits?: Record<string, string> | null;
-  } = {},
-): { scene: UnsysCanvasScene; placed: boolean; parts: UnsysCanvasElement[] } {
+    turnId?: string | null;
+  },
+): UnsysCanvasScene {
   const current = serializeUnsysCanvasScene(scene);
-  const expanded = expandUnsysCanvasCommandSelection(current, selectedElements);
-  const tidy = tidyUnsysCanvasSelection(current.elements, expanded, { edits: payload.edits });
-  if (!tidy || !tidy.elements.length) return { scene: current, placed: false, parts: [] };
-  const sourceRects = expanded
-    .map((el) => unsysCanvasMarkRect(el))
-    .filter((r): r is NonNullable<typeof r> => r != null);
-  const resultRects = tidy.elements
-    .map((el) => unsysCanvasMarkRect(el))
-    .filter((r): r is NonNullable<typeof r> => r != null);
-  if (!sourceRects.length || !resultRects.length) return { scene: current, placed: false, parts: [] };
-  const source = {
-    minX: Math.min(...sourceRects.map((r) => r.minX)),
-    minY: Math.min(...sourceRects.map((r) => r.minY)),
-    maxX: Math.max(...sourceRects.map((r) => r.maxX)),
-  };
-  const result = {
-    minX: Math.min(...resultRects.map((r) => r.minX)),
-    minY: Math.min(...resultRects.map((r) => r.minY)),
-  };
-  const dx = Math.round(source.maxX + UNSYS_CANVAS_OVERLAP_GAP + 48 - result.minX);
-  const dy = Math.round(source.minY - result.minY);
-  const moved = tidy.elements.map((el) => ({ ...el, x: el.x + dx, y: el.y + dy }));
-  const settled = settleUnsysCanvasIncoming(
-    moved,
-    current.elements.filter((el) => !el.isDeleted),
-  );
-  const host = current.elements.find((el) => el.id === tidy.hostId && !el.isDeleted) ?? null;
-  const lead = settled.find((el) => el.id === tidy.leadId) ?? null;
-  let parts = settled;
-  let hostNext: UnsysCanvasElement | null = null;
-  if (host && lead) {
-    const hostRect = unsysCanvasNormalizedRect(host) ?? {
-      minX: Number(host.x) || 0,
-      minY: Number(host.y) || 0,
-      maxX: (Number(host.x) || 0) + Math.max(1, Number(host.width) || 0),
-      maxY: (Number(host.y) || 0) + Math.max(1, Number(host.height) || 0),
-    };
-    const { connectors, hostBounds } = unsysCanvasFanConnectors(host, hostRect, settled, [lead], "ilePretty");
-    hostNext = { ...host, boundElements: hostBounds, version: (Number(host.version) || 1) + 1 };
-    parts = [...settled, ...connectors];
+  const near = expandUnsysCanvasCommandSelection(current, selectedElements);
+  const text = stripLearnerFacingWrappers(String(payload.text || payload.raw || "").trim());
+  const pieces = parseUnsysCanvasExecutionPieces(text);
+  const extra = normalizeExtraSkeletons(payload.elements);
+  if (pieces.length >= 2 && extra.length === 0) {
+    return placeUnsysCanvasLabeledNotes({
+      scene: current,
+      labels: pieces,
+      near,
+      noteLabel: unsysCanvasNoteLabel("draw"),
+      customData: { ileDraw: true, turnId: payload.turnId },
+    }).scene;
   }
-  return {
-    scene: {
-      ...current,
-      elements: [
-        ...current.elements.map((el) => (hostNext && el.id === hostNext.id ? hostNext : el)),
-        ...parts,
-      ],
-      appState: {
-        ...current.appState,
-        selectedElementIds: Object.fromEntries(
-          expanded.filter((el) => el.id && !el.isDeleted).map((el) => [el.id, true]),
-        ),
+  if (!text && extra.length === 0) return current;
+  const bounds = unsysCanvasContentBounds(near);
+  return placeTurn(
+    current,
+    {
+      text,
+      elements: extra,
+      turnId: payload.turnId,
+      label: unsysCanvasNoteLabel("draw"),
+    },
+    {
+      origin: {
+        x: bounds?.maxX ?? TEXT_ORIGIN_X,
+        y: bounds?.minY ?? TEXT_ORIGIN_Y,
       },
     },
-    placed: true,
-    parts,
-  };
+  );
 }
 
 export function breakdownUnsysCanvasSelection(
@@ -835,8 +899,7 @@ function unsysCanvasCommandPrompt(action: UnsysCanvasCommandId): string {
   if (action === "draw") return "Do/run";
   if (action === "breakdown") return "Subdivide";
   if (action === "concepts") return "Concepts";
-  if (action === "pretty") return "Pretty";
-  if (action === "connect") return UNSYS_CANVAS_CONNECT_PROMPT;
+  if (action === "questions") return "Questions";
   return action;
 }
 
@@ -973,7 +1036,7 @@ export function replaceUnsysCanvasSelection(
 /**
  * Local result of a sidebar/dock command click.
  * Subdivide, Focus, and Next mutate now. Refactor drops the original marks
- * immediately, then asks XAI. Simplify, Do/run, Concepts, and Pretty keep the
+ * immediately, then asks XAI. Simplify, Do/run, Concepts, and Questions keep the
  * original and ask. A click that cannot run returns a short board notice instead of going silent.
  */
 export function runUnsysCanvasCommand(input: {
@@ -999,6 +1062,9 @@ export function runUnsysCanvasCommand(input: {
   });
   if (input.action === "focus-latest") {
     return idle(null);
+  }
+  if (input.action === "questions") {
+    return idle(null, { kind: "questions", prompt });
   }
   if (!selected.length) {
     return idle(null);
@@ -1044,16 +1110,6 @@ export function runUnsysCanvasCommand(input: {
   }
   if (input.action === "draw") {
     return idle(null, { kind: "draw", prompt });
-  }
-  if (input.action === "pretty") {
-    return idle(null, { kind: "pretty", prompt });
-  }
-  if (input.action === "connect") {
-    const hosts = unsysCanvasConnectTargets(current, selected);
-    if (hosts.length < 2) {
-      return idle(UNSYS_CANVAS_CONNECT_NOTICE);
-    }
-    return idle(null, { kind: "connect", prompt: UNSYS_CANVAS_CONNECT_PROMPT });
   }
   return idle(null);
 }
