@@ -416,6 +416,7 @@ export {
   applyUnsysCanvasDictationResult,
   applyUnsysCanvasDictationSpeech,
   applyUnsysCanvasDictationTyping,
+  commitUnsysCanvasDictationInterim,
   emptyUnsysCanvasDictationMerge,
   emptyUnsysCanvasDictationSession,
   insertUnsysCanvasDictationFinal,
@@ -424,6 +425,7 @@ export {
   unsysCanvasDictationFinalDelta,
   unsysCanvasSpeechShouldRestart,
   writeUnsysCanvasAutoDictation,
+  writeUnsysCanvasDictationEditor,
 } from "@/lib/work-canvas/work-canvas-auto-dictation";
 export type {
   UnsysCanvasDictationField,

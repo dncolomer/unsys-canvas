@@ -4,10 +4,10 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import {
   applyUnsysCanvasDictationResult,
   applyUnsysCanvasDictationTyping,
+  commitUnsysCanvasDictationInterim,
   emptyUnsysCanvasDictationMerge,
   readUnsysCanvasAutoDictation,
   setNativeTextareaValue,
-  stripUnsysCanvasDictationInterim,
   unsysCanvasActiveTypingHead,
   unsysCanvasIsTypingHead,
   writeUnsysCanvasAutoDictation,
@@ -54,12 +54,12 @@ export function useWorkCanvasAutoDictation(input: {
   const detach = useCallback(() => {
     const el = fieldRef.current;
     if (el?.isConnected) {
-      const stripped = stripUnsysCanvasDictationInterim(fieldFrom(el), mergeRef.current);
-      if (stripped.field.value !== el.value) {
-        writingRef.current = true;
-        setNativeTextareaValue(el, stripped.field.value, stripped.field.cursor);
-        writingRef.current = false;
-      }
+      const fromDom = fieldFrom(el);
+      const committed = commitUnsysCanvasDictationInterim(fromDom, mergeRef.current);
+      fieldStateRef.current = committed.field;
+      writingRef.current = true;
+      setNativeTextareaValue(el, committed.field.value, committed.field.cursor);
+      writingRef.current = false;
     }
     fieldRef.current = null;
     mergeRef.current = emptyUnsysCanvasDictationMerge();

@@ -146,6 +146,26 @@ export function stripUnsysCanvasDictationInterim(
   };
 }
 
+/**
+ * Keep every spoken character currently in the field. Used on blur / click-away
+ * / tool switch so Excalidraw's wysiwyg submit reads the full dictated value.
+ */
+export function commitUnsysCanvasDictationInterim(
+  field: UnsysCanvasDictationField,
+  state: UnsysCanvasDictationMergeState,
+): { field: UnsysCanvasDictationField; state: UnsysCanvasDictationMergeState; changed: boolean } {
+  const value = String(field.value ?? "");
+  const cursor = clampCursor(value, field.cursor);
+  const interim = String(state.interim || "").trim();
+  const lastFinal = String(state.lastFinal || "").trim();
+  const nextFinal = [lastFinal, interim].filter(Boolean).join(" ").replace(/\s+/g, " ").trim();
+  return {
+    field: { value, cursor },
+    state: { lastFinal: nextFinal, interim: "", interimAt: null },
+    changed: false,
+  };
+}
+
 export function applyUnsysCanvasDictationTyping(
   field: UnsysCanvasDictationField,
   typedValue: string,
@@ -240,12 +260,12 @@ export function reduceUnsysCanvasDictation(
   }
   if (event.type === "blur" || event.type === "editor-gone" || event.type === "tool-change") {
     if (!session.listening && !session.field) return session;
-    const cleared = session.field
-      ? stripUnsysCanvasDictationInterim(session.field, session.merge)
+    const committed = session.field
+      ? commitUnsysCanvasDictationInterim(session.field, session.merge)
       : { field: session.field, state: emptyUnsysCanvasDictationMerge() };
     return {
       listening: false,
-      field: cleared.field,
+      field: committed.field,
       merge: emptyUnsysCanvasDictationMerge(),
     };
   }
@@ -264,23 +284,63 @@ export function reduceUnsysCanvasDictation(
   return { ...session, field: applied.field, merge: applied.state };
 }
 
+export type UnsysCanvasDictationEditor = {
+  value: string;
+  selectionStart?: number | null;
+  setSelectionRange?: (start: number, end: number) => void;
+  dispatchEvent: (event: Event) => boolean;
+};
+
+/** Excalidraw listens on `textarea.oninput` and submits `editable.value` on blur. */
+export function createUnsysCanvasEditorInputEvent(): Event {
+  if (typeof InputEvent === "function") {
+    try {
+      return new InputEvent("input", { bubbles: true, cancelable: false, inputType: "insertText" });
+    } catch {
+      /* older runtimes reject InputEventInit.inputType */
+    }
+  }
+  if (typeof Event === "function") return new Event("input", { bubbles: true });
+  return { type: "input", bubbles: true } as Event;
+}
+
+function assignEditorValue(field: UnsysCanvasDictationEditor, value: string): void {
+  if (typeof HTMLTextAreaElement !== "undefined" && field instanceof HTMLTextAreaElement) {
+    const desc = Object.getOwnPropertyDescriptor(window.HTMLTextAreaElement.prototype, "value");
+    if (desc?.set) desc.set.call(field, value);
+    else field.value = value;
+    return;
+  }
+  if (typeof HTMLInputElement !== "undefined" && field instanceof HTMLInputElement) {
+    const desc = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, "value");
+    if (desc?.set) desc.set.call(field, value);
+    else field.value = value;
+    return;
+  }
+  field.value = value;
+}
+
+export function writeUnsysCanvasDictationEditor(
+  field: UnsysCanvasDictationEditor,
+  next: UnsysCanvasDictationField,
+): Event {
+  const value = String(next.value ?? "");
+  const cursor = clampCursor(value, next.cursor);
+  assignEditorValue(field, value);
+  try {
+    field.setSelectionRange?.(cursor, cursor);
+  } catch {
+    /* some inputs reject selection */
+  }
+  const event = createUnsysCanvasEditorInputEvent();
+  field.dispatchEvent(event);
+  return event;
+}
+
 export function setNativeTextareaValue(
   field: HTMLTextAreaElement | HTMLInputElement,
   value: string,
   cursor: number,
 ): void {
-  const proto =
-    field instanceof HTMLTextAreaElement
-      ? window.HTMLTextAreaElement.prototype
-      : window.HTMLInputElement.prototype;
-  const desc = Object.getOwnPropertyDescriptor(proto, "value");
-  if (desc?.set) desc.set.call(field, value);
-  else field.value = value;
-  const at = clampCursor(value, cursor);
-  try {
-    field.setSelectionRange(at, at);
-  } catch {
-    /* some inputs reject selection */
-  }
-  field.dispatchEvent(new Event("input", { bubbles: true }));
+  writeUnsysCanvasDictationEditor(field, { value, cursor });
 }

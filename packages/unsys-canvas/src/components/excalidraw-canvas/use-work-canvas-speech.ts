@@ -71,12 +71,18 @@ export function useWorkCanvasSpeech(input?: { canRestart?: () => boolean }) {
 
   const stop = useCallback(() => {
     shouldListenRef.current = false;
-    try {
-      recognitionRef.current?.abort();
-    } catch {
-      /* already stopped */
-    }
+    const recognition = recognitionRef.current;
     recognitionRef.current = null;
+    if (recognition) {
+      recognition.onresult = null;
+      recognition.onend = null;
+      recognition.onerror = null;
+      try {
+        recognition.abort();
+      } catch {
+        /* already stopped */
+      }
+    }
     setListening(false);
     setInterimTranscript("");
   }, []);
