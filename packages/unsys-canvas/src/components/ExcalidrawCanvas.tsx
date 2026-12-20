@@ -1616,14 +1616,12 @@ export function ExcalidrawCanvas({
             onCancel={cancelName}
           />
         ) : null}
-        {thinking.hideLaser ? null : (
         <UnsysLaserToolbarSlot
           hostRef={canvasHostRef}
           apiRef={excalidrawAPIRef}
           active={laserToolActive}
           onToggle={toggleLaserTool}
         />
-        )}
         <WorkCanvasMinimapChrome
           hostRef={canvasHostRef}
           apiRef={excalidrawAPIRef}
@@ -1672,7 +1670,7 @@ export function ExcalidrawCanvas({
             onPull={harness.pullSignal}
           />
         ) : null}
-        {thinking.showSwitcher && thinking.hidePromptBar ? (
+        {thinking.showSwitcher && thinking.overlays.surpriseMargin ? (
           <UnsysCanvasThinkingModeBadge
             mode={thinking.mode}
             available={thinking.available}

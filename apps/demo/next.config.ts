@@ -22,6 +22,7 @@ const repoRoot = path.resolve(__dirname, "../..");
 
 const nextConfig: NextConfig = {
   transpilePackages: ["unsys-canvas"],
+  allowedDevOrigins: ["127.0.0.1"],
   turbopack: {
     root: repoRoot,
   },

@@ -53,6 +53,22 @@ type AskFn = (input: {
   kind?: UnsysCanvasAskKind;
 }) => Promise<{ text: string; raw?: string | null }>;
 
+async function runAsk(
+  ask: AskFn,
+  input: {
+    prompt: string;
+    selectedElements: UnsysCanvasElement[];
+    scene: UnsysCanvasScene;
+    kind?: UnsysCanvasAskKind;
+  },
+): Promise<{ text: string; raw?: string | null } | null> {
+  try {
+    return await ask(input);
+  } catch {
+    return null;
+  }
+}
+
 function liveOf(api: LiveExcalidrawAPI | null): UnsysCanvasElement[] {
   return [...(api?.getSceneElements() ?? [])];
 }
@@ -199,12 +215,13 @@ export function useThinkingHarness(input: {
     const selected = elements.filter((el) => hot.includes(el.id));
     setFrontierBusy(true);
     try {
-      const reply = await onAskRef.current({
+      const reply = await runAsk(onAskRef.current, {
         prompt: prior.prior,
         selectedElements: selected,
         scene,
         kind: "frontier-project" as UnsysCanvasAskKind,
       });
+      if (!reply) return;
       const parsed = parseUnsysCanvasFrontierVectors(reply.raw || reply.text);
       const next: UnsysCanvasFrontierVector[] = parsed.map((item, index) => {
         const origin = unsysCanvasFrontierAheadOrigin(elements, hot, index);
@@ -269,13 +286,13 @@ export function useThinkingHarness(input: {
     if (!scene) return;
     setProbeBusy(true);
     try {
-      const reply = await onAskRef.current({
+      const reply = await runAsk(onAskRef.current, {
         prompt: seed,
         selectedElements: selected,
         scene,
         kind: "probe-translate" as UnsysCanvasAskKind,
       });
-      const parsed = parseUnsysCanvasProbeSpec(reply.raw || reply.text);
+      const parsed = parseUnsysCanvasProbeSpec(reply?.raw || reply?.text);
       if (parsed) {
         setSpec(parsed);
         setExpression(parsed.expression);
@@ -300,13 +317,13 @@ export function useThinkingHarness(input: {
     if (!seed) return;
     setProbeBusy(true);
     try {
-      const reply = await onAskRef.current({
+      const reply = await runAsk(onAskRef.current, {
         prompt: seed,
         selectedElements: selected,
         scene,
         kind: "probe-consequence" as UnsysCanvasAskKind,
       });
-      const text = String(reply.text || "").trim();
+      const text = String(reply?.text || "").trim();
       setConsequence(text.slice(0, 360));
     } finally {
       setProbeBusy(false);
@@ -350,12 +367,13 @@ export function useThinkingHarness(input: {
     const prior = unsysCanvasCompressFrontierPrior(elements, hot);
     setSurpriseBusy(true);
     try {
-      const reply = await onAskRef.current({
+      const reply = await runAsk(onAskRef.current, {
         prompt: prior.prior,
         selectedElements: elements.filter((el) => hot.includes(el.id)),
         scene,
         kind: "surprise-margin" as UnsysCanvasAskKind,
       });
+      if (!reply) return;
       setSignals(parseUnsysCanvasSurpriseSignals(reply.raw || reply.text));
     } finally {
       setSurpriseBusy(false);

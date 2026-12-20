@@ -88,6 +88,7 @@ describe("thinking mode state", () => {
     expect(surface).toContain("thinking.overlays.frontier");
     expect(surface).toContain("thinking.overlays.probeDeck");
     expect(surface).toContain("thinking.overlays.surpriseMargin");
+    expect(surface).not.toContain("thinking.hideLaser ? null");
     expect(surface).not.toContain("thinking.showBadge");
     const picker = readRepo("components/thinking-mode/thinking-mode-picker.tsx");
     expect(picker).toContain("if (!visible) return null");
@@ -255,5 +256,9 @@ describe("thinking mode registry and chrome", () => {
     expect(readRepo("index.ts")).toContain("UnsysCanvasThinkingModePicker");
     expect(readRepo("index.ts")).toContain("UNSYS_CANVAS_THINKING_MODE_IDS");
     expect(readRepo("index.ts")).toContain("unsysCanvasThinkingModeSwitcherVisible");
+    expect(readRepo("components/thinking-mode/use-thinking-harness.ts")).toContain("async function runAsk");
+    expect(readRepo("components/excalidraw-canvas/laser-toolbar-slot.tsx")).toContain(
+      "placeUnsysLaserToolbarSlot",
+    );
   });
 });

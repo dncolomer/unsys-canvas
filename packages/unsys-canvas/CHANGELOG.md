@@ -9,6 +9,7 @@ Thinking Mode (Harness) is a first-class switchable interaction loop. Open World
 - Frontier dims the older wake, compresses it as a prior, and can project one or two next-step vectors ahead of the hot marks.
 - Probe Deck turns the bottom bar into numeric/visual probes (safe client-side evaluator, no `eval`) and a short consequence probe.
 - Surprise Margin hides the prompt bar; a right-edge strip holds at most three one-line signals you can pull onto the board.
+- Leaving Surprise Margin no longer crashes the board (laser toolbar slot only inserts before a direct-child divider).
 - Inline KaTeX now renders `$0$`, `$1$`, and `$1/2$`, and no longer leaks leftover `$` around `"$1$, when $s=1$"`.
 
 ## 0.7.0

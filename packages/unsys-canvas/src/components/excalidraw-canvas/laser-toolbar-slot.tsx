@@ -11,6 +11,18 @@ const LASER_ICON = (
   </svg>
 );
 
+/** Direct-child divider only. Nested `.App-toolbar__divider` is not a valid insertBefore ref. */
+export function placeUnsysLaserToolbarSlot(toolbar: HTMLElement, node: HTMLElement) {
+  const divider = Array.from(toolbar.children).find((child) =>
+    child.classList.contains("App-toolbar__divider"),
+  );
+  if (divider && node.nextSibling !== divider) {
+    toolbar.insertBefore(node, divider);
+    return;
+  }
+  if (node.parentElement !== toolbar) toolbar.appendChild(node);
+}
+
 export function UnsysLaserToolbarSlot({
   hostRef,
   apiRef,
@@ -36,12 +48,7 @@ export function UnsysLaserToolbarSlot({
         node.setAttribute("data-unsys-canvas-toolbar-laser-slot", "");
         node.style.display = "contents";
       }
-      const divider = toolbar.querySelector(".App-toolbar__divider");
-      if (divider && node.nextSibling !== divider && node.parentElement !== toolbar) {
-        toolbar.insertBefore(node, divider);
-      } else if (!node.parentElement) {
-        toolbar.appendChild(node);
-      }
+      placeUnsysLaserToolbarSlot(toolbar, node);
       setSlot((prev) => (prev === node ? prev : node));
     };
     place();
