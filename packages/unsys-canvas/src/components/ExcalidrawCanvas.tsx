@@ -5,6 +5,7 @@ import {
   useCallback,
   useState,
   useEffect,
+  useMemo,
   useImperativeHandle,
   type ReactNode,
   type Ref,
@@ -123,7 +124,19 @@ import {
   saveUnsysCanvasRegionBookmark,
   type UnsysCanvasRegionBookmark,
 } from "@/lib/work-canvas/work-canvas-region-bookmarks";
-import { plotUnsysCanvasFn, unsysCanvasPlotPolyline } from "@/lib/work-canvas/work-canvas-math";
+import { evaluateUnsysCanvasMath, plotUnsysCanvasFn, unsysCanvasPlotPolyline } from "@/lib/work-canvas/work-canvas-math";
+import { looksLikeUnsysCanvasMathSource, resolveUnsysCanvasMathPrompt } from "@/lib/work-canvas/work-canvas-math-prompt";
+import {
+  readUnsysCanvasSpatialFeaturePrefs,
+  resolveUnsysCanvasSpatialFeatures,
+  unsysCanvasSpatialHostLocked,
+  writeUnsysCanvasSpatialFeaturePrefs,
+  type UnsysCanvasSpatialFeatureId,
+  type UnsysCanvasSpatialFeatures,
+} from "@/lib/work-canvas/work-canvas-spatial-features";
+import { UNSYS_CANVAS_SPATIAL_TOOL_IDS } from "@/lib/work-canvas/work-canvas-slash";
+import { usePublishSpatialToolsApi } from "@/components/session-view/spatial-tools-context";
+import { isUnsysCanvasGhostElement } from "@/lib/work-canvas/work-canvas-ghosts";
 import { UNSYS_CANVAS_GHOST_POKE_STROKE } from "@/lib/work-canvas/work-canvas-ghosts";
 import {
   UNSYS_CANVAS_LIVE_VIEW_BACKGROUND,
@@ -244,6 +257,7 @@ export interface ExcalidrawCanvasProps {
   /** Always apply fill, ink, zen, and grid (preview / authoring). */
   liveCanvasChrome?: boolean;
   extraCommands?: readonly UnsysCanvasHostCommand[];
+  spatialFeatures?: UnsysCanvasSpatialFeatures | null;
   /**
    * Byte-pipe adapter for live collaboration. The package encrypts scene and
    * pointer payloads with the room key from the URL fragment.
@@ -311,6 +325,7 @@ export function ExcalidrawCanvas({
   style: styleProp,
   liveCanvasChrome = false,
   extraCommands = [],
+  spatialFeatures = null,
   collaboration = null,
   invite = false,
   inviteHint = null,
@@ -366,6 +381,7 @@ export function ExcalidrawCanvas({
   const extraCommandsRef = useRef(extraCommands);
   extraCommandsRef.current = extraCommands;
   const stickyIdsRef = useRef<string[]>([]);
+  const spatialActionRef = useRef<(id: string, rest: string) => boolean>(() => false);
   const spatialSigRef = useRef("");
   const [scopeLocked, setScopeLocked] = useState(false);
   const [regionMode, setRegionMode] = useState(false);
@@ -375,6 +391,22 @@ export function ExcalidrawCanvas({
   const [mathOpen, setMathOpen] = useState(false);
   const [spatialTick, setSpatialTick] = useState(0);
   const [regionBookmarks, setRegionBookmarks] = useState<UnsysCanvasRegionBookmark[]>([]);
+  const [featurePrefs, setFeaturePrefs] = useState<UnsysCanvasSpatialFeatures>({});
+  const [mathPrompt, setMathPrompt] = useState("");
+  const [mathExpression, setMathExpression] = useState("sum(1/n, n=1..10000)");
+  const [mathTranslating, setMathTranslating] = useState(false);
+  const [mathError, setMathError] = useState<string | null>(null);
+  const [bookmarkName, setBookmarkName] = useState("");
+  const [focusPanel, setFocusPanel] = useState<"math" | "inspect" | "bookmarks" | null>(null);
+  const publishSpatial = usePublishSpatialToolsApi();
+  const spatialFeatureState = useMemo(
+    () => resolveUnsysCanvasSpatialFeatures(spatialFeatures, featurePrefs),
+    [spatialFeatures, featurePrefs],
+  );
+  const spatialHostLocked = useMemo(
+    () => unsysCanvasSpatialHostLocked(spatialFeatures),
+    [spatialFeatures],
+  );
   const resolveStickySelection = useCallback((live: UnsysCanvasElement[]) => {
     if (live.length) {
       stickyIdsRef.current = live.map((el) => el.id);
@@ -901,6 +933,7 @@ export function ExcalidrawCanvas({
     onFocusLatest: () => focusLatest.toggle(),
     onCaptureLogCommand: captureRuntime.toggleLog,
     resolveSelection: resolveStickySelection,
+    onSpatialCommand: (id, rest) => spatialActionRef.current(id, rest),
   });
   const {
     selectedCanvasElements,
@@ -912,6 +945,7 @@ export function ExcalidrawCanvas({
   const regionBoardKey = String(bookmarkBoardId || boardId || "board");
   useEffect(() => {
     setRegionBookmarks(readUnsysCanvasRegionBookmarks(regionBoardKey));
+    setFeaturePrefs(readUnsysCanvasSpatialFeaturePrefs(regionBoardKey));
   }, [regionBoardKey]);
   const commitElements = useCallback((next: UnsysCanvasScene) => {
     const api = excalidrawAPIRef.current;
@@ -922,6 +956,285 @@ export function ExcalidrawCanvas({
       { applyingRemote: applyingRemoteRef },
     );
   }, []);
+  const acceptGhosts = useCallback(() => {
+    const api = excalidrawAPIRef.current;
+    if (!api) return;
+    const next = acceptUnsysCanvasGhosts(liveWorkCanvasScene(api));
+    if (next.changed) commitElements(next.scene);
+  }, [commitElements]);
+  const dismissGhosts = useCallback(() => {
+    const api = excalidrawAPIRef.current;
+    if (!api) return;
+    const ids = selectedCanvasElements().map((el) => el.id);
+    const next = dismissUnsysCanvasGhosts(liveWorkCanvasScene(api), ids);
+    if (next.changed) commitElements(next.scene);
+  }, [commitElements, selectedCanvasElements]);
+  const placeMathOnCanvas = useCallback((text: string, plot?: ReturnType<typeof plotUnsysCanvasFn>) => {
+    const api = excalidrawAPIRef.current;
+    if (!api) return;
+    const live = liveWorkCanvasScene(api);
+    const origin = unsysCanvasEmptyNearbyOrigin({
+      elements: live.elements,
+      near: selectedCanvasElements(),
+      box: { width: 260, height: 160 },
+    });
+    const notes = placeUnsysCanvasGhostNotes({
+      scene: live,
+      selected: selectedCanvasElements(),
+      texts: [text],
+      labels: ["Math"],
+      kind: "math",
+    });
+    let scene = notes.scene;
+    if (plot && plot.ok) {
+      const poly = unsysCanvasPlotPolyline(plot, {
+        x: origin.x,
+        y: origin.y + 120,
+      });
+      const line = convertToExcalidrawElements([
+        {
+          type: "line",
+          x: poly.x,
+          y: poly.y,
+          points: poly.points,
+          strokeColor: "#38bdf8",
+        },
+      ]);
+      const settled = settleUnsysCanvasIncoming(
+        line,
+        scene.elements.filter((el) => !el.isDeleted),
+      );
+      scene = { ...scene, elements: [...scene.elements, ...settled] };
+    }
+    commitElements(scene);
+  }, [commitElements, selectedCanvasElements]);
+  const translateMath = useCallback(async (raw?: string) => {
+    const text = String(raw ?? mathPrompt).trim();
+    if (!text) return;
+    setMathPrompt(text);
+    if (looksLikeUnsysCanvasMathSource(text)) {
+      setMathExpression(text);
+      setMathError(null);
+      return;
+    }
+    setMathTranslating(true);
+    try {
+      const runner = runModelRef.current;
+      const next = await resolveUnsysCanvasMathPrompt({
+        text,
+        runModel: runner
+          ? (request) => runner({ ...request, context: { selectedElements: [], prompt: request.context.prompt } })
+          : null,
+      });
+      setMathExpression(next.expression);
+      setMathError(next.error ?? null);
+    } catch (err) {
+      setMathError(err instanceof Error ? err.message : "Could not translate");
+    } finally {
+      setMathTranslating(false);
+    }
+  }, [mathPrompt]);
+  const runSpatialSlash = useCallback((id: string, rest = "") => {
+    if (!spatialFeatureState.ghosts && (id === "accept-ghosts" || id === "dismiss-ghosts")) return false;
+    if (id === "region" && spatialFeatureState.region) {
+      setRegionMode((on) => !on);
+      return true;
+    }
+    if (id === "radar" && spatialFeatureState.radar) {
+      setRadarOn((on) => !on);
+      return true;
+    }
+    if (id === "tethers" && spatialFeatureState.tethers) {
+      setTethersOn((on) => !on);
+      return true;
+    }
+    if (id === "math" && spatialFeatureState.math) {
+      setFocusPanel("math");
+      if (rest) void translateMath(rest);
+      return true;
+    }
+    if (id === "inspect" && spatialFeatureState.inspect) {
+      setFocusPanel("inspect");
+      setInspectOpen(true);
+      return true;
+    }
+    if (id === "bookmarks" && spatialFeatureState.bookmarks) {
+      setFocusPanel("bookmarks");
+      return true;
+    }
+    if (id === "accept-ghosts") {
+      acceptGhosts();
+      return true;
+    }
+    if (id === "dismiss-ghosts") {
+      dismissGhosts();
+      return true;
+    }
+    if (UNSYS_CANVAS_SPATIAL_TOOL_IDS.has(id)) return false;
+    if (id === "unpack") {
+      const api = excalidrawAPIRef.current;
+      if (api) {
+        const unpacked = unpackUnsysCanvasCrystallize(liveWorkCanvasScene(api), selectedCanvasElements());
+        if (unpacked.changed) {
+          commitElements(unpacked.scene);
+          return true;
+        }
+      }
+    }
+    if (id === "distill-seed" && spatialFeatureState["distill-seed"]) {
+      const md = exportUnsysCanvasRegionMarkdown(
+        [...(excalidrawAPIRef.current?.getSceneElements() ?? [])],
+        selectedCanvasElements().map((el) => el.id),
+      );
+      void navigator.clipboard?.writeText(md);
+    }
+    handleQuickAction(id, undefined, rest);
+    return true;
+  }, [
+    acceptGhosts,
+    commitElements,
+    dismissGhosts,
+    handleQuickAction,
+    selectedCanvasElements,
+    spatialFeatureState,
+    translateMath,
+  ]);
+  spatialActionRef.current = runSpatialSlash;
+  const mathResult = evaluateUnsysCanvasMath(mathExpression);
+  const mathPlot = plotUnsysCanvasFn(mathExpression.includes("x") ? mathExpression : "sin(x)");
+  const ghostCount = (excalidrawAPIRef.current?.getSceneElements() ?? []).filter(
+    (el) => isUnsysCanvasGhostElement(el) && !el.isDeleted,
+  ).length;
+  const inspectText = formatUnsysCanvasSpatialContext(
+    excalidrawAPIRef.current?.getSceneElements() ?? [],
+    selectedCanvasElements().map((el) => el.id),
+  );
+  useEffect(() => {
+    publishSpatial({
+      features: spatialFeatureState,
+      hostLocked: spatialHostLocked,
+      setFeature: (id: UnsysCanvasSpatialFeatureId, on: boolean) => {
+        if (spatialHostLocked[id]) return;
+        setFeaturePrefs((prev) => {
+          const next = { ...prev, [id]: on };
+          writeUnsysCanvasSpatialFeaturePrefs(regionBoardKey, next);
+          return next;
+        });
+      },
+      regionMode,
+      setRegionMode,
+      scopeLocked,
+      scopedCount: selectedCanvasElements().length,
+      unlockScope: () => {
+        stickyIdsRef.current = [];
+        setScopeLocked(false);
+      },
+      ghostCount,
+      acceptGhosts,
+      dismissGhosts,
+      radarOn,
+      toggleRadar: () => setRadarOn((on) => !on),
+      tethersOn,
+      toggleTethers: () => setTethersOn((on) => !on),
+      inspectText,
+      copyInspect: () => {
+        void navigator.clipboard?.writeText(inspectText);
+      },
+      runLens: (id, rest) => {
+        runSpatialSlash(id, rest);
+      },
+      runSlash: (id, rest) => runSpatialSlash(id, rest ?? ""),
+      selectionActive: canvasSelectionActive,
+      focusPanel,
+      setFocusPanel,
+      math: {
+        prompt: mathPrompt,
+        expression: mathExpression,
+        setPrompt: (value) => {
+          setMathPrompt(value);
+          if (looksLikeUnsysCanvasMathSource(value)) {
+            setMathExpression(value);
+            setMathError(null);
+          }
+        },
+        setExpression: (value) => {
+          setMathExpression(value);
+          setMathError(null);
+        },
+        translating: mathTranslating,
+        error: mathError,
+        result: mathResult,
+        plot: mathExpression.includes("x") ? mathPlot : null,
+        translate: () => {
+          void translateMath();
+        },
+        place: () => {
+          const label = mathResult.ok ? `${mathExpression} = ${mathResult.value}` : mathExpression;
+          placeMathOnCanvas(label, mathExpression.includes("x") ? mathPlot : undefined);
+        },
+      },
+      bookmarks: {
+        items: regionBookmarks,
+        name: bookmarkName,
+        setName: setBookmarkName,
+        save: () => {
+          const api = excalidrawAPIRef.current;
+          const app = api?.getAppState();
+          const saved = saveUnsysCanvasRegionBookmark({
+            boardId: regionBoardKey,
+            name: bookmarkName,
+            elements: selectedCanvasElements(),
+            scrollX: Number(app?.scrollX) || 0,
+            scrollY: Number(app?.scrollY) || 0,
+            zoom: unsysCanvasZoomValue(app),
+          });
+          if (saved) {
+            setRegionBookmarks(readUnsysCanvasRegionBookmarks(regionBoardKey));
+            setBookmarkName("");
+          }
+        },
+        jump: (id) => {
+          const item = regionBookmarks.find((row) => row.id === id);
+          const api = excalidrawAPIRef.current;
+          if (!item || !api) return;
+          const els = (api.getSceneElements() ?? []).filter((el) => item.elementIds.includes(el.id));
+          if (els.length) followViewport(api, els, { fit: "scale-down", animation: { duration: 280 } });
+          stickyIdsRef.current = item.elementIds;
+          setScopeLocked(true);
+        },
+        remove: (id) => {
+          setRegionBookmarks(deleteUnsysCanvasRegionBookmark(regionBoardKey, id));
+        },
+      },
+    });
+  }, [
+    acceptGhosts,
+    bookmarkName,
+    canvasSelectionActive,
+    dismissGhosts,
+    focusPanel,
+    ghostCount,
+    inspectText,
+    mathError,
+    mathExpression,
+    mathPrompt,
+    mathTranslating,
+    placeMathOnCanvas,
+    publishSpatial,
+    radarOn,
+    regionBookmarks,
+    regionBoardKey,
+    regionMode,
+    runSpatialSlash,
+    scopeLocked,
+    selectedCanvasElements,
+    spatialFeatureState,
+    spatialHostLocked,
+    spatialTick,
+    tethersOn,
+    translateMath,
+  ]);
+  useEffect(() => () => publishSpatial(null), [publishSpatial]);
   const bookmarks = useWorkCanvasBookmarks({
     apiRef: excalidrawAPIRef,
     applyingRemoteRef,
@@ -1107,18 +1420,19 @@ export function ExcalidrawCanvas({
         !event.metaKey &&
         !event.ctrlKey &&
         !event.altKey &&
-        (inspectOpen || mathOpen || regionMode || radarOn)
+        (inspectOpen || mathOpen || regionMode || radarOn || focusPanel)
       ) {
         event.preventDefault();
         setInspectOpen(false);
         setMathOpen(false);
         setRegionMode(false);
         setRadarOn(false);
+        setFocusPanel(null);
         return;
       }
       if (!typingInField && event.altKey && event.shiftKey && (key === "l" || event.code === "KeyL")) {
         event.preventDefault();
-        setRegionMode((on) => !on);
+        if (spatialFeatureState.region) setRegionMode((on) => !on);
         return;
       }
       if (!typingInField && event.altKey && event.key === "Enter") {
@@ -1141,22 +1455,22 @@ export function ExcalidrawCanvas({
       }
       if (!typingInField && event.altKey && !event.shiftKey && (event.code === "KeyT" || key === "t")) {
         event.preventDefault();
-        setTethersOn((on) => !on);
+        if (spatialFeatureState.tethers) setTethersOn((on) => !on);
         return;
       }
       if (!typingInField && event.altKey && !event.shiftKey && (event.code === "KeyE" || key === "e")) {
         event.preventDefault();
-        setRadarOn((on) => !on);
+        if (spatialFeatureState.radar) setRadarOn((on) => !on);
         return;
       }
       if (!typingInField && event.altKey && !event.shiftKey && (event.code === "KeyQ" || key === "q")) {
         event.preventDefault();
-        setMathOpen((on) => !on);
+        if (spatialFeatureState.math) setFocusPanel((panel) => (panel === "math" ? null : "math"));
         return;
       }
       if (!typingInField && event.altKey && !event.shiftKey && (event.code === "KeyI" || key === "i")) {
         event.preventDefault();
-        setInspectOpen((on) => !on);
+        if (spatialFeatureState.inspect) setFocusPanel((panel) => (panel === "inspect" ? null : "inspect"));
         return;
       }
       if (!typingInField && event.altKey && event.shiftKey && (event.code === "KeyF" || key === "f")) {
@@ -1745,9 +2059,8 @@ export function ExcalidrawCanvas({
           <WorkCanvasSpatialChrome
             host={canvasHostRef.current}
             appState={(excalidrawAPIRef.current?.getAppState() ?? null) as never}
-            scoped={selectedCanvasElements()}
             allElements={[...(excalidrawAPIRef.current?.getSceneElements() ?? [])]}
-            regionMode={regionMode}
+            regionMode={regionMode && spatialFeatureState.region}
             onRegionMode={setRegionMode}
             onRegionSelect={(els) => {
               stickyIdsRef.current = els.map((el) => el.id);
@@ -1761,19 +2074,17 @@ export function ExcalidrawCanvas({
                 });
               }
             }}
-            tethersOn={tethersOn}
-            onToggleTethers={() => setTethersOn((on) => !on)}
+            tethersOn={tethersOn && spatialFeatureState.tethers}
             tethers={
-              tethersOn
+              tethersOn && spatialFeatureState.tethers
                 ? unsysCanvasSemanticTethers(
                     excalidrawAPIRef.current?.getSceneElements() ?? [],
                     selectedCanvasElements()[0]?.id,
                   )
                 : []
             }
-            radarOn={radarOn}
-            onToggleRadar={() => setRadarOn((on) => !on)}
-            pins={radarOn ? unsysCanvasTensionPins(excalidrawAPIRef.current?.getSceneElements() ?? []) : []}
+            radarOn={radarOn && spatialFeatureState.radar}
+            pins={radarOn && spatialFeatureState.radar ? unsysCanvasTensionPins(excalidrawAPIRef.current?.getSceneElements() ?? []) : []}
             onPin={(pin) => {
               const api = excalidrawAPIRef.current;
               if (!api) return;
@@ -1786,125 +2097,6 @@ export function ExcalidrawCanvas({
                 kind: "tension-probe",
               });
               commitElements(next.scene);
-            }}
-            onAcceptGhosts={() => {
-              const api = excalidrawAPIRef.current;
-              if (!api) return;
-              const next = acceptUnsysCanvasGhosts(liveWorkCanvasScene(api));
-              if (next.changed) commitElements(next.scene);
-            }}
-            onDismissGhosts={() => {
-              const api = excalidrawAPIRef.current;
-              if (!api) return;
-              const ids = selectedCanvasElements().map((el) => el.id);
-              const next = dismissUnsysCanvasGhosts(liveWorkCanvasScene(api), ids);
-              if (next.changed) commitElements(next.scene);
-            }}
-            onLens={(id) => {
-              const api = excalidrawAPIRef.current;
-              if (id === "unpack" && api) {
-                const unpacked = unpackUnsysCanvasCrystallize(
-                  liveWorkCanvasScene(api),
-                  selectedCanvasElements(),
-                );
-                if (unpacked.changed) {
-                  commitElements(unpacked.scene);
-                  return;
-                }
-              }
-              if (id === "distill-seed") {
-                const md = exportUnsysCanvasRegionMarkdown(
-                  [...(excalidrawAPIRef.current?.getSceneElements() ?? [])],
-                  selectedCanvasElements().map((el) => el.id),
-                );
-                void navigator.clipboard?.writeText(md);
-              }
-              handleQuickAction(id);
-            }}
-            inspectOpen={inspectOpen}
-            inspectText={formatUnsysCanvasSpatialContext(
-              excalidrawAPIRef.current?.getSceneElements() ?? [],
-              selectedCanvasElements().map((el) => el.id),
-            )}
-            onInspect={() => setInspectOpen((on) => !on)}
-            onCopyInspect={() => {
-              const text = formatUnsysCanvasSpatialContext(
-                excalidrawAPIRef.current?.getSceneElements() ?? [],
-                selectedCanvasElements().map((el) => el.id),
-              );
-              void navigator.clipboard?.writeText(text);
-            }}
-            mathOpen={mathOpen}
-            onToggleMath={() => setMathOpen((on) => !on)}
-            onPlaceMath={(text, plot) => {
-              const api = excalidrawAPIRef.current;
-              if (!api) return;
-              const live = liveWorkCanvasScene(api);
-              const origin = unsysCanvasEmptyNearbyOrigin({
-                elements: live.elements,
-                near: selectedCanvasElements(),
-                box: { width: 260, height: 160 },
-              });
-              const notes = placeUnsysCanvasGhostNotes({
-                scene: live,
-                selected: selectedCanvasElements(),
-                texts: [text],
-                labels: ["Math"],
-                kind: "math",
-              });
-              let scene = notes.scene;
-              if (plot && plot.ok) {
-                const poly = unsysCanvasPlotPolyline(plot, {
-                  x: origin.x,
-                  y: origin.y + 120,
-                });
-                const line = convertToExcalidrawElements([
-                  {
-                    type: "line",
-                    x: poly.x,
-                    y: poly.y,
-                    points: poly.points,
-                    strokeColor: "#38bdf8",
-                  },
-                ]);
-                const settled = settleUnsysCanvasIncoming(
-                  line,
-                  scene.elements.filter((el) => !el.isDeleted),
-                );
-                scene = { ...scene, elements: [...scene.elements, ...settled] };
-              }
-              commitElements(scene);
-            }}
-            bookmarks={regionBookmarks}
-            onSaveBookmark={(name) => {
-              const api = excalidrawAPIRef.current;
-              const app = api?.getAppState();
-              const saved = saveUnsysCanvasRegionBookmark({
-                boardId: regionBoardKey,
-                name,
-                elements: selectedCanvasElements(),
-                scrollX: Number(app?.scrollX) || 0,
-                scrollY: Number(app?.scrollY) || 0,
-                zoom: unsysCanvasZoomValue(app),
-              });
-              if (saved) setRegionBookmarks(readUnsysCanvasRegionBookmarks(regionBoardKey));
-            }}
-            onJumpBookmark={(id) => {
-              const item = regionBookmarks.find((row) => row.id === id);
-              const api = excalidrawAPIRef.current;
-              if (!item || !api) return;
-              const els = (api.getSceneElements() ?? []).filter((el) => item.elementIds.includes(el.id));
-              if (els.length) followViewport(api, els, { fit: "scale-down", animation: { duration: 280 } });
-              stickyIdsRef.current = item.elementIds;
-              setScopeLocked(true);
-            }}
-            onDeleteBookmark={(id) => {
-              setRegionBookmarks(deleteUnsysCanvasRegionBookmark(regionBoardKey, id));
-            }}
-            scopeLocked={scopeLocked}
-            onClearScope={() => {
-              stickyIdsRef.current = [];
-              setScopeLocked(false);
             }}
           />
         ) : null}

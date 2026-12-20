@@ -31,6 +31,13 @@ import {
 import type { UnsysCanvasElement } from "@/lib/work-canvas/work-canvas-scene";
 import { cleanUnsysCanvasDictation } from "@/lib/work-canvas/work-canvas-speech-clean";
 import {
+  completeUnsysCanvasSlashDraft,
+  parseUnsysCanvasSlashInput,
+  unsysCanvasSlashCatalog,
+} from "@/lib/work-canvas/work-canvas-slash";
+import { useExtraCommands } from "@/components/extra-commands-context";
+import { useSpatialToolsApi } from "@/components/session-view/spatial-tools-context";
+import {
   UNSYS_CANVAS_PROMPT_DOCK_FALLBACK_BOTTOM_PX,
   UNSYS_CANVAS_PROMPT_DOCK_GAP_PX,
   UNSYS_CANVAS_PROMPT_DOCK_LEFT_SELECTOR,
@@ -140,6 +147,10 @@ export function CanvasPromptComposer({
   const [keepQuestion, setKeepQuestion] = useState(true);
   const [chipDismissed, setChipDismissed] = useState(false);
   const [dictating, setDictating] = useState(false);
+  const [slashIndex, setSlashIndex] = useState(0);
+  const extras = useExtraCommands();
+  const spatial = useSpatialToolsApi();
+  const slashCatalog = unsysCanvasSlashCatalog({ extras, features: spatial?.features });
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const captureRef = useRef<UnsysDictateCapture | null>(null);
   const typedPrefixRef = useRef("");
@@ -244,9 +255,37 @@ export function CanvasPromptComposer({
     else startMic();
   };
 
+  const slashDraft = parseUnsysCanvasSlashInput(text, slashCatalog);
+  const slashOpen = Boolean(slashDraft.slash && slashDraft.rest === "" && slashDraft.suggestions.length && !disabled);
+  const slashHighlight = slashDraft.suggestions[Math.min(slashIndex, Math.max(0, slashDraft.suggestions.length - 1))] ?? null;
+
+  const runSlash = (entry: (typeof slashDraft.suggestions)[number], rest = slashDraft.rest) => {
+    if (spatial?.runSlash(entry.id, rest)) {
+      setText("");
+      typedPrefixRef.current = "";
+      setSlashIndex(0);
+      return;
+    }
+    const next = rest ? `/${entry.slash} ${rest}` : `/${entry.slash}`;
+    const selected = context?.kind === "selection" ? [...selectedElements] : [];
+    onSubmit(next, { selected, keepQuestion });
+    setText("");
+    typedPrefixRef.current = "";
+    setSlashIndex(0);
+  };
+
   const submit = () => {
     const next = text.trim();
     if (!next || disabled || askInFlight > 0) return;
+    if (slashOpen && slashHighlight) {
+      runSlash(slashHighlight);
+      return;
+    }
+    if (slashDraft.slash && slashDraft.exactId && spatial?.runSlash(slashDraft.exactId, slashDraft.rest)) {
+      setText("");
+      typedPrefixRef.current = "";
+      return;
+    }
     if (dictating) stopMic();
     const selected = context?.kind === "selection" ? [...selectedElements] : [];
     onSubmit(next, { selected, keepQuestion });
@@ -256,6 +295,35 @@ export function CanvasPromptComposer({
   };
 
   const onKeyDown = (event: ReactKeyboardEvent<HTMLTextAreaElement>) => {
+    if (slashOpen) {
+      if (event.key === "ArrowDown") {
+        event.preventDefault();
+        setSlashIndex((index) => Math.min(slashDraft.suggestions.length - 1, index + 1));
+        return;
+      }
+      if (event.key === "ArrowUp") {
+        event.preventDefault();
+        setSlashIndex((index) => Math.max(0, index - 1));
+        return;
+      }
+      if (event.key === "Tab" && slashHighlight) {
+        event.preventDefault();
+        setText(completeUnsysCanvasSlashDraft(text, slashHighlight));
+        setSlashIndex(0);
+        return;
+      }
+      if (event.key === "Enter" && !event.shiftKey && slashHighlight) {
+        event.preventDefault();
+        runSlash(slashHighlight);
+        return;
+      }
+      if (event.key === "Escape") {
+        event.preventDefault();
+        event.stopPropagation();
+        setText("");
+        return;
+      }
+    }
     if (event.key === "Enter" && !event.shiftKey) {
       event.preventDefault();
       submit();
@@ -346,7 +414,10 @@ export function CanvasPromptComposer({
             value={text}
             disabled={disabled}
             placeholder={UNSYS_CANVAS_PROMPT_PLACEHOLDER}
-            onChange={(event) => setText(event.target.value)}
+            onChange={(event) => {
+              setText(event.target.value);
+              setSlashIndex(0);
+            }}
             onKeyDown={onKeyDown}
             className="block min-h-9 w-full resize-none border-0 bg-transparent py-1.5 pl-10 pr-[4.5rem] text-[12px] leading-snug text-white placeholder:text-white/35 focus:outline-none disabled:text-neutral-600"
           />
@@ -397,7 +468,58 @@ export function CanvasPromptComposer({
           />
           {UNSYS_CANVAS_KEEP_QUESTION_LABEL}
         </label>
+        {spatial?.scopeLocked && spatial.features.region ? (
+          <div data-unsys-canvas-region-chip className="flex items-center gap-1.5 text-[11px] text-white/70">
+            <span>Region locked ({spatial.scopedCount})</span>
+            <button type="button" className="underline decoration-white/30 hover:text-white" onClick={spatial.unlockScope}>
+              Unlock
+            </button>
+          </div>
+        ) : spatial?.regionMode ? (
+          <div className="text-[11px] text-white/55">Drag a box to lock a region</div>
+        ) : null}
+        {spatial?.features.ghosts && spatial.ghostCount > 0 ? (
+          <div data-unsys-canvas-ghost-actions className="flex items-center gap-2 text-[11px]">
+            <button type="button" className="underline decoration-white/30 text-white/80 hover:text-white" onClick={spatial.acceptGhosts}>
+              Accept ghosts
+            </button>
+            <button type="button" className="underline decoration-white/30 text-white/80 hover:text-white" onClick={spatial.dismissGhosts}>
+              Dismiss
+            </button>
+          </div>
+        ) : null}
       </form>
+      {slashOpen ? (
+        <ul
+          data-unsys-canvas-slash
+          className="pointer-events-auto absolute bottom-full left-0 z-50 mb-1 max-h-56 w-full overflow-auto border border-white/45 bg-black py-1 font-mono text-[12px] text-white"
+        >
+          {slashDraft.suggestions.map((entry, index) => {
+            const active = entry === slashHighlight || index === slashIndex;
+            return (
+              <li key={entry.id}>
+                <button
+                  type="button"
+                  data-unsys-canvas-slash-item={entry.id}
+                  className={`flex w-full items-start justify-between gap-2 px-2 py-1 text-left ${
+                    active ? "bg-white text-black" : "text-white/85 hover:bg-white/10"
+                  }`}
+                  onMouseEnter={() => setSlashIndex(index)}
+                  onClick={() => runSlash(entry)}
+                >
+                  <span>
+                    /{entry.slash}
+                    <span className={`ml-2 ${active ? "text-black/70" : "text-white/45"}`}>{entry.label}</span>
+                  </span>
+                  <span className={`shrink-0 text-[10px] uppercase tracking-wider ${active ? "text-black/55" : "text-white/40"}`}>
+                    {entry.kind === "selection" ? "selection" : "tool"}
+                  </span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      ) : null}
       </div>
     </div>
   );

@@ -69,6 +69,19 @@ export {
   exportUnsysCanvasRegionMarkdown,
   compactUnsysCanvasContextElement,
   unsysCanvasSelectionSummary,
+  extractUnsysCanvasMathExpression,
+  looksLikeUnsysCanvasMathSource,
+  resolveUnsysCanvasMathPrompt,
+  parseUnsysCanvasSlashInput,
+  unsysCanvasSlashCatalog,
+  filterUnsysCanvasSlashEntries,
+  resolveUnsysCanvasSpatialFeatures,
+  UNSYS_CANVAS_SPATIAL_FEATURE_IDS,
+} from "@/lib/work-canvas/work-canvas";
+export type {
+  UnsysCanvasSpatialFeatureId,
+  UnsysCanvasSpatialFeatures,
+  UnsysCanvasSlashEntry,
 } from "@/lib/work-canvas/work-canvas";
 
 export {

@@ -38,6 +38,7 @@ import {
   settleUnsysCanvasIncoming,
 } from "@/lib/work-canvas/work-canvas-place";
 import { isUnsysCanvasGhostCommand, unsysCanvasLensPrompt } from "@/lib/work-canvas/work-canvas-lenses";
+import { parseUnsysCanvasSlashInput, unsysCanvasSlashCatalog } from "@/lib/work-canvas/work-canvas-slash";
 
 export const UNSYS_CANVAS_SELECTIVE_COMPRESSION_LABEL = "Compress";
 export { UNSYS_CANVAS_OVERLAP_GAP };
@@ -289,8 +290,11 @@ export function unsysCanvasCommandByShortcut(
 }
 
 export function unsysCanvasCommandNeedsSelection(id: string | null | undefined): boolean {
-  const command = UNSYS_CANVAS_COMMANDS.find((row) => row.id === id);
-  return command ? command.needsSelection : Boolean(String(id || "").trim());
+  const key = String(id || "").trim();
+  const slash = unsysCanvasSlashCatalog().find((row) => row.id === key);
+  if (slash) return slash.kind === "selection";
+  const command = UNSYS_CANVAS_COMMANDS.find((row) => row.id === key);
+  return command ? command.needsSelection : Boolean(key);
 }
 
 /** True when the command drops the original marks before the model reply lands. Only Refactor. */
@@ -379,26 +383,26 @@ export function fuzzyFilterUnsysCanvasCommands(
 }
 
 /** Slash draft. `/ask what is force` is Ask plus the typed question. */
-export function unsysCanvasCommandDraft(raw: string | null | undefined): {
+export function unsysCanvasCommandDraft(
+  raw: string | null | undefined,
+  extras: readonly UnsysCanvasHostCommand[] = [],
+): {
   slash: boolean;
   query: string;
   rest: string;
   exactId: UnsysCanvasCommandId | null;
 } {
-  const trimmed = String(raw ?? "").trim();
-  if (!trimmed.startsWith("/")) {
+  const parsed = parseUnsysCanvasSlashInput(raw, unsysCanvasSlashCatalog({ extras }));
+  if (!parsed.slash) {
+    const trimmed = String(raw ?? "").trim();
     return { slash: false, query: "", rest: trimmed, exactId: null };
   }
-  const body = trimmed.slice(1).trim();
-  const space = body.search(/\s/);
-  const head = (space === -1 ? body : body.slice(0, space)).toLowerCase();
-  const rest = space === -1 ? "" : body.slice(space + 1).trim();
-  const matches = filterUnsysCanvasCommands(head);
-  const exact =
-    unsysCanvasCommandsFor().find((command) =>
-      unsysCanvasCommandMatchNames(command).includes(head),
-    ) ?? (head && matches.length === 1 ? matches[0] : null);
-  return { slash: true, query: head, rest, exactId: exact?.id ?? null };
+  return {
+    slash: true,
+    query: parsed.query,
+    rest: parsed.rest,
+    exactId: parsed.exactId,
+  };
 }
 
 function groupUnsysCanvasSplitParts(parts: string[], joiner: string): string[] {

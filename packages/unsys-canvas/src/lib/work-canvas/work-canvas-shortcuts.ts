@@ -11,7 +11,7 @@ export type UnsysCanvasShortcutRow = {
 
 export const UNSYS_CANVAS_SHORTCUT_TABLE: readonly UnsysCanvasShortcutRow[] = [
   { id: "command", keys: "Alt+S / B / C / D / R / P (Option on a Mac)", action: "Run Simplify, Subdivide, Concepts, Do/run, Refactor or Pretty on the selection. Connect has no letter; use right-click or drag." },
-  { id: "prompt-focus", keys: "/", action: "Focus the prompt box at the bottom of the board." },
+  { id: "prompt-focus", keys: "/", action: "Focus the prompt box. Type / for slash commands (lenses, math, built-in commands)." },
   { id: "prompt-mic", keys: "Alt+M (Option on a Mac)", action: "Start or stop dictation in the prompt box." },
   { id: "palette", keys: "Cmd+K / Ctrl+K", action: "Open or close search: commands, board text, reply pieces, bookmarks, Ask about selection (focuses the prompt box)." },
   { id: "bookmark-save", keys: "Alt+Shift+1–9", action: "Save the current view in that bookmark slot." },
@@ -37,7 +37,7 @@ export const UNSYS_CANVAS_SHORTCUT_TABLE: readonly UnsysCanvasShortcutRow[] = [
   { id: "tethers", keys: "Alt+T (Option on a Mac)", action: "Toggle tethers: faint links to related marks. Nothing moves." },
   { id: "radar", keys: "Alt+E (Option on a Mac)", action: "Toggle tension radar: click a pin for a short probe as a ghost note." },
   { id: "inspect", keys: "Alt+I (Option on a Mac)", action: "Inspect or copy the Mermaid graph sent with the next prompt." },
-  { id: "math", keys: "Alt+Q (Option on a Mac)", action: "Open the quick math pad. Place a result on the canvas with one click." },
+  { id: "math", keys: "Alt+Q (Option on a Mac)", action: "Open Quick math in the Thinking rail. Place a result on the canvas with one click." },
 ] as const;
 
 export const UNSYS_CANVAS_EXCALIDRAW_SHORTCUTS_NOTE =

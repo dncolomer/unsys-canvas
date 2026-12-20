@@ -563,6 +563,29 @@ export {
   plotUnsysCanvasFn,
   unsysCanvasPlotPolyline,
 } from "@/lib/work-canvas/work-canvas-math";
+export type { UnsysCanvasMathResult, UnsysCanvasPlotResult } from "@/lib/work-canvas/work-canvas-math";
+export {
+  extractUnsysCanvasMathExpression,
+  looksLikeUnsysCanvasMathSource,
+  resolveUnsysCanvasMathPrompt,
+  UNSYS_CANVAS_MATH_TRANSLATE_ID,
+} from "@/lib/work-canvas/work-canvas-math-prompt";
+export {
+  defaultUnsysCanvasSpatialFeatures,
+  resolveUnsysCanvasSpatialFeatures,
+  UNSYS_CANVAS_SPATIAL_FEATURE_IDS,
+  UNSYS_CANVAS_SPATIAL_FEATURE_LABELS,
+} from "@/lib/work-canvas/work-canvas-spatial-features";
+export type {
+  UnsysCanvasSpatialFeatureId,
+  UnsysCanvasSpatialFeatures,
+} from "@/lib/work-canvas/work-canvas-spatial-features";
+export {
+  filterUnsysCanvasSlashEntries,
+  parseUnsysCanvasSlashInput,
+  unsysCanvasSlashCatalog,
+} from "@/lib/work-canvas/work-canvas-slash";
+export type { UnsysCanvasSlashEntry } from "@/lib/work-canvas/work-canvas-slash";
 export { cleanUnsysCanvasDictation } from "@/lib/work-canvas/work-canvas-speech-clean";
 export { unsysCanvasSemanticTethers } from "@/lib/work-canvas/work-canvas-tethers";
 export { unsysCanvasTensionPins } from "@/lib/work-canvas/work-canvas-tension";

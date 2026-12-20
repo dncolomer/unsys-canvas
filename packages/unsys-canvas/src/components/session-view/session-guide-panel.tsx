@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   CommandMark,
   UNSYS_CANVAS_COMMAND_SIDEBAR_CLASS,
@@ -22,6 +22,8 @@ import { useExtendedCommands } from "@/components/session-view/extended-commands
 import { ExtendedCommandsPanel } from "@/components/session-view/extended-commands-panel";
 import { UNSYS_CANVAS_COMMANDS_TAB_ID } from "@/lib/extended-commands";
 import { CANVAS_HELP, SESSION_INSTRUCTIONS, type SessionGuideId } from "@/lib/session-instructions";
+import { CanvasSpatialPanel, UNSYS_CANVAS_SPATIAL_TAB_ID } from "@/components/session-view/session-spatial-panel";
+import { useSpatialToolsApi } from "@/components/session-view/spatial-tools-context";
 
 const TAB_CLASS =
   "flex min-w-0 items-center justify-center rounded-none px-1 py-1 text-center font-mono text-[10px] font-semibold uppercase tracking-[0.08em]";
@@ -60,14 +62,19 @@ export function CanvasCommandRail({
   const extras = useExtraCommands();
   const catalog = unsysCanvasCommandsFor(guide, extras);
   const extended = useExtendedCommands();
+  const spatial = useSpatialToolsApi();
   const extraTabs = (extended.config?.sidePanel?.tabs ?? []).filter(
-    (item) => item.id && item.id !== "help",
+    (item) => item.id && item.id !== "help" && item.id !== UNSYS_CANVAS_SPATIAL_TAB_ID,
   );
   const tabs = [
     { id: UNSYS_CANVAS_COMMANDS_TAB_ID, label: "commands" },
+    { id: UNSYS_CANVAS_SPATIAL_TAB_ID, label: "thinking" },
     ...extraTabs.filter((item) => item.id !== UNSYS_CANVAS_COMMANDS_TAB_ID),
     { id: "help", label: "help" },
   ];
+  useEffect(() => {
+    if (spatial?.focusPanel) setTab(UNSYS_CANVAS_SPATIAL_TAB_ID);
+  }, [spatial?.focusPanel]);
   const commandTiles = (
     <div
       className={
@@ -164,6 +171,8 @@ export function CanvasCommandRail({
           {commandTiles}
           <ExtendedCommandsPanel tabId={UNSYS_CANVAS_COMMANDS_TAB_ID} />
         </div>
+      ) : tab === UNSYS_CANVAS_SPATIAL_TAB_ID ? (
+        <CanvasSpatialPanel />
       ) : tab === "help" ? (
         <div data-unsys-canvas-instructions className="flex max-h-56 flex-col overflow-hidden">
           <div className="overflow-y-auto px-3 py-3">

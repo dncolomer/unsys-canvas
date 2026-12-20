@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-Spatial thinking harness: sticky region scope, Mermaid + ink graph in prompts, ghost notes and forks, floating lenses, tension radar, semantic tethers, quick math pad, named region bookmarks, KaTeX `$0$`/`$1/2$` pairing fix, grouped placement collision, and board-vocab dictation cleanup.
+Spatial thinking harness: sticky region scope, Mermaid + ink graph in prompts, ghost notes and forks, Thinking rail tab (no floating bar), slash commands in the prompt box, per-feature toggles, tension radar, semantic tethers, natural-language Quick math, named region bookmarks, KaTeX `$0$`/`$1/2$` pairing fix, grouped placement collision, and board-vocab dictation cleanup.
 
 ## 0.7.0
 

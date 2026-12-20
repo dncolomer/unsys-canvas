@@ -41,6 +41,12 @@ import {
   isUnsysCanvasGhostCommand,
   unsysCanvasLensPrompt,
 } from "@/lib/work-canvas/work-canvas-lenses";
+import {
+  extractUnsysCanvasMathExpression,
+  UNSYS_CANVAS_MATH_TRANSLATE_ID,
+  UNSYS_CANVAS_MATH_TRANSLATE_SYSTEM,
+  unsysCanvasMathTranslatePrompt,
+} from "@/lib/work-canvas/work-canvas-math-prompt";
 
 export const UNSYS_CANVAS_COMMAND_SYSTEM_PROMPT = [
   "You sit beside the learner on a work canvas. Speak in complete, unhurried sentences. Be eloquent and plain.",
@@ -174,6 +180,7 @@ export const UNSYS_CANVAS_MODEL_COMMAND_IDS = [
   "fork-ghosts",
   "distill-seed",
   "tension-probe",
+  "math-translate",
 ] as const;
 
 export type UnsysCanvasModelCommandId = (typeof UNSYS_CANVAS_MODEL_COMMAND_IDS)[number];
@@ -319,21 +326,41 @@ function defaultParse(raw: string): UnsysCanvasParsedCommandReply {
   };
 }
 
+function mathTranslateParse(raw: string): UnsysCanvasParsedCommandReply {
+  const expression = extractUnsysCanvasMathExpression(raw) || "";
+  return { text: expression, elements: null, origin: null, raw };
+}
+
 function defaultBuildPrompt(
   commandId: string,
   context: UnsysCanvasCommandContextPayload,
 ): UnsysCanvasCommandPrompt {
+  if (commandId === UNSYS_CANVAS_MATH_TRANSLATE_ID) {
+    return unsysCanvasMathTranslatePrompt(context.prompt || "");
+  }
   const kind = commandId as UnsysCanvasAskKind;
   const scene = asSceneFromContext(context);
   const selected = asSelectedFromContext(context);
+  const lens = unsysCanvasLensPrompt(commandId);
+  const steer = lens
+    ? String(context.prompt || "")
+        .replace(lens, "")
+        .replace(/^\s*Steer:\s*/i, "")
+        .trim()
+    : "";
   const userText = [
-    unsysCanvasLensPrompt(commandId)
-      ? buildUnsysCanvasLensUserMessage({
-          kind: commandId,
-          selectedElements: selected,
-          liveElements: scene.elements,
-          workspace: context.workspace,
-        })
+    lens
+      ? [
+          buildUnsysCanvasLensUserMessage({
+            kind: commandId,
+            selectedElements: selected,
+            liveElements: scene.elements,
+            workspace: context.workspace,
+          }),
+          steer ? `Steer: ${steer}` : "",
+        ]
+          .filter(Boolean)
+          .join("\n\n")
       : buildUnsysCanvasCommandUserMessage({
           kind,
           prompt: context.prompt,
@@ -355,7 +382,9 @@ function defaultBuildPrompt(
   const system =
     kind === "pretty"
       ? UNSYS_CANVAS_PRETTY_SYSTEM_PROMPT
-      : `${UNSYS_CANVAS_COMMAND_SYSTEM_PROMPT} ${unsysCanvasXaiToolsInstruction()}`;
+      : commandId === UNSYS_CANVAS_MATH_TRANSLATE_ID
+        ? UNSYS_CANVAS_MATH_TRANSLATE_SYSTEM
+        : `${UNSYS_CANVAS_COMMAND_SYSTEM_PROMPT} ${unsysCanvasXaiToolsInstruction()}`;
   return {
     messages: [
       { role: "system", content: system },
@@ -385,6 +414,7 @@ const MODEL_KIND_LABEL: Record<string, string> = {
   "fork-ghosts": "Fork ghosts",
   "distill-seed": "Next session seed",
   "tension-probe": "Tension probe",
+  "math-translate": "Math",
 };
 
 function hiddenModelDef(id: UnsysCanvasModelCommandId): UnsysCanvasCommandDefinition {
@@ -393,7 +423,7 @@ function hiddenModelDef(id: UnsysCanvasModelCommandId): UnsysCanvasCommandDefini
     label: MODEL_KIND_LABEL[id] ?? id,
     tooltip: MODEL_KIND_LABEL[id] ?? id,
     shortcut: "",
-    needsSelection: id !== "ask",
+    needsSelection: id !== "ask" && id !== UNSYS_CANVAS_MATH_TRANSLATE_ID,
     boardOnly: false,
     replacesSelection: id === "refactor" || id === "selective-compress",
     catalog: false,
@@ -408,7 +438,7 @@ function hiddenModelDef(id: UnsysCanvasModelCommandId): UnsysCanvasCommandDefini
         workspace: input.workspace,
       }),
     buildPrompt: (context) => defaultBuildPrompt(id, context),
-    parseResponse: defaultParse,
+    parseResponse: id === UNSYS_CANVAS_MATH_TRANSLATE_ID ? mathTranslateParse : defaultParse,
   };
 }
 

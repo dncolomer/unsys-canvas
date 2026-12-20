@@ -6,6 +6,8 @@ import {
   type ExcalidrawCanvasProps,
 } from "@/components/ExcalidrawCanvas";
 import { ExtraCommandsProvider } from "@/components/extra-commands-context";
+import { SpatialToolsProvider } from "@/components/session-view/spatial-tools-context";
+import type { UnsysCanvasSpatialFeatures } from "@/lib/work-canvas/work-canvas-spatial-features";
 import { CanvasCommandBridgeProvider } from "@/components/session-view/session-command-bridge";
 import { ExtendedCommandsProvider } from "@/components/session-view/extended-commands-context";
 import type {
@@ -70,6 +72,7 @@ export type UnsysCanvasProps = {
   style?: UnsysCanvasStyle | null;
   slots?: UnsysCanvasSlots;
   commands?: readonly UnsysCanvasHostCommand[];
+  spatialFeatures?: UnsysCanvasSpatialFeatures | null;
   railCollapsed?: boolean;
   onRailCollapsedChange?: (collapsed: boolean) => void;
   boardId?: string | null;
@@ -111,6 +114,7 @@ export function UnsysCanvas({
   style,
   slots,
   commands,
+  spatialFeatures = null,
   railCollapsed = false,
   onRailCollapsedChange,
   boardId = "unsys-canvas",
@@ -180,6 +184,7 @@ export function UnsysCanvas({
 
   return (
     <CanvasCommandBridgeProvider>
+      <SpatialToolsProvider>
       <ExtendedCommandsProvider
         config={commandsConfig}
         bridge={commandBridge}
@@ -209,6 +214,7 @@ export function UnsysCanvas({
               runModel={runModel}
               style={resolvedStyle}
               extraCommands={commands}
+              spatialFeatures={spatialFeatures}
               liveCanvasChrome
               capture={capture}
             />
@@ -216,6 +222,7 @@ export function UnsysCanvas({
         </div>
       </ExtraCommandsProvider>
       </ExtendedCommandsProvider>
+      </SpatialToolsProvider>
     </CanvasCommandBridgeProvider>
   );
 }

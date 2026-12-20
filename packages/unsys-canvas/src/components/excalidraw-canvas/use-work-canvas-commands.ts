@@ -93,6 +93,7 @@ export function useWorkCanvasCommands(input: {
   onFocusLatest?: () => void;
   onCaptureLogCommand?: () => void;
   resolveSelection?: (live: UnsysCanvasElement[]) => UnsysCanvasElement[];
+  onSpatialCommand?: (id: string, rest: string) => boolean;
 }) {
   const {
     apiRef,
@@ -115,15 +116,18 @@ export function useWorkCanvasCommands(input: {
     onFocusLatest,
     onCaptureLogCommand,
     resolveSelection,
+    onSpatialCommand,
   } = input;
   const resolveSelectionRef = useRef(resolveSelection);
   resolveSelectionRef.current = resolveSelection;
+  const onSpatialCommandRef = useRef(onSpatialCommand);
+  onSpatialCommandRef.current = onSpatialCommand;
   const onFocusLatestRef = useRef(onFocusLatest);
   onFocusLatestRef.current = onFocusLatest;
   const extraCommandsRef = useRef(extraCommands);
   extraCommandsRef.current = extraCommands;
   const handleQuickActionRef = useRef<
-    (id: UnsysCanvasCommandId, selected?: UnsysCanvasElement[]) => void
+    (id: UnsysCanvasCommandId, selected?: UnsysCanvasElement[], extraPrompt?: string) => void
   >(() => {});
   const toggleAutoLayoutRef = useRef<() => void>(() => {});
   const askSeqRef = useRef(0);
@@ -439,7 +443,7 @@ export function useWorkCanvasCommands(input: {
   );
 
   const handleQuickAction = useCallback(
-    (action: UnsysCanvasCommandId, selectedOverride?: UnsysCanvasElement[]) => {
+    (action: UnsysCanvasCommandId, selectedOverride?: UnsysCanvasElement[], extraPrompt?: string) => {
       const api = apiRef.current;
       let selected = selectedOverride?.length ? selectedOverride : selectedCanvasElements();
       if (!api) {
@@ -555,9 +559,11 @@ export function useWorkCanvasCommands(input: {
         applyLocalCanvasEdit(outcome.scene, outcome.parts, !outcome.ask);
       }
       if (outcome.ask) {
-        emitCommand(action, outcome.ask.prompt);
+        const steer = String(extraPrompt || "").trim();
+        const prompt = steer ? `${outcome.ask.prompt}\n\nSteer: ${steer}` : outcome.ask.prompt;
+        emitCommand(action, prompt);
         void runCanvasAsk({
-          prompt: outcome.ask.prompt,
+          prompt,
           selectedElements: outcome.selected,
           kind: outcome.ask.kind,
         });
@@ -627,15 +633,16 @@ export function useWorkCanvasCommands(input: {
         onCaptureLogCommand?.();
         return;
       }
-      const draft = unsysCanvasCommandDraft(prompt);
+      const draft = unsysCanvasCommandDraft(prompt, extraCommandsRef.current);
       if (draft.slash && draft.exactId) {
+        if (onSpatialCommandRef.current?.(draft.exactId, draft.rest)) return;
         if (unsysCanvasCommandNeedsSelection(draft.exactId) && opts.selected.length === 0) {
           return;
         }
         emitCanvasEventsRef.current(
           canvasEventCollectorRef.current.prompt(prompt, { commandId: draft.exactId }),
         );
-        handleQuickAction(draft.exactId, opts.selected.length ? opts.selected : undefined);
+        handleQuickAction(draft.exactId, opts.selected.length ? opts.selected : undefined, draft.rest);
         return;
       }
       emitCanvasEventsRef.current(

@@ -161,6 +161,7 @@ export function unsysCanvasXaiMaxTokens(kind?: string | null): number {
   if (kind === "pretty") return 900;
   if (kind === "refactor" || kind === "check" || kind === "suggest-insight") return 400;
   if (kind === "selective-compress" || kind === "clear-overlaps" || kind === "declutter") return 360;
+  if (kind === "math-translate") return 120;
   return 800;
 }
 
