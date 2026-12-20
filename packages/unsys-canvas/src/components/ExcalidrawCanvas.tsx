@@ -366,6 +366,7 @@ export function ExcalidrawCanvas({
   const extraCommandsRef = useRef(extraCommands);
   extraCommandsRef.current = extraCommands;
   const stickyIdsRef = useRef<string[]>([]);
+  const spatialSigRef = useRef("");
   const [scopeLocked, setScopeLocked] = useState(false);
   const [regionMode, setRegionMode] = useState(false);
   const [tethersOn, setTethersOn] = useState(false);
@@ -377,7 +378,6 @@ export function ExcalidrawCanvas({
   const resolveStickySelection = useCallback((live: UnsysCanvasElement[]) => {
     if (live.length) {
       stickyIdsRef.current = live.map((el) => el.id);
-      setScopeLocked(true);
       return live;
     }
     const ids = new Set(stickyIdsRef.current);
@@ -1399,7 +1399,26 @@ export function ExcalidrawCanvas({
           remoteWrite = true;
         }
       }
-      setSpatialTick((n) => n + 1);
+      const selectedIds = Object.keys(appState?.selectedElementIds ?? {}).filter(
+        (id) => Boolean((appState?.selectedElementIds as Record<string, boolean> | undefined)?.[id]),
+      );
+      if (selectedIds.length) {
+        stickyIdsRef.current = selectedIds;
+        setScopeLocked((prev) => prev || true);
+      }
+      const zoom = unsysCanvasZoomValue(appState);
+      const spatialSig = [
+        stickyIdsRef.current.join(","),
+        selectedIds.join(","),
+        String(appState?.scrollX ?? 0),
+        String(appState?.scrollY ?? 0),
+        String(zoom),
+        String((sceneData.elements ?? []).length),
+      ].join("|");
+      if (spatialSig !== spatialSigRef.current) {
+        spatialSigRef.current = spatialSig;
+        setSpatialTick((n) => n + 1);
+      }
       if (!remoteWrite && appState?.cursorButton !== "down") {
         // Alt-drag copy of a reply piece: take the copy out of the reply group.
         detachCopiedPieces(sceneData.elements, (next) => {

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   unsysCanvasSceneToViewport,
   unsysCanvasSelectionHostRect,
@@ -97,15 +97,28 @@ export function WorkCanvasSpatialChrome({
   const [drag, setDrag] = useState<{ x0: number; y0: number; x1: number; y1: number } | null>(null);
   const [expr, setExpr] = useState("sum(1/n, n=1..10000)");
   const [bookmarkName, setBookmarkName] = useState("");
+  const [bookmarksOpen, setBookmarksOpen] = useState(false);
   const hostBox = host?.getBoundingClientRect() ?? null;
   const barRect = scoped.length
     ? unsysCanvasSelectionHostRect(scoped, appState, hostBox)
     : null;
+  const allElementsRef = useRef(allElements);
+  allElementsRef.current = allElements;
+  const appStateRef = useRef(appState);
+  appStateRef.current = appState;
+  const onRegionSelectRef = useRef(onRegionSelect);
+  onRegionSelectRef.current = onRegionSelect;
+  const onRegionModeRef = useRef(onRegionMode);
+  onRegionModeRef.current = onRegionMode;
 
   useEffect(() => {
     if (!regionMode || !host) return;
     const onDown = (event: PointerEvent) => {
       if (event.button !== 0) return;
+      const target = event.target as HTMLElement | null;
+      if (target?.closest(".unsys-spatial-bar, .unsys-spatial-panel, .unsys-spatial-scope")) return;
+      event.preventDefault();
+      event.stopPropagation();
       const box = host.getBoundingClientRect();
       setDrag({
         x0: event.clientX - box.left,
@@ -123,34 +136,35 @@ export function WorkCanvasSpatialChrome({
     };
     const onUp = () => {
       setDrag((prev) => {
-        if (!prev || !appState) return null;
+        const view = appStateRef.current;
+        if (!prev || !view) return null;
         const minX = Math.min(prev.x0, prev.x1);
         const maxX = Math.max(prev.x0, prev.x1);
         const minY = Math.min(prev.y0, prev.y1);
         const maxY = Math.max(prev.y0, prev.y1);
         if (maxX - minX < 8 || maxY - minY < 8) return null;
-        const a = unsysCanvasViewportToScene({ x: minX, y: minY }, appState);
-        const b = unsysCanvasViewportToScene({ x: maxX, y: maxY }, appState);
-        const hits = unsysCanvasElementsInRect(allElements, {
+        const a = unsysCanvasViewportToScene({ x: minX, y: minY }, view);
+        const b = unsysCanvasViewportToScene({ x: maxX, y: maxY }, view);
+        const hits = unsysCanvasElementsInRect(allElementsRef.current, {
           minX: Math.min(a.x, b.x),
           minY: Math.min(a.y, b.y),
           maxX: Math.max(a.x, b.x),
           maxY: Math.max(a.y, b.y),
         });
-        if (hits.length) onRegionSelect(hits);
-        onRegionMode(false);
+        if (hits.length) onRegionSelectRef.current(hits);
+        onRegionModeRef.current(false);
         return null;
       });
     };
-    host.addEventListener("pointerdown", onDown);
+    host.addEventListener("pointerdown", onDown, true);
     window.addEventListener("pointermove", onMove);
     window.addEventListener("pointerup", onUp);
     return () => {
-      host.removeEventListener("pointerdown", onDown);
+      host.removeEventListener("pointerdown", onDown, true);
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("pointerup", onUp);
     };
-  }, [allElements, appState, host, onRegionMode, onRegionSelect, regionMode]);
+  }, [host, regionMode]);
 
   const math = useMemo(() => evaluateUnsysCanvasMath(expr), [expr]);
   const plot = useMemo(() => plotUnsysCanvasFn(expr.includes("x") ? expr : "sin(x)"), [expr]);
@@ -173,30 +187,37 @@ export function WorkCanvasSpatialChrome({
         <button type="button" aria-pressed={regionMode} onClick={() => onRegionMode(!regionMode)}>
           Region
         </button>
-        <button type="button" onClick={() => onLens("poke")}>
-          Stress-test
-        </button>
-        <button type="button" onClick={() => onLens("lens-first-principles")}>
-          First principles
-        </button>
-        <button type="button" onClick={() => onLens("lens-steelman")}>
-          Steelman
-        </button>
-        <button type="button" onClick={() => onLens("lens-falsify")}>
-          Falsify
-        </button>
-        <button type="button" onClick={() => onLens("lens-example")}>
-          Example
-        </button>
-        <button type="button" onClick={() => onLens("crystallize")}>
-          Crystallize
-        </button>
-        <button type="button" onClick={() => onLens("unpack")}>
-          Unpack
-        </button>
-        <button type="button" onClick={() => onLens("fork-ghosts")}>
-          Fork
-        </button>
+        {scoped.length ? (
+          <>
+            <button type="button" onClick={() => onLens("poke")}>
+              Stress-test
+            </button>
+            <button type="button" onClick={() => onLens("lens-first-principles")}>
+              First principles
+            </button>
+            <button type="button" onClick={() => onLens("lens-steelman")}>
+              Steelman
+            </button>
+            <button type="button" onClick={() => onLens("lens-falsify")}>
+              Falsify
+            </button>
+            <button type="button" onClick={() => onLens("lens-example")}>
+              Example
+            </button>
+            <button type="button" onClick={() => onLens("crystallize")}>
+              Crystallize
+            </button>
+            <button type="button" onClick={() => onLens("unpack")}>
+              Unpack
+            </button>
+            <button type="button" onClick={() => onLens("fork-ghosts")}>
+              Fork
+            </button>
+            <button type="button" onClick={() => onLens("distill-seed")}>
+              Seed
+            </button>
+          </>
+        ) : null}
         <button type="button" onClick={onAcceptGhosts}>
           Accept ghosts
         </button>
@@ -209,14 +230,14 @@ export function WorkCanvasSpatialChrome({
         <button type="button" aria-pressed={tethersOn} onClick={onToggleTethers}>
           Tethers
         </button>
-        <button type="button" onClick={onInspect}>
+        <button type="button" aria-pressed={inspectOpen} onClick={onInspect}>
           Inspect graph
         </button>
         <button type="button" aria-pressed={mathOpen} onClick={onToggleMath}>
           Math
         </button>
-        <button type="button" onClick={() => onLens("distill-seed")}>
-          Seed
+        <button type="button" aria-pressed={bookmarksOpen} onClick={() => setBookmarksOpen((on) => !on)}>
+          Regions
         </button>
       </div>
       {regionMode && drag ? (
@@ -288,12 +309,17 @@ export function WorkCanvasSpatialChrome({
       ) : null}
       {mathOpen ? (
         <div className="unsys-spatial-panel" style={{ right: 12, top: 108, left: "auto" }} data-unsys-canvas-math>
-          <strong>Quick math</strong>
+          <div style={{ display: "flex", gap: 6 }}>
+            <strong>Quick math</strong>
+            <button type="button" onClick={onToggleMath}>
+              Close
+            </button>
+          </div>
           <textarea rows={2} value={expr} onChange={(event) => setExpr(event.target.value)} />
           <div style={{ marginTop: 6, fontSize: 12 }}>
             {math.ok ? `= ${math.value}` : math.error}
           </div>
-          {plot.ok ? (
+          {expr.includes("x") && plot.ok ? (
             <div
               style={{ marginTop: 8 }}
               dangerouslySetInnerHTML={{ __html: plot.svg }}
@@ -313,6 +339,7 @@ export function WorkCanvasSpatialChrome({
           </button>
         </div>
       ) : null}
+      {bookmarksOpen ? (
       <div className="unsys-spatial-panel" style={{ right: 12, bottom: 92, left: "auto", top: "auto", maxHeight: 180 }}>
         <strong>Region bookmarks</strong>
         <input
@@ -344,6 +371,7 @@ export function WorkCanvasSpatialChrome({
           ))}
         </ul>
       </div>
+      ) : null}
     </>
   );
 }
