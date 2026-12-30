@@ -77,9 +77,12 @@ import {
   exportWorkCanvasPngDataUrl,
   followViewport,
   liveSceneElements,
+  liveWorkCanvasScene,
   type LiveExcalidrawAPI,
   type LiveExcalidrawAppState,
 } from "@/components/excalidraw-canvas/excalidraw-api";
+import { UnsysCanvasMicIndicator } from "@/components/session-view/unsys-canvas-mic-indicator";
+import { syncUnsysDictatedTextOnWorkCanvas } from "@/lib/work-canvas/work-canvas-dictate";
 import { useWorkCanvasThinking } from "@/components/excalidraw-canvas/use-work-canvas-thinking";
 import { useWorkCanvasCommands } from "@/components/excalidraw-canvas/use-work-canvas-commands";
 import { useWorkCanvasLatex } from "@/components/excalidraw-canvas/use-work-canvas-latex";
@@ -196,8 +199,8 @@ export interface ExcalidrawCanvasProps {
   /** Live think-aloud text without re-rendering the board on every speech tick. */
   getLiveTranscript?: () => string;
   /**
-   * Fires when auto-dictation listening turns on or off. Omitted callers
-   * keep the existing transcript feed and do not start a recognizer.
+   * Fires when the learner starts or stops Dictate. Hosts must not start a
+   * recognizer from canvas recording or from text focus.
    */
   onDictateActive?: (active: boolean) => void;
   /** When nonce changes, replace the live board (timer expiry reset). */
@@ -328,6 +331,9 @@ export function ExcalidrawCanvas({
     hostRef: canvasHostRef,
     disabled: viewModeEnabled,
   });
+  const dictateElementIdRef = useRef<string | null>(null);
+  const voiceUndoSceneRef = useRef<UnsysCanvasScene | null>(null);
+  const [voiceCanUndo, setVoiceCanUndo] = useState(false);
   const harnessSuggestion = useCanvasPolicySuggestion();
   const harnessInferences = useCanvasPolicyInferences();
   const harnessSuggestionRef = useRef(harnessSuggestion);
@@ -426,6 +432,78 @@ export function ExcalidrawCanvas({
     },
     [onDictateActive],
   );
+  const lastDictateListenRef = useRef(false);
+
+  useEffect(() => {
+    if (lastDictateListenRef.current === autoDictation.listening) return;
+    lastDictateListenRef.current = autoDictation.listening;
+    handleDictateActive(autoDictation.listening);
+  }, [autoDictation.listening, handleDictateActive]);
+
+  useEffect(() => {
+    if (viewModeEnabled || !autoDictation.listening) return;
+    const api = excalidrawAPIRef.current;
+    if (!api) return;
+    if (!voiceUndoSceneRef.current) {
+      voiceUndoSceneRef.current = liveWorkCanvasScene(api, true);
+    }
+    const spoken = [autoDictation.finalTranscript, autoDictation.interimTranscript]
+      .filter(Boolean)
+      .join(" ")
+      .replace(/\s+/g, " ")
+      .trim();
+    const live = liveWorkCanvasScene(api, true);
+    const next = syncUnsysDictatedTextOnWorkCanvas(live, spoken, dictateElementIdRef.current, {
+      persistEmpty: true,
+    });
+    if (!next.changed) {
+      dictateElementIdRef.current = next.elementId;
+      return;
+    }
+    dictateElementIdRef.current = next.elementId;
+    commitScene(
+      api,
+      { elements: next.scene.elements, appState: next.scene.appState, files: next.scene.files },
+      { applyingRemote: applyingRemoteRef },
+    );
+    onSceneChangeRef.current?.(next.scene);
+    emitCanvasEventsRef.current(
+      canvasEventCollectorRef.current.dictate({ phase: "text", text: spoken }),
+    );
+  }, [
+    autoDictation.finalTranscript,
+    autoDictation.interimTranscript,
+    autoDictation.listening,
+    viewModeEnabled,
+  ]);
+
+  const undoLastVoice = useCallback(() => {
+    const snapshot = voiceUndoSceneRef.current;
+    const api = excalidrawAPIRef.current;
+    if (!snapshot || !api) return;
+    commitScene(
+      api,
+      { elements: snapshot.elements, appState: snapshot.appState, files: snapshot.files },
+      { applyingRemote: applyingRemoteRef },
+    );
+    onSceneChangeRef.current?.(snapshot);
+    voiceUndoSceneRef.current = null;
+    dictateElementIdRef.current = null;
+    setVoiceCanUndo(false);
+  }, []);
+
+  const startDictate = useCallback(() => {
+    const api = excalidrawAPIRef.current;
+    voiceUndoSceneRef.current = api ? liveWorkCanvasScene(api, true) : null;
+    dictateElementIdRef.current = null;
+    setVoiceCanUndo(Boolean(voiceUndoSceneRef.current));
+    autoDictation.startFromUserGesture();
+  }, [autoDictation]);
+
+  const stopDictate = useCallback(() => {
+    autoDictation.stop();
+    setVoiceCanUndo(Boolean(voiceUndoSceneRef.current));
+  }, [autoDictation]);
   const lastApplyNonceRef = useRef<string | number | null>(null);
   const pendingApplyRef = useRef<{
     nonce: string | number;
@@ -901,7 +979,7 @@ export function ExcalidrawCanvas({
     askSelection: () => handleQuickActionRef.current("ask"),
     focusPrompt: () => {},
     startDictate: () => {
-      commandBridge?.prompt?.toggleMic();
+      startDictate();
     },
     jumpToElements: (ids) => {
       const api = excalidrawAPIRef.current;
@@ -1515,6 +1593,17 @@ export function ExcalidrawCanvas({
             />
           </UnsysExcalidrawErrorBoundary>
         )}
+        {viewModeEnabled ? null : (
+          <UnsysCanvasMicIndicator
+            listening={autoDictation.listening}
+            denied={autoDictation.denied}
+            unsupported={autoDictation.unsupported}
+            onStart={startDictate}
+            onStop={stopDictate}
+            onUndo={undoLastVoice}
+            canUndo={voiceCanUndo}
+          />
+        )}
         {topRight ? (
           <div data-unsys-canvas-top-right className={CANVAS_INVITE_FLOATING_CLASS}>
             {topRight({ invite: inviteToRoom, canInvite, inviteHint })}
@@ -1596,7 +1685,10 @@ export function ExcalidrawCanvas({
           viewModeEnabled={viewModeEnabled}
           onDictateActive={handleDictateActive}
           autoDictation={autoDictation.autoDictation}
-          onAutoDictationChange={autoDictation.setAutoDictation}
+          onAutoDictationChange={(value) => {
+            if (value) startDictate();
+            else stopDictate();
+          }}
           autoDictationListening={autoDictation.listening}
           autoDictationUnsupported={autoDictation.unsupported}
           autoDictationDenied={autoDictation.denied}

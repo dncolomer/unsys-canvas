@@ -3,10 +3,12 @@
  * caret. Interim lives in that same field, bounded so typing is kept.
  */
 export const UNSYS_CANVAS_AUTO_DICTATION_STORAGE_KEY = "unsys-canvas.autoDictation";
-export const UNSYS_CANVAS_AUTO_DICTATION_LABEL = "Auto-dictation";
-export const UNSYS_CANVAS_AUTO_DICTATION_LISTENING = "Listening";
+export const UNSYS_CANVAS_AUTO_DICTATION_LABEL = "Dictate";
+export const UNSYS_CANVAS_AUTO_DICTATION_LISTENING = "Mic on, transcribing voice";
 export const UNSYS_CANVAS_AUTO_DICTATION_UNSUPPORTED = "Dictation is not available in this browser";
 export const UNSYS_CANVAS_AUTO_DICTATION_DENIED = "Microphone access is off";
+/** Hidden tab: stop the mic after this idle window. */
+export const UNSYS_CANVAS_MIC_HIDDEN_STOP_MS = 15_000;
 export const UNSYS_CANVAS_BOARD_TEXT_EDITOR = "textarea.excalidraw-wysiwyg";
 
 export type UnsysCanvasDictationField = {
@@ -28,13 +30,13 @@ export function readUnsysCanvasAutoDictation(
   storage?: Pick<Storage, "getItem"> | null,
 ): boolean {
   const store = storage ?? (typeof window !== "undefined" ? window.localStorage : null);
-  if (!store) return true;
+  if (!store) return false;
   try {
     const raw = store.getItem(UNSYS_CANVAS_AUTO_DICTATION_STORAGE_KEY);
-    if (raw == null) return true;
-    return raw !== "0" && raw !== "false";
+    if (raw == null) return false;
+    return raw === "1" || raw === "true";
   } catch {
-    return true;
+    return false;
   }
 }
 

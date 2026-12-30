@@ -19,6 +19,7 @@ export {
 } from "@/components/collaboration/canvas-collab-chrome";
 export { CanvasCommandRail } from "@/components/session-view/session-guide-panel";
 export { WorkCanvasAutoDictationSettings } from "@/components/session-view/work-canvas-auto-dictation-settings";
+export { UnsysCanvasMicIndicator } from "@/components/session-view/unsys-canvas-mic-indicator";
 export { CanvasTopicCard } from "@/components/session-view/session-topic-card";
 export { WorkCanvas, ExcalidrawCanvas } from "@/components/ExcalidrawCanvas";
 

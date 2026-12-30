@@ -48,7 +48,7 @@ function dictateIntoBoard(
 }
 
 describe("auto-dictation merge", () => {
-  it("defaults on and persists the toggle", () => {
+  it("defaults off and persists the toggle", () => {
     const store = new Map<string, string>();
     const storage = {
       getItem: (key: string) => store.get(key) ?? null,
@@ -56,7 +56,7 @@ describe("auto-dictation merge", () => {
         store.set(key, value);
       },
     };
-    expect(readUnsysCanvasAutoDictation(storage)).toBe(true);
+    expect(readUnsysCanvasAutoDictation(storage)).toBe(false);
     writeUnsysCanvasAutoDictation(false, storage);
     expect(readUnsysCanvasAutoDictation(storage)).toBe(false);
     writeUnsysCanvasAutoDictation(true, storage);
@@ -241,27 +241,32 @@ describe("auto-dictation stops with the typing head", () => {
     }
   });
 
-  it("writes speech into board text and keeps auto-dictation in Settings", () => {
+  it("does not start the microphone from a focused board text", () => {
     const bar = readRepo("components/excalidraw-canvas/canvas-prompt-bar.tsx");
     const canvas = readRepo("components/ExcalidrawCanvas.tsx");
     const hook = readRepo("components/excalidraw-canvas/use-work-canvas-auto-dictation.ts");
     const speech = readRepo("components/excalidraw-canvas/use-work-canvas-speech.ts");
+    const indicator = readRepo("components/session-view/unsys-canvas-mic-indicator.tsx");
     const tools = readRepo("components/session-view/work-canvas-board-tools.tsx");
     const settings = readRepo("components/session-view/work-canvas-auto-dictation-settings.tsx");
     const typing = readRepo("lib/work-canvas/work-canvas-auto-dictation.ts");
     expect(bar).not.toContain("autoDictationInterim");
     expect(canvas).not.toContain("autoDictationInterim");
+    expect(canvas).toContain("UnsysCanvasMicIndicator");
+    expect(canvas).toContain("syncUnsysDictatedTextOnWorkCanvas");
+    expect(canvas).toContain("startFromUserGesture");
     expect(tools).not.toContain("data-unsys-canvas-auto-dictation");
     expect(settings).toContain("data-unsys-canvas-auto-dictation");
     expect(settings).toContain("UNSYS_CANVAS_AUTO_DICTATION_LISTENING");
-    expect(typing).toContain("UNSYS_CANVAS_BOARD_TEXT_EDITOR");
+    expect(settings).toContain("Speech becomes a Voice note");
+    expect(settings).not.toContain("Focusing a board text");
     expect(typing).toContain("textarea.excalidraw-wysiwyg");
-    expect(hook).toContain("unsysCanvasActiveTypingHead");
-    expect(hook).toContain("setNativeTextareaValue");
-    expect(hook).toContain("commitUnsysCanvasDictationInterim");
-    expect(hook).not.toContain("stripUnsysCanvasDictationInterim");
-    expect(hook).toContain('event.key === "Escape"');
-    expect(hook).toContain("MutationObserver");
+    expect(hook).toContain("startFromUserGesture");
+    expect(hook).not.toContain("unsysCanvasActiveTypingHead");
+    expect(hook).not.toContain("setNativeTextareaValue");
+    expect(hook).toContain("UNSYS_CANVAS_MIC_HIDDEN_STOP_MS");
+    expect(indicator).toContain("Mic on · transcribing voice");
+    expect(indicator).toContain("data-unsys-canvas-mic-start");
     expect(speech).toContain("unsysCanvasSpeechShouldRestart");
     expect(speech).toContain("canRestart");
     expect(speech).toContain("recognition.onresult = null");

@@ -1004,7 +1004,7 @@ export function unsysCanvasNoteLabel(kind?: string | null): string {
     case "subdivide":
       return "Subdivide";
     case "dictate":
-      return "Dictate";
+      return "Voice";
     case "questions":
     case "question":
       return "Questions";

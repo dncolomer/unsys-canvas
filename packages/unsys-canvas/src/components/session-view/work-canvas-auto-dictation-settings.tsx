@@ -9,8 +9,8 @@ import {
 } from "@/lib/work-canvas/work-canvas-auto-dictation";
 
 /**
- * Auto-dictation on/off for Settings (Help tab, or a host Settings panel).
- * Default is on; the choice is stored on this device.
+ * Optional mic on/off in Settings. Off until the learner presses Dictate
+ * or checks this box. Canvas recording does not turn the microphone on.
  */
 export function WorkCanvasAutoDictationSettings({ disabled = false }: { disabled?: boolean }) {
   const board = useCanvasCommandApi()?.board;
@@ -54,7 +54,8 @@ export function WorkCanvasAutoDictationSettings({ disabled = false }: { disabled
         <span className="pl-5 text-[10px] opacity-50">{UNSYS_CANVAS_AUTO_DICTATION_UNSUPPORTED}</span>
       ) : (
         <span className="pl-5 text-[10px] leading-snug opacity-45">
-          On by default. Focusing a board text starts dictation while you type.
+          Off until you press Dictate. Canvas recording does not use the microphone.
+          Speech becomes a Voice note, not the selected text.
         </span>
       )}
     </label>
