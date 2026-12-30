@@ -18,8 +18,8 @@ describe("unsys-canvas dictate microphone", () => {
     const hook = readRepo("../../packages/unsys-canvas/src/components/excalidraw-canvas/use-work-canvas-auto-dictation.ts");
     const settings = readRepo("../../packages/unsys-canvas/src/components/session-view/work-canvas-auto-dictation-settings.tsx");
     const demoSettings = readRepo("components/unsys-canvas-settings.tsx");
-    expect(hook).toContain("speechNow.setActive(true)");
-    expect(hook).toContain("unsysCanvasActiveTypingHead");
+    expect(hook).toContain("startFromUserGesture");
+    expect(hook).not.toContain("unsysCanvasActiveTypingHead");
     expect(settings).toContain("data-unsys-canvas-auto-dictation");
     expect(demoSettings).toContain("WorkCanvasAutoDictationSettings");
     expect(settings).not.toContain("data-unsys-canvas-canvas-dictate-run");

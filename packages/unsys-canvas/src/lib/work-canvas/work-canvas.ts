@@ -439,6 +439,7 @@ export {
   UNSYS_CANVAS_AUTO_DICTATION_LISTENING,
   UNSYS_CANVAS_AUTO_DICTATION_STORAGE_KEY,
   UNSYS_CANVAS_AUTO_DICTATION_UNSUPPORTED,
+  UNSYS_CANVAS_MIC_HIDDEN_STOP_MS,
   applyUnsysCanvasDictationInterim,
   applyUnsysCanvasDictationResult,
   applyUnsysCanvasDictationSpeech,

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.8.1
+
+Microphone stays off until a labelled Dictate click. Canvas recording does not start speech. Spoken words land on a Voice note, not the selected text. A separate "Mic on · transcribing voice" control stops capture in one click. Capture stops when the tab stays hidden or the board unmounts.
+
 ## 0.7.0
 
 Clean styling baseline is now the package default. Hosts no longer need to override grid, board colors, or Excalidraw theme to get a readable light or dark board.

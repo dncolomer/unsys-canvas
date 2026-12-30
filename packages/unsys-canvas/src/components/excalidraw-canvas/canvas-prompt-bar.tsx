@@ -21,7 +21,7 @@ export function CanvasPromptBar({
   getLiveTranscript,
   viewModeEnabled,
   onDictateActive,
-  autoDictation = true,
+  autoDictation = false,
   onAutoDictationChange,
   autoDictationListening = false,
   autoDictationUnsupported = false,
